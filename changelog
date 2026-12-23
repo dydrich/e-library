@@ -1,3 +1,8 @@
+0.8.3
+restyling pagine gestione anni scolastici (admin/years.php e admin/year.php) con card moderne, pulsanti azione visibili e rimozione FAB sovrapposto al menu
+correzione nome colonna rb_years.year in admin/index.php, admin/year_manager.php e admin/year.html.php
+correzione SQL injection in admin/year.php e rimozione listener duplicati in admin/years.html.php
+
 0.8.2
 rimozione sfondo bianco ereditato su #left_col e #right_col nella dashboard admin per staccare correttamente le card dal fondo pagina
 

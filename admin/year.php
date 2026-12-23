@@ -7,25 +7,25 @@
  */
 require_once "../lib/start.php";
 
-ini_set('display_errors', 1);
-
 check_session();
 $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
-$drawer_label = null;
-$exclude = null;
-if ($_GET['_id'] == 0) {
+$yearId = (int) ($_GET['_id'] ?? 0);
+$year = null;
+
+if ($yearId === 0) {
 	$drawer_label = "Nuovo anno";
 }
 else {
 	$drawer_label = "Modifica anno";
-	$exclude = "WHERE _id != ".$_GET['_id'];
-	$res = $db->executeQuery("SELECT * FROM rb_years WHERE _id = ".$_GET['_id']);
-	$year = $res->fetch_assoc();
+	$stmt = $db->prepare("SELECT * FROM rb_years WHERE `_id` = ? LIMIT 1");
+	$stmt->bind_param("i", $yearId);
+	$stmt->execute();
+	$res = $stmt->get_result();
+	$year = $res ? $res->fetch_assoc() : null;
+	$stmt->close();
 }
-
-$res_years = $db->executeQuery("SELECT * FROM rb_years $exclude ORDER BY year");
 
 include "year.html.php";

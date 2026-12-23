@@ -19,9 +19,14 @@ if (!isset($_POST['action'])) {
 }
 
 $action = $_POST['action'];
-$description = '';
-if ($action != ACTION_DELETE) {
-	$description = trim((string) ($_POST['year'] ?? ''));
+$yearLabel = '';
+if ($action != ACTION_DELETE && $action != 'SET_AS_DEFAULT') {
+	$yearLabel = trim((string) ($_POST['year'] ?? ''));
+	if ($yearLabel === '') {
+		http_response_code(400);
+		echo json_encode(array("status" => "ko", "message" => "Inserisci un anno scolastico valido"));
+		exit;
+	}
 }
 $_id = (int) ($_POST['_id'] ?? 0);
 
@@ -32,8 +37,8 @@ switch ($action) {
 	case ACTION_INSERT:
 		try {
 			$db->executeUpdate("BEGIN");
-			$stmt = $db->prepare("INSERT INTO rb_years (description) VALUES (?)");
-			$stmt->bind_param("s", $description);
+			$stmt = $db->prepare("INSERT INTO rb_years (year, current_year) VALUES (?, 0)");
+			$stmt->bind_param("s", $yearLabel);
 			$stmt->execute();
 			$stmt->close();
 			$db->executeUpdate("COMMIT");
@@ -72,8 +77,8 @@ switch ($action) {
 	case ACTION_UPDATE:
 		try {
 			$db->executeUpdate("BEGIN");
-			$stmt = $db->prepare("UPDATE rb_years SET description = ? WHERE `_id` = ?");
-			$stmt->bind_param("si", $description, $_id);
+			$stmt = $db->prepare("UPDATE rb_years SET year = ? WHERE `_id` = ?");
+			$stmt->bind_param("si", $yearLabel, $_id);
 			$stmt->execute();
 			$stmt->close();
 			$db->executeUpdate("COMMIT");
