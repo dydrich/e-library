@@ -30,3 +30,4 @@ if(count($roles) > 0) {
 		</div>
 	</div>
 </header>
+<?php echo csrf_script(); ?>

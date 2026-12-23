@@ -46,10 +46,19 @@ class AccountManager{
 		mail($to, $subject, $message, $headers);
 	}
 
+	public static function hashPassword($password) {
+		$pwd = (string) $password;
+		if (password_get_info($pwd)['algo'] !== null) {
+			return $pwd;
+		}
+		return password_hash($pwd, PASSWORD_DEFAULT);
+	}
+
 	public function changePassword($newPwd) {
+		$hashed = self::hashPassword($newPwd);
 		$smt = $this->datasource_->prepare("UPDATE rb_users SET password = ? WHERE uid = ?");
 		$uid = (int) $this->user_->getUid();
-		$smt->bind_param("si", $newPwd, $uid);
+		$smt->bind_param("si", $hashed, $uid);
 		$smt->execute();
 		$smt->close();
 	}
@@ -63,9 +72,10 @@ class AccountManager{
 	}
 
 	public function updateAccount($uname, $pwd) {
+		$hashed = self::hashPassword($pwd);
 		$smt = $this->datasource_->prepare("UPDATE rb_users SET username = ?, password = ? WHERE uid = ?");
 		$uid = (int) $this->user_->getUid();
-		$smt->bind_param("ssi", $uname, $pwd, $uid);
+		$smt->bind_param("ssi", $uname, $hashed, $uid);
 		$smt->execute();
 		$smt->close();
 	}
@@ -101,7 +111,7 @@ class AccountManager{
 		}
 		$pwd = array();
 		$pwd['c'] = $password;
-		$pwd['e'] = md5($password);
+		$pwd['e'] = self::hashPassword($password);
 		return $pwd;
 	}
 

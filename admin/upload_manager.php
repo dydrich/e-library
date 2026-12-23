@@ -19,6 +19,7 @@ check_role($user, [User::$ADMIN, User::$LIBRARIAN]);
     </head>
 <body style="background-color: #FFF !important; background: none">
     <form action="upload_manager.php?action=upload" method="post" enctype="multipart/form-data" id="doc_form">
+        <?php echo csrf_field(); ?>
         <div style="height: 45px; display: block" id="_div">
         <?php if (isset($_REQUEST['action'])){ ?>
             <div style="padding-left: 2px">
@@ -42,6 +43,7 @@ check_role($user, [User::$ADMIN, User::$LIBRARIAN]);
 <?php
 
 if (isset($_REQUEST['action']) && $_REQUEST['action'] == "upload" && isset($_FILES['fname'])){
+    verify_csrf_token(MAIN_WINDOW);
     $file_name = basename((string) $_FILES['fname']['name']);
 	$file = preg_replace("/ /", "_", $file_name);
 	$file = preg_replace("/'/", "", $file);

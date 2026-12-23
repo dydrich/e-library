@@ -11,6 +11,7 @@ require_once './lib/RBUtilities.php';
 require_once './lib/AccountManager.php';
 
 header("Content-type: application/json");
+verify_csrf_token(AJAX_CALL);
 
 $response = array("status" => "ok", "message" => "Password modificata correttamente");
 

@@ -14,3 +14,4 @@
 		</span>
 	</div>
 </header>
+<?php echo csrf_script(); ?>

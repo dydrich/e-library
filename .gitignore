@@ -5,6 +5,7 @@
 lib/conn.local.php
 
 # IDE and OS files
+.idea/
 .DS_Store
 Thumbs.db
 *.swp

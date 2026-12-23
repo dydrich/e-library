@@ -11,6 +11,7 @@ require_once "../lib/AccountManager.php";
 require_once "../lib/RBUtilities.php";
 
 check_session(AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "");

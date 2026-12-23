@@ -6,6 +6,7 @@ require_once "../lib/Archive.php";
 
 check_session(AJAX_CALL);
 check_role($user, [User::$LIBRARIAN, User::$ADMIN], AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 $action = $_POST['action'] ?? ($_REQUEST['action'] ?? null);
 $room = $bookcase = $shelf = $author = $title = $publisher = null;

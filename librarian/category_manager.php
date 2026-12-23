@@ -4,6 +4,7 @@ require_once "../lib/start.php";
 
 check_session(AJAX_CALL);
 check_role($user, [User::$LIBRARIAN, User::$ADMIN], AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 $action = $_POST['action'] ?? null;
 $cat_id = (int) ($_POST['cid'] ?? 0);

@@ -526,3 +526,79 @@ var scroll_button = function (btn) {
 
     return [usedHeight, right_offset];
 };
+
+(function () {
+    function getCsrfToken() {
+        if (window.__CSRF_TOKEN__) {
+            return window.__CSRF_TOKEN__;
+        }
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) {
+            return meta.getAttribute('content') || '';
+        }
+        try {
+            if (window.parent && window.parent !== window && window.parent.__CSRF_TOKEN__) {
+                return window.parent.__CSRF_TOKEN__;
+            }
+        } catch (e) {
+            // cross-origin parent
+        }
+        return '';
+    }
+
+    function isSameOrigin(url) {
+        if (!url) {
+            return true;
+        }
+        try {
+            var parsed = new URL(url, window.location.href);
+            return parsed.origin === window.location.origin;
+        } catch (e) {
+            return !/^(?:[a-z]+:)?\/\//i.test(url);
+        }
+    }
+
+    if (window.XMLHttpRequest && XMLHttpRequest.prototype) {
+        var origOpen = XMLHttpRequest.prototype.open;
+        var origSend = XMLHttpRequest.prototype.send;
+
+        XMLHttpRequest.prototype.open = function (method, url) {
+            this.__csrfMethod = (method || '').toUpperCase();
+            this.__csrfUrl = url;
+            return origOpen.apply(this, arguments);
+        };
+
+        XMLHttpRequest.prototype.send = function () {
+            var method = this.__csrfMethod || '';
+            if ((method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH') && isSameOrigin(this.__csrfUrl)) {
+                var token = getCsrfToken();
+                if (token) {
+                    try {
+                        this.setRequestHeader('X-CSRF-Token', token);
+                    } catch (e) {
+                        // ignore if headers cannot be set
+                    }
+                }
+            }
+            return origSend.apply(this, arguments);
+        };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var token = getCsrfToken();
+        if (!token) {
+            return;
+        }
+        var forms = document.querySelectorAll('form');
+        for (var i = 0; i < forms.length; i++) {
+            var form = forms[i];
+            if ((form.getAttribute('method') || '').toLowerCase() === 'post' && !form.querySelector('input[name="_csrf_token"]')) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = '_csrf_token';
+                input.value = token;
+                form.appendChild(input);
+            }
+        }
+    });
+})();

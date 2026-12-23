@@ -15,6 +15,7 @@ $cid = isset($_POST['cid']) ? (int) $_POST['cid'] : 0;
 $student = (int) ($_REQUEST['student'] ?? 0);
 
 header("Content-type: application/json");
+verify_csrf_token(AJAX_CALL);
 $response = array("status" => "ok", "message" => "Operazione completata");
 
 switch ($action) {

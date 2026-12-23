@@ -5,6 +5,7 @@ require_once "../lib/AccountManager.php";
 
 check_session(AJAX_CALL);
 check_role($user, User::$ADMIN, AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "Operazione completata");
@@ -25,35 +26,62 @@ $tot = count($rows);
 $errs = "";
 /* log */
 $log_path = "accounts".date("YmdHis").".txt";
-$log = fopen("../upload/{$log_path}", "w");
-foreach($rows as $row){
-	list($cognome, $nome, $cod_classe, $email) = explode(",", $row);
-	$sel_id = "SELECT cid FROM rb_classes WHERE year = ".substr($cod_classe, 0, 1)." AND section = '".substr($cod_classe, 1, 1)."'";
-	$id_classe = $db->executeCount($sel_id);
+$log = fopen($baseDir . DIRECTORY_SEPARATOR . $log_path, "w");
+$selClassStmt = $db->prepare("SELECT cid FROM rb_classes WHERE year = ? AND section = ? LIMIT 1");
+$insUserStmt = $db->prepare("INSERT INTO rb_users (username, password, lastname, firstname, registration_date, class, active, email) VALUES (?, ?, ?, ?, NOW(), ?, 0, ?)");
+$insRoleStmt = $db->prepare("INSERT INTO rb_user_roles (uid, rid) VALUES (?, 3)");
 
-	$cognome = $db->real_escape_string($cognome);
-	$nome = $db->real_escape_string($nome);
-	$email = $db->real_escape_string($email);
+foreach ($rows as $row) {
+	$row = trim($row);
+	if ($row === '') {
+		continue;
+	}
+	$parts = explode(",", $row);
+	if (count($parts) < 4) {
+		$ko++;
+		continue;
+	}
+	$cognome = trim($parts[0]);
+	$nome = trim($parts[1]);
+	$cod_classe = trim($parts[2]);
+	$email = trim($parts[3]);
+
+	$yearNum = (int) substr($cod_classe, 0, 1);
+	$sectionChar = substr($cod_classe, 1, 1);
+	$selClassStmt->bind_param("is", $yearNum, $sectionChar);
+	$selClassStmt->execute();
+	$resClass = $selClassStmt->get_result();
+	$classRow = $resClass ? $resClass->fetch_assoc() : null;
+	$id_classe = $classRow ? (int) $classRow['cid'] : 0;
+
 	$pwd = AccountManager::generatePassword();
+	$pwdHash = $pwd['e'];
 
-	$insert = "INSERT INTO rb_users (username, password, lastname, firstname, registration_date, class, active, email) 
-			  VALUES ('$email', '{$pwd['e']}', '$cognome', '$nome', NOW(), $id_classe, 0, '$email')";
-	try{
-		$uid = $db->executeUpdate($insert);
-		$db->executeUpdate("INSERT INTO rb_user_roles (uid, rid) VALUES ({$uid}, 3)");
-		fwrite($log, "{$cognome} {$nome} (".substr($cod_classe, 0, 2)."): {$username}:{$pwd_chiaro}\n");
+	try {
+		$insUserStmt->bind_param("ssssis", $email, $pwdHash, $cognome, $nome, $id_classe, $email);
+		$insUserStmt->execute();
+		$uid = (int) $insUserStmt->insert_id;
+
+		$insRoleStmt->bind_param("i", $uid);
+		$insRoleStmt->execute();
+
+		fwrite($log, "{$cognome} {$nome} (".substr($cod_classe, 0, 2)."): {$email}:{$pwd['c']}\n");
 		$ok++;
 	} catch (MySQLException $ex) {
 		$ko++;
-		fwrite($log, "Failure: ".$ex->getQuery()." --- ".$ex->getMessage()."\n");
+		fwrite($log, "Failure ({$email}): ".$ex->getMessage()."\n");
 		$response['status'] = "kosql";
 		$response['message'] = "Operazione non completata a causa di un errore";
-		$response['dbg_message'] = $ex->getMessage();
-		$response['query'] = $ex->getQuery();
+		if (APP_DEBUG) {
+			$response['dbg_message'] = $ex->getMessage();
+		}
 	}
 }
+$selClassStmt->close();
+$insUserStmt->close();
+$insRoleStmt->close();
 fclose($log);
-unlink("../upload/".$f);
+unlink($targetPath);
 
 $response['ok'] = $ok;
 $response['tot'] = $tot;

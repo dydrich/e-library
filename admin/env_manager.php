@@ -4,6 +4,7 @@ require_once "../lib/start.php";
 
 check_session(AJAX_CALL);
 check_role($user, User::$ADMIN, AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 $field = trim((string) ($_REQUEST['id'] ?? ''));
 $value = (string) ($_REQUEST['value'] ?? '');
