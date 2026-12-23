@@ -1,51 +1,156 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Gestione classi</title>
+        <title><?php echo htmlspecialchars($classLabel, ENT_QUOTES, 'UTF-8'); ?> — Area Biblioteca</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=10" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav.php" ?>
-            <div id="main">
+            <div id="main" class="admin_dash_main">
                 <div id="left_space"></div>
                 <div id="left_col">
-                    <div id="content" style="width: 90%; margin: auto;">
-                    <div class="mdc-list mdc-list" style="display: flex; flex-wrap: wrap; align-items: center; flex-direction: row; column-gap: 40px; justify-content: center; margin: auto; row-gap: 40px">
-                        <?php
-                        while ($row = $res_students->fetch_assoc()) {
-                            $url = urlencode('class_students.php?cid='.$_REQUEST['cid']);
-                            $style="student_card";
-                            if($row['rid'] == 2) {
-                                $style = "librarian_card";
-                            }
-                        ?>
-                            <a href="user.php?uid=<?php echo $row['uid'] ?>&back=<?php echo $url ?>" data-id="<?php echo $row['uid'] ?>" id="item<?php echo $row['uid'] ?>" class="_2sides-horiz-card-mini">
-                                <span class="_2sides-horiz-card-mini__icon-cont <?php echo $style ?>" role="presentation">
-                                    <i class="material-icons">person</i>
-                                </span>
-                                <span class="_2sides-horiz-card-mini__text">
-                                    <?php echo $row['lastname']." ".$row['firstname'] ?>
-                                </span>
-                            </a>
-                        <?php
-                        }
-                        ?>
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <div class="admin_breadcrumb">
+                                <a href="classes.php">Classi</a>
+                                <i class="material-icons" aria-hidden="true">chevron_right</i>
+                                <span><?php echo htmlspecialchars($classLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+                            </div>
+                            <h1><?php echo htmlspecialchars($classLabel, ENT_QUOTES, 'UTF-8'); ?></h1>
+                            <p>
+                                <?php
+                                $totalStudents = count($students);
+                                echo $totalStudents === 1 ? '1 alunno in elenco' : $totalStudents . ' alunni in elenco';
+                                ?>
+                                · Scegli lo studente responsabile di biblioteca per questa classe.
+                            </p>
                         </div>
+                        <a href="classes.php" class="admin_btn_ghost">
+                            <i class="material-icons" aria-hidden="true">arrow_back</i>
+                            <span>Torna alle classi</span>
+                        </a>
                     </div>
+
+                    <?php if ($cid === 0 || count($students) === 0): ?>
+                        <div class="admin_empty_state">
+                            <i class="material-icons" aria-hidden="true">school</i>
+                            <h3><?php echo $cid === 0 ? 'Classe non trovata' : 'Nessun alunno in questa classe'; ?></h3>
+                            <p>
+                                <?php echo $cid === 0
+                                    ? "La classe richiesta non esiste o non è disponibile."
+                                    : "Non risultano studenti associati a questa classe al momento."; ?>
+                            </p>
+                            <a href="classes.php" class="admin_btn_primary">
+                                <i class="material-icons" aria-hidden="true">arrow_back</i>
+                                <span>Torna alle classi</span>
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <div class="admin_filter_bar">
+                            <div class="admin_search_box">
+                                <i class="material-icons" aria-hidden="true">search</i>
+                                <input type="search" id="student_search" placeholder="Cerca alunno per cognome, nome o email..." aria-label="Cerca alunni">
+                            </div>
+                        </div>
+
+                        <div class="admin_users_grid" id="students_grid">
+                            <?php foreach ($students as $row):
+                                $uid = (int) $row['uid'];
+                                $fullName = trim((string) ($row['lastname'] ?? '') . ' ' . (string) ($row['firstname'] ?? ''));
+                                $username = (string) ($row['username'] ?? '');
+                                $isActive = ((int) ($row['active'] ?? 0) === 1);
+                                $isCharged = ($chargedUid > 0 && $uid === $chargedUid);
+                                $rid = (int) ($row['rid'] ?? User::$STUDENT);
+
+                                if ($isCharged) {
+                                    $roleColor = '#1b5e20';
+                                    $roleBg = '#e8f5e9';
+                                    $roleIcon = 'how_to_reg';
+                                } else if ($rid === User::$LIBRARIAN) {
+                                    $roleColor = '#1565c0';
+                                    $roleBg = '#e3f2fd';
+                                    $roleIcon = 'local_library';
+                                } else {
+                                    $roleColor = '#ef6c00';
+                                    $roleBg = '#fff3e0';
+                                    $roleIcon = 'school';
+                                }
+
+                                $roleLabel = ($rid === User::$LIBRARIAN) ? 'Bibliotecario' : 'Studente';
+                                $searchBlob = strtolower($fullName . ' ' . $username . ' ' . $roleLabel . ($isCharged ? ' responsabile' : ''));
+                            ?>
+                            <div
+                                class="admin_user_card<?php echo $isActive ? '' : ' is_inactive'; ?><?php echo $isCharged ? ' is_current' : ''; ?>"
+                                id="item<?php echo $uid; ?>"
+                                data-id="<?php echo $uid; ?>"
+                                data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>"
+                                style="--role-color: <?php echo $roleColor; ?>; --role-bg: <?php echo $roleBg; ?>;"
+                            >
+                                <div class="admin_user_card_top">
+                                    <span class="admin_user_avatar" aria-hidden="true">
+                                        <i class="material-icons"><?php echo $roleIcon; ?></i>
+                                    </span>
+                                    <div class="admin_user_meta">
+                                        <div class="admin_user_name"><?php echo htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8'); ?></div>
+                                        <?php if ($username !== ''): ?>
+                                            <div class="admin_user_email" title="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>">
+                                                <?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <div class="admin_user_badges">
+                                            <?php if ($isCharged): ?>
+                                                <span class="admin_badge_active">
+                                                    <i class="material-icons" aria-hidden="true">how_to_reg</i>
+                                                    Responsabile di classe
+                                                </span>
+                                            <?php else: ?>
+                                                <span class="admin_role_badge"><?php echo htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!$isActive): ?>
+                                                <span class="admin_badge_muted">Non attivo</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="admin_user_card_actions">
+                                    <?php if ($isCharged): ?>
+                                        <span class="admin_badge_active">
+                                            <i class="material-icons" aria-hidden="true">check_circle</i>
+                                            Incarico attivo
+                                        </span>
+                                    <?php else: ?>
+                                        <button
+                                            type="button"
+                                            class="admin_btn_soft js-charge-student"
+                                            data-id="<?php echo $uid; ?>"
+                                            data-name="<?php echo htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8'); ?>"
+                                        >
+                                            <i class="material-icons" aria-hidden="true">how_to_reg</i>
+                                            <span>Imposta responsabile</span>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <div id="students_search_empty" class="admin_empty_state" style="display: none;">
+                            <i class="material-icons" aria-hidden="true">search_off</i>
+                            <h3>Nessun alunno trovato</h3>
+                            <p>Nessuno studente corrisponde alla ricerca inserita.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu.php" ?>
@@ -53,114 +158,77 @@
                 <div id="right_space"></div>
             </div>
             <?php include_once "../share/footer.php" ?>
-            <div id="student_context_menu" class="mdc-elevation--z2">
-                <div class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-                    <a href="#" id="profile_stud">
-                        <i class="material-icons">contact_mail</i>
-                        <span>Scheda personale</span>
-                    </a>
-                </div>
-                <div id="charge" class="item">
-                    <a href="#" id="charge_stud">
-                        <i class="material-icons">how_to_reg</i>
-                        <span>Responsabile</span>
-                    </a>
-                </div>
-            </div>
             <script>
-                var selected_tag = 0;
-                document.addEventListener("DOMContentLoaded", function () {
-                    var heightMain = document.getElementById('main').clientHeight;
-                    var heightScreen = document.body.clientHeight;
-                    var usedHeight = heightMain > heightScreen ? heightScreen : heightMain;
+                (function () {
+                    var cid = <?php echo (int) $cid; ?>;
 
-                    document.getElementById('left_col').addEventListener('contextmenu', function (ev) {
-                        ev.preventDefault();
-                        clear_context_menu(ev, 'student_context_menu');
-                        if (selected_tag !== 0) {
-                            document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                        }
-                        return false;
-                    });
-                    document.getElementById('content').addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        clear_context_menu(ev, 'student_context_menu');
-                        if (selected_tag !== 0) {
-                            document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                        }
-                        return false;
-                    });
+                    var chargeStudent = function (uid, btnEl) {
+                        if (btnEl) btnEl.disabled = true;
 
-                    document.getElementById('charge_stud').addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        event.stopImmediatePropagation();
-                        clear_context_menu(ev, 'student_context_menu');
-                        charge_student();
-                    });
-
-                    var ends = document.querySelectorAll('._2sides-horiz-card-mini');
-                    for (i = 0; i < ends.length; i++) {
-                        ends[i].addEventListener('click', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                document.getElementById('item'+selected_tag).classList.remove('selected_tag');
+                        var xhr = new XMLHttpRequest();
+                        var formData = new FormData();
+                        xhr.open('post', '../admin/student_manager.php');
+                        formData.append('cid', cid);
+                        formData.append('student', uid);
+                        formData.append('action', 'charge_student');
+                        xhr.responseType = 'json';
+                        xhr.onerror = function () {
+                            if (btnEl) btnEl.disabled = false;
+                            j_alert("error", "Errore di rete durante l'operazione.");
+                        };
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                    j_alert("alert", xhr.response.message || "Responsabile aggiornato");
+                                    window.setTimeout(function () {
+                                        window.location.reload();
+                                    }, 1000);
+                                } else {
+                                    if (btnEl) btnEl.disabled = false;
+                                    var msg = (xhr.response && xhr.response.message)
+                                        ? xhr.response.message
+                                        : ("Operazione non completata (" + xhr.status + ")");
+                                    j_alert("error", msg);
+                                }
                             }
-                            event.currentTarget.classList.add('selected_tag');
-                            selected_tag = event.currentTarget.getAttribute("data-id")
-                        });
-                        ends[i].addEventListener('contextmenu', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                            }
-                            event.currentTarget.classList.add('selected_tag');
-                            current_target_id = event.currentTarget.getAttribute("data-id");
-                            //clear_context_menu(event);
-                            show_context_menu(event, null, 150, 'student_context_menu');
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                        });
-                    }
-                    var links = document.querySelectorAll('.destination');
-                    for (i = 0; i < links.length; i++) {
-                        links[i].addEventListener('click', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            cls = event.currentTarget.getAttribute("data-id");
-                            move_student(event, selected_tag, cls);
-                        });
-                    }
-                });
+                        };
+                        xhr.send(formData);
+                    };
 
-                var charge_student = function (ev) {
-                    var xhr = new XMLHttpRequest();
-                    var formData = new FormData();
+                    document.addEventListener("DOMContentLoaded", function () {
+                        var searchInput = document.getElementById('student_search');
+                        var grid = document.getElementById('students_grid');
+                        var emptySearch = document.getElementById('students_search_empty');
 
-                    xhr.open('post', '../admin/student_manager.php');
-
-                    formData.append('cid', <?php echo $_GET['cid'] ?>);
-                    formData.append('student', selected_tag);
-                    formData.append('action', 'charge_student');
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert("alert", xhr.response.message);
-                                setTimeout(function () {
-                                    document.location.href = document.location.href;
-                                }, 2000);
-
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
+                        if (searchInput && grid) {
+                            searchInput.addEventListener('input', function () {
+                                var q = this.value.trim().toLowerCase();
+                                var cards = grid.querySelectorAll('.admin_user_card');
+                                var visible = 0;
+                                for (var i = 0; i < cards.length; i++) {
+                                    var hay = cards[i].getAttribute('data-search') || '';
+                                    var match = (q === '' || hay.indexOf(q) !== -1);
+                                    cards[i].style.display = match ? '' : 'none';
+                                    if (match) visible++;
+                                }
+                                if (emptySearch) {
+                                    emptySearch.style.display = (visible === 0) ? '' : 'none';
+                                }
+                            });
                         }
-                    }
-                };
+
+                        if (grid) {
+                            grid.addEventListener('click', function (ev) {
+                                var btn = ev.target.closest('.js-charge-student');
+                                if (!btn) return;
+                                ev.preventDefault();
+                                var uid = btn.getAttribute('data-id');
+                                chargeStudent(uid, btn);
+                            });
+                        }
+                    });
+                })();
             </script>
-        </div>    
+        </div>
     </body>
 </html>
