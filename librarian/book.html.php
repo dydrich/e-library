@@ -1,146 +1,229 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Gestione libro</title>
+        <title><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?> — Catalogo</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=10" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-            .app-fab--absolute.app-fab--absolute {
-                position: fixed;
-                /*right: 39rem;*/
-            }
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav.php" ?>
-            <div id="main">
+            <div id="main" class="admin_dash_main">
                 <div id="left_space"></div>
                 <div id="left_col">
-                    <div id="form_container" class="form_container" style="margin: 0 auto 30px auto;">
-                        <form method="post" id="bookform"  class="userform" style="width: 90%; text-align: center; margin: auto; padding: 20px; ">
-                            <fieldset style="margin: auto; padding-top: 10px; padding-bottom: 20px; padding-left: 30px; padding-right: 30px">
-                                <legend style="text-align: left">Dati di archiviazione</legend>
-                                <div class="form_row">
-                                    <p class="material_label mandatory" style="text-align: left; grid-row: 1; grid-column: 1/2">Locale</p>
-                                    <select class="android" name="room" id="room" style="width: 100%; margin: auto; grid-row: 1; grid-column: 2/3">
-                                        <option value="0" selected>Seleziona un plesso per iniziare</option>
-                                        <?php
-                                        while ($row = $res_rooms->fetch_assoc()) {
-                                            $selected = '';
-                                            if (isset($book)) {
-                                                if ($location['room'] == $row['rid']) {
-                                                    $selected = "default selected";
-                                                }
-                                            }
-                                            else {
-                                                if (isset($_GET['rid'])) {
-                                                    if ($_GET['rid'] == $row['rid']) {
-                                                        $selected = "default selected";
-                                                    }
-                                                }
-                                            }
-                                            ?>
-                                            <option <?php echo $selected ?> value="<?php echo $row['rid'] ?>"><?php echo $row['name']." (".$row['venue'].")" ?></option>
-                                            <?php
-                                        }
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <div class="admin_breadcrumb">
+                                <a href="library.php">Catalogo libri</a>
+                                <i class="material-icons" aria-hidden="true">chevron_right</i>
+                                <span><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></span>
+                            </div>
+                            <h1>
+                                <?php
+                                if ($current_doc && trim((string) $book->getTitle()) !== '') {
+                                    echo htmlspecialchars((string) $book->getTitle(), ENT_QUOTES, 'UTF-8');
+                                } else {
+                                    echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8');
+                                }
+                                ?>
+                            </h1>
+                            <p>
+                                <?php echo $current_doc ? "Aggiorna la collocazione, i dati bibliografici o la copertina del volume." : "Compila i dati di archiviazione e le informazioni del nuovo libro."; ?>
+                            </p>
+                        </div>
+                        <a href="library.php" class="admin_btn_ghost">
+                            <i class="material-icons" aria-hidden="true">arrow_back</i>
+                            <span>Torna al catalogo</span>
+                        </a>
+                    </div>
+
+                    <div class="admin_form_card">
+                        <form method="post" id="bookform" class="admin_form">
+                            <h2 class="admin_form_section_title">
+                                <i class="material-icons" aria-hidden="true">inventory_2</i>
+                                <span>Dati di archiviazione</span>
+                            </h2>
+
+                            <div class="admin_form_row_2col">
+                                <div class="admin_field">
+                                    <label for="room">Locale *</label>
+                                    <select name="room" id="room" required>
+                                        <option value="0">Seleziona un locale...</option>
+                                        <?php foreach ($rooms as $row):
+                                            $rid = (int) $row['rid'];
+                                            $isSelected = ($current_doc && (int) $location['room'] === $rid)
+                                                || (!$current_doc && $preselectRid > 0 && $preselectRid === $rid);
                                         ?>
+                                            <option value="<?php echo $rid; ?>"<?php echo $isSelected ? ' selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($row['name'] . ' (' . $row['venue'] . ')', ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
-                                </div> <!-- form_row #1 -->
-                                <div class="form_row">
-                                    <p class="material_label mandatory" style="text-align: left; grid-row: 2; grid-column: 1/2">Libreria</p>
-                                    <select class="android" name="bookcase" id="bookcase" style="width: 100%; margin-right: auto; margin-left: auto; grid-row: 2; grid-column: 2/3">
-                                        <option value="0" selected>Seleziona una libreria</option>
-                                        <?php
-                                        while ($row = $res_bookcases->fetch_assoc()) {
-                                            $selected = '';
-                                            if (isset($book)) {
-                                                if (($location['bookcase'] != '') && ($location['bookcase'] == $row['bid'])) {
-                                                    $selected = "default selected";
-                                                }
-                                            }
-                                            ?>
-                                            <option <?php echo $selected ?> value="<?php echo $row['bid'] ?>"><?php echo $row['description']." (".$row['shelves']." scaffali)" ?></option>
-                                            <?php
-                                        }
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="bookcase">Libreria / Armadio *</label>
+                                    <select name="bookcase" id="bookcase" required>
+                                        <option value="0">Seleziona un armadio...</option>
+                                        <?php foreach ($bookcases as $row):
+                                            $bcId = (int) $row['bid'];
+                                            $isSelected = ($current_doc && (int) $location['bookcase'] === $bcId);
                                         ?>
+                                            <option value="<?php echo $bcId; ?>"<?php echo $isSelected ? ' selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($row['description'] . ' (' . $row['shelves'] . ' scaffali)', ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
-                                </div> <!-- form_row #2 --> 
-                                <div class="form_row">
-                                    <p class="material_label" style="text-align: left; grid-row: 3; grid-column: 1/2">Scaffale</p>
-                                    <input type="text" id="shelf" name="shelf" class="android" value="<?php if (isset($book)) echo $location['shelf'] ?>" style="grid-row: 3; grid-column: 2/3" />
-                                </div><!-- form_row #3 --> 
-                                <div class="form_row">
-                                    <p class="material_label mandatory" style="text-align: left; grid-row: 4; grid-column: 1/2">Categoria</p>
-                                    <select class="android" name="category" id="category" style="width: 100%; margin: auto; grid-row: 4; grid-column: 2/3">
-                                        <option value="0" selected>Seleziona una categoria</option>
-                                        <?php
-                                        while ($cat = $res_categories->fetch_assoc()) {
-                                            $selected = '';
-                                            if (isset($book)) {
-                                                if ($book->getCategory() == $cat['cid']) {
-                                                    $selected = "default selected";
-                                                }
-                                            }
-                                            ?>
-                                            <option <?php echo $selected ?> value="<?php echo $cat['cid'] ?>"><?php echo $cat['category'] ?></option>
-                                            <?php
-                                        }
+                                </div>
+                            </div>
+
+                            <div class="admin_form_row_3col">
+                                <div class="admin_field">
+                                    <label for="shelf">Scaffale *</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="99"
+                                        required
+                                        id="shelf"
+                                        name="shelf"
+                                        placeholder="es. 1"
+                                        value="<?php echo ($current_doc && $location['shelf'] !== '') ? htmlspecialchars((string) $location['shelf'], ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="category">Categoria *</label>
+                                    <select name="category" id="category" required>
+                                        <option value="0">Seleziona una categoria...</option>
+                                        <?php foreach ($categories as $cat):
+                                            $cid = (int) $cat['cid'];
+                                            $isSelected = ($current_doc && (int) $book->getCategory() === $cid);
                                         ?>
+                                            <option value="<?php echo $cid; ?>"<?php echo $isSelected ? ' selected' : ''; ?>>
+                                                <?php echo htmlspecialchars((string) $cat['category'], ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
-                                </div> <!-- form_row #4 -->
-                                <div class="form_row">
-                                    <p class="material_label mandatory" style="text-align: left; grid-row: 5; grid-column: 1/2">Codice</p>
-                                    <input type="text" id="code" name="code" class="android disabled_link" value="<?php if (isset($book)) echo $book->getCode() ?>" readOnly style="grid-row: 5; grid-column: 2/3" />
-                                </div><!-- form_row #5 -->
-                            </fieldset>
-                            <fieldset style="margin-right: auto; margin-left: auto; margin-top: 20px; padding-top: 10px; padding-bottom: 20px; padding-left: 30px; padding-right: 30px">
-                                <legend style="text-align: left">Dati libro</legend>
-                                <div class="form_row">
-                                    <p class="material_label mandatory" style="text-align: left; grid-row: 6; grid-column: 1/2">Titolo</p>
-                                    <input type="text" id="title" name="title" class="android" value="<?php if (isset($book)) echo $book->getTitle() ?>" style="grid-row: 6; grid-column: 2/3" />
-                                </div><!-- form_row #6 -->
-                                <div class="form_row">
-                                    <p class="material_label mandatory" style="text-align: left; grid-row: 7; grid-column: 1/2">Autore</p>
-                                    <input type="text" id="author" name="author" class="android" value="<?php if (isset($book)) echo $book->getAuthor(); ?>" style="grid-row: 7; grid-column: 2/3" />
-                                </div><!-- form_row #7 -->
-                                <div class="form_row">
-                                    <p class="material_label" style="text-align: left; grid-row: 8; grid-column: 1/2">Casa editrice</p>
-                                    <input type="text" id="publisher" name="publisher" class="android" value="<?php if (isset($book)) echo $book->getPublisher() ?>" style="grid-row: 8; grid-column: 2/3" />
-                                </div><!-- form_row #8 -->
-                                <div class="form_row">
-                                    <p class="material_label" style="text-align: left; grid-row: 9; grid-column: 1/2">Pagine</p>
-                                    <input type="text" id="pages" name="pages" class="android" value="<?php if (isset($book)) echo $book->getPages(); else echo "0" ?>" style="grid-row: 9; grid-column: 2/3" />
-                                </div><!-- form_row #9 -->
-                                <div class="form_row">
-                                    <p class="material_label" style="text-align: left; grid-row: 10; grid-column: 1/2">Copertina</p>
-                                <?php if(isset($current_doc)){ ?>
-                                    <div id="if_container" style="grid-row: 10; grid-column: 2/3">    
-                                        <input class="android" type="text" name="fname" id="fname" style="width: 86%; " readOnly value="<?php print $book->getCover() ?>"/>
-                                        <a href="#" onclick="load_iframe('<?php print $book->getCover() ?>')" style="margin-left: 15px; color: rgba(0, 0, 0, .87);">Modifica file</a>
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="code">Codice inventario *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        readonly
+                                        id="code"
+                                        name="code"
+                                        placeholder="Generato dalla categoria"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getCode(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+                            </div>
+
+                            <h2 class="admin_form_section_title" style="margin-top: 12px;">
+                                <i class="material-icons" aria-hidden="true">menu_book</i>
+                                <span>Dati del libro</span>
+                            </h2>
+
+                            <div class="admin_form_row_2col">
+                                <div class="admin_field">
+                                    <label for="title">Titolo *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        id="title"
+                                        name="title"
+                                        placeholder="Titolo del volume"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getTitle(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="author">Autore *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        id="author"
+                                        name="author"
+                                        placeholder="Nome e cognome autore"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getAuthor(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="admin_form_row_2col">
+                                <div class="admin_field">
+                                    <label for="publisher">Casa editrice</label>
+                                    <input
+                                        type="text"
+                                        id="publisher"
+                                        name="publisher"
+                                        placeholder="es. Einaudi"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getPublisher(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="pages">Pagine</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        id="pages"
+                                        name="pages"
+                                        placeholder="es. 240"
+                                        value="<?php echo ($current_doc && $book->getPages() !== null) ? htmlspecialchars((string) $book->getPages(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="admin_field">
+                                <label>Copertina</label>
+                                <?php
+                                $coverVal = $current_doc ? trim((string) $book->getCover()) : '';
+                                $coverDisplay = $coverVal !== '' ? basename($coverVal) : 'blankbook_th.jpg';
+                                ?>
+                                <?php if ($current_doc && $coverVal !== ''): ?>
+                                    <div id="if_container" class="lib_cover_preview_box">
+                                        <img src="<?php echo htmlspecialchars($covers_home . $coverDisplay, ENT_QUOTES, 'UTF-8'); ?>" alt="Copertina attuale" class="lib_cover_preview_img" />
+                                        <div class="lib_cover_preview_meta">
+                                            <span class="lib_cover_filename"><?php echo htmlspecialchars($coverDisplay, ENT_QUOTES, 'UTF-8'); ?></span>
+                                            <span class="admin_field_hint">Copertina attuale del volume.</span>
+                                        </div>
+                                        <button type="button" id="change_cover_btn" class="admin_btn_ghost">
+                                            <i class="material-icons" aria-hidden="true">image</i>
+                                            <span>Cambia copertina</span>
+                                        </button>
                                     </div>
-                                <?php }  else{ ?>
-                                    <div id="if_container" style="grid-row: 10; grid-column: 2/3">
-                                        <div id="iframe"><iframe src="../admin/upload_manager.php" id="aframe"></iframe></div>
-                                        <a href="#" onclick="del_file()" id="del_upl" style="">Annulla</a>
-                                    <div>
-                                <?php } ?>
-                                </div><!-- form_row #10 -->
-                            </fieldset>
-                            
-                            <section class="mdc-card__actions" style="width: 90%; margin-top: 20px; margin-right: auto; margin-left: auto">
-                                <button id="submit_btn" onclick="submit_form(event)" class="mdc-button mdc-button--compact mdc-button--raised mdc-card__action" style="margin-left: -8px;margin-top: 15px">Registra</button>
-                            </section>
-                            <input type="hidden" id="server_file" name="server_file" value="<?php if (isset($book)) echo $book->getCover() ?>" />
+                                <?php else: ?>
+                                    <div id="if_container" class="admin_upload_frame_wrap">
+                                        <iframe src="../admin/upload_manager.php" id="aframe" title="Carica immagine copertina"></iframe>
+                                        <button type="button" onclick="del_file(event)" id="del_upl" class="admin_btn_danger_ghost">
+                                            <i class="material-icons" aria-hidden="true">delete_outline</i>
+                                            <span>Rimuovi</span>
+                                        </button>
+                                    </div>
+                                <?php endif; ?>
+                                <span class="admin_field_hint">Formati supportati: JPG, PNG, GIF.</span>
+                            </div>
+
+                            <div class="admin_form_actions">
+                                <button type="submit" id="submit_btn" class="admin_btn_primary">
+                                    <i class="material-icons" aria-hidden="true">save</i>
+                                    <span><?php echo $current_doc ? 'Salva modifiche' : 'Registra libro'; ?></span>
+                                </button>
+                                <a href="library.php" class="admin_btn_ghost">Annulla</a>
+                            </div>
+
+                            <input type="hidden" id="server_file" name="server_file" value="<?php echo $current_doc ? htmlspecialchars($coverVal, ENT_QUOTES, 'UTF-8') : ''; ?>" />
                         </form>
                     </div>
                 </div>
@@ -150,213 +233,218 @@
                 <div id="right_space"></div>
             </div>
             <?php include_once "../share/footer.php" ?>
-            <script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
             <script>
-                window.mdc.autoInit();
-                
-                document.addEventListener("DOMContentLoaded", function () {
-                    document.getElementById('room').addEventListener('change', function() {
-                        get_bookcases(this.value);
-                        //alert(this.value);
-                    });
-                    document.getElementById('category').addEventListener('change', function() {
-                        event.preventDefault();
-                        get_code(this.value);
-                        //alert(this.value);
-                    });
-
-                });
-                var book_id = <?php if (isset($_REQUEST['book_id'])) echo $_REQUEST['book_id']; else echo 0 ?>;
-                var debug = <?php echo $_SESSION['__config__']['debug'] ?>;
-
-                var submit_form = function (event) {
-                    event.preventDefault();
-                    if(!validate_form()) {
-                        return;
-                    };
-                    var xhr = new XMLHttpRequest();
-                    var form = document.getElementById('bookform');
-                    var formData = new FormData(form);
-
-                    xhr.open('post', 'book_manager.php');
-                    var action = <?php if ($_REQUEST['book_id'] != 0) echo ACTION_UPDATE; else echo ACTION_INSERT ?>;
-
-                    formData.append('book_id', book_id);
-                    formData.append('action', action);
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert("alert", xhr.response.message);
-                                window.setTimeout(function () {
-                                    window.location = 'library.php';
-                                }, 2500);
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
-                        }
-                    }
-                };
+                var book_id = <?php echo (int) $bookId; ?>;
+                var book_action = <?php echo ($bookId > 0) ? (int) ACTION_UPDATE : (int) ACTION_INSERT; ?>;
 
                 var get_bookcases = function (room) {
+                    var bcSelect = document.getElementById('bookcase');
+                    if (!bcSelect) return;
+                    if (!room || room === '0') {
+                        bcSelect.innerHTML = '<option value="0">Seleziona un armadio...</option>';
+                        return;
+                    }
+
                     var xhr = new XMLHttpRequest();
                     var formData = new FormData();
-
                     xhr.open('post', '../share/get_bookcases.php');
-                    console.log("get_boockcase opened");
                     formData.append('room', room);
                     xhr.responseType = 'json';
-                    xhr.send(formData);
                     xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                console.log("data retrieved");
-                                var sel_data = xhr.response.bookcases;
-                                var b_data = document.getElementById('bookcase');
-                                b_data.innerHTML = '';
-                                for (var i in sel_data) {
-                                    var opt = sel_data[i];
-                                    var n_opt = new Option();
-                                    n_opt.value = opt.bid;
-                                    n_opt.text = opt.description+" ("+opt.shelves+" scaffali)";
-                                    b_data.appendChild(n_opt);
-                                }
+                        if (xhr.readyState === 4 && xhr.status === 200 && xhr.response && xhr.response.bookcases) {
+                            var selData = xhr.response.bookcases;
+                            bcSelect.innerHTML = '<option value="0">Seleziona un armadio...</option>';
+                            for (var key in selData) {
+                                if (!Object.prototype.hasOwnProperty.call(selData, key)) continue;
+                                var opt = selData[key];
+                                var nOpt = new Option(opt.description + ' (' + opt.shelves + ' scaffali)', opt.bid);
+                                bcSelect.appendChild(nOpt);
                             }
-                        } else {
-                            console.log('Error: ' + xhr.status);
                         }
-                    }
+                    };
+                    xhr.send(formData);
                 };
 
                 var get_code = function (category) {
-                    if(category == 0) {
-                        return false;
+                    if (!category || category === '0') {
+                        return;
                     }
                     var xhr = new XMLHttpRequest();
                     var formData = new FormData();
-
                     xhr.open('post', 'book_manager.php');
                     formData.append('cat', category);
-                    formData.append('action', <?php echo ACTION_GET_BOOK_CODE ?>);
-                    formData.append('book_id', 0);
+                    formData.append('action', <?php echo (int) ACTION_GET_BOOK_CODE; ?>);
+                    formData.append('book_id', book_id);
                     xhr.responseType = 'json';
-                    xhr.send(formData);
                     xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                var code = xhr.response.code;
-								document.getElementById('code').value = code;
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
+                        if (xhr.readyState === 4 && xhr.status === 200 && xhr.response && xhr.response.code) {
+                            document.getElementById('code').value = xhr.response.code;
                         }
-                    }
+                    };
+                    xhr.send(formData);
                 };
 
-                var validate_form = function() {
-                    var go = true;
-                    var msg = new Object();
-                    msg.data_field = "validation_data";
-                    msg.validation_message = "Ricontrolla il form e inserisci tutti i dati obbligatori.";
-                    msg.focus = "room";
-                    var index = 1;
-                    if(document.getElementById('room').value == 0){
-                        msg.validation_message += "<br />"+index+". Non hai selezionato il locale";
-                        go = false;
-                        index++;
-						
-			        }
-                    if(document.getElementById('bookcase').value == 0){
-                        msg.validation_message += "<br />"+index+". Non hai selezionato l'armadio";
-                        go = false;
-                        index++;
-			        }
-                    if(document.getElementById('shelf').value == ""){
-                        msg.validation_message += "<br />"+index+". Non hai indicato lo scaffale";
-                        go = false;
-						index++;
-			        }
-                    if(document.getElementById('category').value == ""){
-                        msg.validation_message += "<br />"+index+". Non hai indicato la categoria";
-                        go = false;
-						index++;
-			        }
-					if(document.getElementById('title').value == 0){
-                        msg.validation_message += "<br />"+index+". Non hai inserito il titolo";
-                        go = false;
-						index++;
-			        }
-                    if(document.getElementById('author').value == 0){
-                        msg.validation_message += "<br />"+index+". Non hai inserito l'autore";
-                        go = false;
-						index++;
-			        }
-                    msg.message = "Errori nel form";
-                    if(!go){
-                        j_alert("information", msg);
+                var validate_form = function () {
+                    var errors = [];
+                    if (document.getElementById('room').value === '0') {
+                        errors.push("Seleziona il locale.");
+                    }
+                    if (document.getElementById('bookcase').value === '0') {
+                        errors.push("Seleziona l'armadio.");
+                    }
+                    if (document.getElementById('shelf').value.trim() === '') {
+                        errors.push("Indica lo scaffale.");
+                    }
+                    if (document.getElementById('category').value === '0') {
+                        errors.push("Seleziona la categoria.");
+                    }
+                    if (document.getElementById('code').value.trim() === '') {
+                        errors.push("Codice inventario mancante.");
+                    }
+                    if (document.getElementById('title').value.trim() === '') {
+                        errors.push("Inserisci il titolo del libro.");
+                    }
+                    if (document.getElementById('author').value.trim() === '') {
+                        errors.push("Inserisci l'autore del libro.");
+                    }
+                    if (errors.length > 0) {
+                        j_alert("error", errors.join("<br />"));
                         return false;
                     }
-
                     return true;
-                }
+                };
 
-                var del_file = function(event){
-                    if(document.getElementById('server_file').value == ""){
-                        j_alert("error", "Non hai ancora fatto l'upload di alcun file");
+                var del_file = function (event) {
+                    if (event && typeof event.preventDefault === 'function') {
+                        event.preventDefault();
+                    }
+                    var fileVal = document.getElementById('server_file').value.trim();
+                    if (fileVal === '') {
+                        j_alert("error", "Non hai ancora caricato alcun file.");
                         return false;
                     }
-                    
+
                     var xhr = new XMLHttpRequest();
                     var formData = new FormData();
-
                     xhr.open('post', 'book_manager.php');
-                    formData.append('action', <?php echo ACTION_UNLOAD_FILE ?>);
-                    formData.append('server_file', document.getElementById('server_file').value);
+                    formData.append('action', <?php echo (int) ACTION_UNLOAD_FILE; ?>);
+                    formData.append('server_file', fileVal);
                     xhr.responseType = 'json';
-                    xhr.send(formData);
-
+                    xhr.onerror = function () {
+                        j_alert("error", "Errore di rete durante la rimozione del file.");
+                    };
                     xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                if (xhr.response.status == "kofile"){
-                                    if(debug) {
-                                        var error_msg = xhr.response.message+"\n"+xhr.response.dbg_message;
-                                        j_alert("error", error_msg);
-                                    }
-                                    else {
-                                        j_alert("error", xhr.response.message);
-                                    }
-                                    console.log(json.dbg_message);
+                        if (xhr.readyState === 4) {
+                            if (xhr.status === 200 && xhr.response) {
+                                if (xhr.response.status === 'ok') {
+                                    document.getElementById('server_file').value = '';
+                                    reload_iframe("alert;Il file è stato rimosso dal server");
+                                } else {
+                                    j_alert("error", xhr.response.message || "Impossibile rimuovere il file");
                                 }
-                                else {
-                                    reload_iframe("alert;Il file è stato cancellato dal server");
-                                    document.getElementById('server_file').value = "";
-                                }
+                            } else {
+                                j_alert("error", "Errore durante la rimozione (" + xhr.status + ")");
                             }
+                        }
+                    };
+                    xhr.send(formData);
+                };
+
+                var reload_iframe = function (msg) {
+                    var frame = document.getElementById('aframe');
+                    if (frame) {
+                        frame.setAttribute('src', '../admin/upload_manager.php');
+                    }
+                    if (typeof msg === 'string' && msg !== '') {
+                        var data = msg.split(";");
+                        if (data.length > 1) {
+                            j_alert(data[0], data.slice(1).join(";"));
                         } else {
-                            console.log('Error: ' + xhr.status);
+                            j_alert("alert", msg);
                         }
                     }
-		        };
-
-                var reload_iframe = function(msg){
-                    document.getElementById('aframe').setAttribute('src', '../admin/upload_manager.php');
-                    var data = msg.split(";");
-                    j_alert(data[0], data[1]);
                 };
 
-                var load_iframe = function(file){
-                    document.getElementById("if_container").innerHTML = '<div id="iframe"><iframe src="../admin/upload_manager.php" id="aframe"></iframe></div><a href="#" onclick="del_file()" id="del_upl" style="">Annulla</a>';
+                var load_iframe = function () {
+                    var container = document.getElementById("if_container");
+                    if (!container) return;
+                    container.className = 'admin_upload_frame_wrap';
+                    container.innerHTML = '<iframe src="../admin/upload_manager.php" id="aframe" title="Carica immagine copertina"></iframe>' +
+                        '<button type="button" onclick="del_file(event)" id="del_upl" class="admin_btn_danger_ghost">' +
+                        '<i class="material-icons" aria-hidden="true">delete_outline</i><span>Rimuovi</span></button>';
                 };
+
+                document.addEventListener("DOMContentLoaded", function () {
+                    var roomSel = document.getElementById('room');
+                    if (roomSel) {
+                        roomSel.addEventListener('change', function () {
+                            get_bookcases(this.value);
+                        });
+                    }
+
+                    var catSel = document.getElementById('category');
+                    if (catSel) {
+                        catSel.addEventListener('change', function () {
+                            get_code(this.value);
+                        });
+                    }
+
+                    var changeCoverBtn = document.getElementById('change_cover_btn');
+                    if (changeCoverBtn) {
+                        changeCoverBtn.addEventListener('click', function () {
+                            load_iframe();
+                        });
+                    }
+
+                    var form = document.getElementById('bookform');
+                    if (form) {
+                        form.addEventListener('submit', function (event) {
+                            event.preventDefault();
+                            if (!validate_form()) {
+                                return;
+                            }
+
+                            var btn = document.getElementById('submit_btn');
+                            var btnSpan = btn ? btn.querySelector('span') : null;
+                            var originalLabel = btnSpan ? btnSpan.textContent : 'Salva';
+                            var resetBtn = function () {
+                                if (btn) btn.disabled = false;
+                                if (btnSpan) btnSpan.textContent = originalLabel;
+                            };
+
+                            if (btn) btn.disabled = true;
+                            if (btnSpan) btnSpan.textContent = 'Salvataggio...';
+
+                            var xhr = new XMLHttpRequest();
+                            var formData = new FormData(form);
+                            xhr.open('post', 'book_manager.php');
+                            formData.append('book_id', book_id);
+                            formData.append('action', book_action);
+                            xhr.responseType = 'json';
+                            xhr.onerror = function () {
+                                resetBtn();
+                                j_alert("error", "Errore di rete durante il salvataggio.");
+                            };
+                            xhr.onreadystatechange = function () {
+                                if (xhr.readyState === 4) {
+                                    if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                        j_alert("alert", xhr.response.message || "Libro salvato");
+                                        window.setTimeout(function () {
+                                            window.location = 'library.php';
+                                        }, 1400);
+                                    } else {
+                                        resetBtn();
+                                        var msg = (xhr.response && xhr.response.message)
+                                            ? xhr.response.message
+                                            : ("Operazione non completata (" + xhr.status + ")");
+                                        j_alert("error", msg);
+                                    }
+                                }
+                            };
+                            xhr.send(formData);
+                        });
+                    }
+                });
             </script>
         </div>
     </body>
