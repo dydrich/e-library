@@ -1,70 +1,92 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Caricamento utenti</title>
+        <title>Caricamento utenti — Utility</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=8" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-            .app-fab--absolute.app-fab--absolute {
-                position: fixed;
-                /*right: 39rem;*/
-            }
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav.php" ?>
-            <div id="main">
+            <div id="main" class="admin_dash_main">
                 <div id="left_space"></div>
                 <div id="left_col">
-                    <form class="no_border">
-                        <div style="width: 75%; margin: 0 auto 0 auto; padding: 15px" class="mdc-elevation--z3">
-                            <em>Questa funzione ti permette di importare tutti gli alunni, associandoli alla classe, con un solo comando, usando un file che contenga i dati nel formato richiesto.<br />
-                                Tale formato DEVE essere preciso ed &egrave; facilmente ottenibile, se si hanno i dati in un file excel: basta esportare il file in formato
-                                CSV, rispettando le indicazioni di sotto riportate. Ecco le caratteristiche:<br /></em>
-                            <ul style="list-style-type: disc; margin-left: 0">
-                                <li>Ogni riga deve contenere le informazioni di un alunno</li>
-                                <li>I campi devono essere separati tra loro con un carattere di punto e virgola (;)</li>
-                                <li>I campi NON devono essere racchiusi da virgolette</li>
-                                <li>L'ordine dei campi deve essere il seguente: </li>
-                                <li style="margin-left: 20px">Cognome (obbligatorio)</li>
-                                <li style="margin-left: 20px">Nome (obbligatorio)</li>
-                                <li style="margin-left: 20px">Classe (nel formato di 2 lettere, ad esempio 2F, senza spazi)</li>
-                                <li style="margin-left: 20px">Email </li>
-                                <li>In ogni riga devono essere presenti tutti i campi.<br />
-                            </ul>
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <div class="admin_breadcrumb">
+                                <a href="utilities.php">Utility</a>
+                                <i class="material-icons" aria-hidden="true">chevron_right</i>
+                                <span>Caricamento utenti</span>
+                            </div>
+                            <h1>Importa utenti da file CSV</h1>
+                            <p>Carica un elenco di studenti associandoli automaticamente alla classe.</p>
                         </div>
-                        <div class="normal _bold" style="width: 75%; margin-top: 20px; margin-left: 12.5%">Carica il file per l'importazione</div>
-                        <div style="width: 75%; margin: auto; padding: 15px" class="mdc-elevation--z3">
-                            <p class="normal" style="margin-bottom: 0; margin-top: 0">File</p>
-                            <div style="min-height: 90px; width: 100%; border: 1px solid lightgray; border-radius: 0 8px 8px 8px">
-                                <iframe src="upload_manager.php" style="border: none; width: 75%;  margin: 0" id="aframe"></iframe>
-                                <a href="#" onclick="del_file()" id="del_upl" style="float: right; display: none; text-decoration: none">Annulla upload</a>
+                        <a href="utilities.php" class="admin_btn_ghost">
+                            <i class="material-icons" aria-hidden="true">arrow_back</i>
+                            <span>Torna a Utility</span>
+                        </a>
+                    </div>
+
+                    <div class="admin_info_card">
+                        <h2 class="admin_info_card_title">
+                            <i class="material-icons" aria-hidden="true">info_outline</i>
+                            <span>Formato richiesto per il file CSV</span>
+                        </h2>
+                        <p class="admin_info_lead">
+                            Puoi esportare l'elenco studenti da Excel o LibreOffice Calc in formato CSV rispettando queste regole:
+                        </p>
+                        <ul class="admin_rules_list">
+                            <li>Ogni riga deve contenere i dati di un singolo alunno, con tutti i campi presenti.</li>
+                            <li>I campi devono essere separati dal punto e virgola (<code>;</code>) e <strong>non</strong> racchiusi da virgolette.</li>
+                            <li>Ordine dei campi: <strong>Cognome</strong> (obbligatorio), <strong>Nome</strong> (obbligatorio), <strong>Classe</strong> (2 caratteri senza spazi, es. <code>2F</code>), <strong>Email</strong>.</li>
+                        </ul>
+                        <div class="admin_csv_sample">Rossi;Mario;2F;mario.rossi@scuola.edu.it</div>
+                    </div>
+
+                    <div class="admin_form_card">
+                        <form class="admin_form" onsubmit="return false;">
+                            <div class="admin_field">
+                                <label>Seleziona il file da caricare</label>
+                                <div class="admin_upload_frame_wrap">
+                                    <iframe src="upload_manager.php" id="aframe" title="Caricamento file CSV"></iframe>
+                                    <a href="#" onclick="del_file(event)" id="del_upl" class="admin_btn_danger_ghost" style="display: none;">
+                                        <i class="material-icons" aria-hidden="true">close</i>
+                                        <span>Annulla upload</span>
+                                    </a>
+                                </div>
                             </div>
-                            <div style="margin-top: 15px">
-                                <span class="normal">Caricamento:</span>
-                                <span id="info_div" style="font-weight: bold; display: none">inseriti <span id="load_info"></span> su <span id="tot"></span> con <span id="err"></span> errori</span>
+
+                            <div id="info_div" class="admin_import_status" style="display: none;">
+                                <span>
+                                    Risultato importazione: inseriti <strong id="load_info">0</strong> su <strong id="tot">0</strong> con <strong id="err">0</strong> errori.
+                                </span>
+                                <span id="log_div" style="display: none;">
+                                    <a href="" id="errors_info" class="admin_btn_soft" download>
+                                        <i class="material-icons" aria-hidden="true">download</i>
+                                        <span>Scarica log</span>
+                                    </a>
+                                </span>
                             </div>
-                            <div class="_bold" style="display: none; margin-top: 15px" id="log_div">
-                                <a href="" id="errors_info" class="attention" download >Scarica file di log</a>
-                            </div>
-                            <div style="margin-right: auto; margin-left: auto; margin-top: 25px">
-                                <button type="button" class="mdc-button mdc-button--raised" id="import_button">
-                                    Importa file
+
+                            <div class="admin_form_actions">
+                                <button type="button" class="admin_btn_primary" id="import_button">
+                                    <i class="material-icons" aria-hidden="true">cloud_upload</i>
+                                    <span>Importa file</span>
                                 </button>
+                                <a href="utilities.php" class="admin_btn_ghost">Annulla</a>
                             </div>
-                        </div>
-                        <input type="hidden" name="server_file" id="server_file" />
-                    </form>
+
+                            <input type="hidden" name="server_file" id="server_file" />
+                        </form>
+                    </div>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu.php" ?>
@@ -74,80 +96,108 @@
             <?php include_once "../share/footer.php" ?>
             <script type="application/javascript">
                 document.addEventListener("DOMContentLoaded", function () {
-                    document.getElementById('import_button').addEventListener('click', function (event) {
-                        import_data();
-                    }, false);
+                    var importBtn = document.getElementById('import_button');
+                    if (importBtn) {
+                        importBtn.addEventListener('click', function (event) {
+                            event.preventDefault();
+                            import_data();
+                        }, false);
+                    }
                 });
 
-                var del_file = function(event){
-                    event.preventDefault();
-                    if(document.getElementById('server_file').value === ""){
-                        j_alert("error", "Non hai ancora fatto l'upload di alcun file");
+                var del_file = function (event) {
+                    if (event && typeof event.preventDefault === 'function') {
+                        event.preventDefault();
+                    }
+                    var file = document.getElementById('server_file').value;
+                    if (file === "") {
+                        j_alert("error", "Non hai ancora caricato alcun file.");
                         return false;
                     }
-                    var url = "file_manager.php";
 
                     var xhr = new XMLHttpRequest();
                     var formData = new FormData();
-
                     xhr.open('post', 'file_manager.php');
-                    var file = document.getElementById('server_file').value;
-                    var action = <?php echo ACTION_DELETE ?>;
-
                     formData.append('file', file);
-                    formData.append('action', action);
+                    formData.append('action', <?php echo (int) ACTION_DELETE; ?>);
                     xhr.responseType = 'json';
-                    xhr.send(formData);
+                    xhr.onerror = function () {
+                        j_alert("error", "Errore di rete durante l'annullamento.");
+                    };
                     xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert('alert', xhr.response.message);
+                        if (xhr.readyState === 4) {
+                            if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                j_alert('alert', xhr.response.message || "File rimosso");
                                 reload_iframe();
                                 document.getElementById('server_file').value = "";
+                            } else {
+                                var msg = (xhr.response && xhr.response.message)
+                                    ? xhr.response.message
+                                    : ("Errore durante la rimozione (" + xhr.status + ")");
+                                j_alert('error', msg);
                             }
-                        } else {
-                            console.log('Error: ' + xhr.status);
                         }
-                    }
+                    };
+                    xhr.send(formData);
                 };
 
-                var import_data = function(){
-                    var url = "import_students.php";
+                var import_data = function () {
+                    var file = document.getElementById('server_file').value;
+                    if (file === "") {
+                        j_alert("error", "Carica prima un file CSV prima di avviare l'importazione.");
+                        return;
+                    }
 
+                    var btn = document.getElementById('import_button');
+                    if (btn) btn.disabled = true;
                     background_process("Operazione in corso", 20, true);
 
                     var xhr = new XMLHttpRequest();
                     var formData = new FormData();
-
-                    xhr.open('post', url);
-                    var file = document.getElementById('server_file').value;
-
+                    xhr.open('post', 'import_students.php');
                     formData.append('file', file);
                     xhr.responseType = 'json';
-                    xhr.send(formData);
+                    xhr.onerror = function () {
+                        if (btn) btn.disabled = false;
+                        loaded("Errore di rete");
+                        j_alert("error", "Errore di rete durante l'importazione.");
+                    };
                     xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                document.getElementById('load_info').innerHTML = xhr.response.ok;
-                                document.getElementById('tot').innerText = xhr.response.tot;
-                                document.getElementById('err').innerText = xhr.response.ko;
-                                document.getElementById('info_div').style.display = '';
-                                document.getElementById('log_div').style.display = '';
-                                document.getElementById('errors_info').setAttribute("href", "../upload/" + xhr.response.log_path);
+                        if (xhr.readyState === 4) {
+                            if (btn) btn.disabled = false;
+                            if (xhr.status === 200 && xhr.response) {
+                                if (xhr.response.status && xhr.response.status !== 'ok') {
+                                    loaded("Operazione interrotta");
+                                    j_alert("error", xhr.response.message || "Errore durante l'importazione.");
+                                    return;
+                                }
+                                document.getElementById('load_info').textContent = xhr.response.ok;
+                                document.getElementById('tot').textContent = xhr.response.tot;
+                                document.getElementById('err').textContent = xhr.response.ko;
+                                document.getElementById('info_div').style.display = 'flex';
+                                if (xhr.response.log_path) {
+                                    document.getElementById('log_div').style.display = '';
+                                    document.getElementById('errors_info').setAttribute("href", "../upload/" + xhr.response.log_path);
+                                }
                                 loaded("Operazione conclusa");
+                            } else {
+                                loaded("Operazione fallita");
+                                var errMsg = (xhr.response && xhr.response.message)
+                                    ? xhr.response.message
+                                    : ("Errore durante l'importazione (" + xhr.status + ")");
+                                j_alert("error", errMsg);
                             }
-                        } else {
-                            console.log('Error: ' + xhr.status);
                         }
-                    }
+                    };
+                    xhr.send(formData);
                 };
 
-                var reload_iframe = function(){
+                var reload_iframe = function (msg) {
                     document.getElementById('aframe').setAttribute('src', 'upload_manager.php');
+                    if (typeof msg === 'string' && msg !== '') {
+                        var parts = msg.split(';');
+                        j_alert('error', parts.length > 1 ? parts.slice(1).join(';') : msg);
+                    }
                 };
             </script>
         </div>
