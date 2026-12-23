@@ -39,19 +39,47 @@ try {
 	$countInactive = max(0, $countAll - $countActive);
 
 	$res_classes = $db->executeQuery("
-		SELECT c.cid, c.year, c.section, c.active, c.charged,
+		SELECT c.*,
 		       y.year AS start_year_label,
-		       u.firstname AS charged_first, u.lastname AS charged_last,
 		       (SELECT COUNT(*) FROM rb_users st WHERE st.class = c.cid) AS student_count
 		FROM rb_classes c
 		LEFT JOIN rb_years y ON y._id = c.start
-		LEFT JOIN rb_users u ON u.uid = c.charged
 		{$whereClause}
 		ORDER BY c.active DESC, c.year ASC, c.section ASC
 	");
 	if ($res_classes) {
+		$chargedIds = [];
 		while ($row = $res_classes->fetch_assoc()) {
+			$row['charged_first'] = '';
+			$row['charged_last'] = '';
+			$chargedUid = isset($row['charged']) ? (int) $row['charged'] : 0;
+			if ($chargedUid > 0) {
+				$chargedIds[$chargedUid] = $chargedUid;
+			}
 			$classes[] = $row;
+		}
+
+		if (count($chargedIds) > 0) {
+			$chargedNames = [];
+			$uStmt = $db->prepare("SELECT firstname, lastname FROM rb_users WHERE uid = ? LIMIT 1");
+			foreach ($chargedIds as $uid) {
+				$uStmt->bind_param("i", $uid);
+				$uStmt->execute();
+				$uRes = $uStmt->get_result();
+				if ($uRes && ($uRow = $uRes->fetch_assoc())) {
+					$chargedNames[$uid] = $uRow;
+				}
+			}
+			$uStmt->close();
+
+			foreach ($classes as &$cls) {
+				$cUid = isset($cls['charged']) ? (int) $cls['charged'] : 0;
+				if ($cUid > 0 && isset($chargedNames[$cUid])) {
+					$cls['charged_first'] = (string) ($chargedNames[$cUid]['firstname'] ?? '');
+					$cls['charged_last'] = (string) ($chargedNames[$cUid]['lastname'] ?? '');
+				}
+			}
+			unset($cls);
 		}
 	}
 } catch (MySQLException $ex) {

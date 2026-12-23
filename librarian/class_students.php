@@ -22,7 +22,7 @@ $students = [];
 
 try {
 	if ($cid > 0) {
-		$cStmt = $db->prepare("SELECT cid, year, section, start, active, charged FROM rb_classes WHERE cid = ? LIMIT 1");
+		$cStmt = $db->prepare("SELECT * FROM rb_classes WHERE cid = ? LIMIT 1");
 		$cStmt->bind_param("i", $cid);
 		$cStmt->execute();
 		$cRes = $cStmt->get_result();
