@@ -1,3 +1,20 @@
+0.8
+esternalizzazione configurazione e credenziali DB tramite .env (lib/env_loader.php, .env.example, .gitignore)
+migrazione hashing password a password_hash()/password_verify() con upgrade trasparente da MD5
+protezione CSRF di sessione su form e chiamate AJAX (lib/csrf.php, iniezione inline e FormData)
+validazione lato server e generazione CSPRNG (128 bit) dei token di recupero password e attivazione
+controlli di ruolo (check_role) estesi a tutte le pagine ed endpoint admin/ e librarian/, aggiunta share/no_perms.php
+prepared statements contro SQL injection e blocco path traversal su gestione/importazione file
+compatibilità PHP 8+ (Encoding.php, CustomException.php, database.lib.php, confirm_student.php) e rimozione refusi namespace \edocs\
+risoluzione loop di redirect in share/db_errors.php
+restyling grafico pagina di benvenuto (welcome.php) e sistemazione contrasto e link in header.php
+pulizia file di prova/obsoleti/duplicati (lib/js/, js/md5-min.js, .idea/) e aggiornamento README.md
+
+0.7.1
+gestione cambio password
+attivazione account utente
+bug fixes
+
 0.7
 gestione libro
 bug fixes
