@@ -1,3 +1,8 @@
+0.8.5
+restyling pagina di login (index-html.php) e flusso recupero password (pwd_request.html.php, change_password.html.php) con card moderna coerente con welcome.php
+miglioramento contrasto nome istituto in testata (#sr_label), campi con icone e toggle mostra/nascondi password, invio form con tasto Invio e feedback inline degli errori in front.js
+aggiunto exit dopo redirect e rispetto di APP_DEBUG in index.php
+
 0.8.4
 restyling gestione utenti (admin/users.php e admin/user.php) con filtri a pillole con conteggi, ricerca live, card con azioni visibili e form moderno
 correzione bug JS in admin/users.html.php (listener duplicati, uid non definito in restore_user) e gestione errori in admin/user.html.php

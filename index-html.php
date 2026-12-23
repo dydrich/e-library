@@ -1,50 +1,72 @@
 <!DOCTYPE html>
-<html class="mdc-typography">
+<html class="mdc-typography" lang="it">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>E-Library</title>
+    <title>E-Library — Accedi</title>
     <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
     <link rel="stylesheet" href="css/general.css">
-    <link rel="stylesheet" href="css/site_themes/light_blue/index.css">
+    <link rel="stylesheet" href="css/site_themes/light_blue/index.css?v=5">
     <link rel="stylesheet" media="screen and (min-width: 2200px)" href="css/layouts/index/larger.css">
     <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="css/layouts/index/wide.css">
     <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="css/layouts/index/normal.css">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script type="application/javascript" src="js/page.js"></script>
 </head>
-<body>
-<div id="page" class="hp" style="margin: 0">
+<body class="welcome_body">
+<div id="page" class="hp">
     <?php include "header.php" ?>
-    <section id="main">
-        <div id="content" style="order: 2">
-            <div id="login" class="mdc-elevation--z2">
-                <div id="login_form" style="align-items: center; width: 75%">
-                    <div style="width: 100%; height: 70px; display: flex; align-items: center; align-content: center; border-radius: 3px 3px 0 0; margin-top: 15px">
-                        <p class="material_label _bold" style="color: var(--mdc-theme-primary); font-size: 1.5em; width: 100%; text-align: center">Accedi al sito</p>
+    <section id="main" class="welcome_main">
+        <div id="content" class="welcome_content">
+            <div id="login" class="auth_card">
+                <div class="auth_header">
+                    <div class="auth_icon_badge" aria-hidden="true">
+                        <i class="material-icons">lock_open</i>
                     </div>
-                    <form id="signinform" action="do_login.php" method="post" style="width: 100%; margin: 10px auto 0 auto">
-                        <div class="rb-login-container">
-                            <div style="width: 100%">
-                                <p>Username</p>
-                                <input required autocomplete="off" type="text" id="my-username" name="my-username" class="android" style="width: 100%">
-                            </div>
+                    <h1 class="auth_title">Accedi al sito</h1>
+                    <p class="auth_subtitle">Inserisci le tue credenziali per entrare in biblioteca</p>
+                </div>
+
+                <div id="login_error" class="auth_alert auth_alert--error" role="alert" hidden>
+                    <i class="material-icons" aria-hidden="true">error_outline</i>
+                    <span id="login_error_text"></span>
+                </div>
+
+                <form id="signinform" class="auth_form" action="do_login.php" method="post">
+                    <div class="auth_field">
+                        <label class="auth_label" for="my-username">Username o email</label>
+                        <div class="auth_input_wrap">
+                            <i class="material-icons auth_input_icon" aria-hidden="true">person_outline</i>
+                            <input required autofocus autocomplete="username" type="text" id="my-username" name="my-username" class="auth_input" placeholder="nome.cognome@scuola.edu.it">
                         </div>
-                        <div class="rb-login-container" style="margin-top: 30px">
-                            <div style="width: 100%">
-                                <p>Password</p>
-                                <input required type="password" class="android" id="pw" name="pw"
-                                       autocomplete="current-password" style="width: 100%">
-                            </div>
+                    </div>
+
+                    <div class="auth_field">
+                        <label class="auth_label" for="pw">Password</label>
+                        <div class="auth_input_wrap">
+                            <i class="material-icons auth_input_icon" aria-hidden="true">lock_outline</i>
+                            <input required type="password" id="pw" name="pw" autocomplete="current-password" class="auth_input auth_input--has_toggle" placeholder="Inserisci la password">
+                            <button type="button" class="auth_pwd_toggle" data-toggle-pwd="pw" aria-label="Mostra password" title="Mostra o nascondi password">
+                                <i class="material-icons" aria-hidden="true">visibility</i>
+                            </button>
                         </div>
-                        <button type="button" class="mdc-button mdc-button--raised" id="login_button" style="margin-top: 10px">
-                            Login
-                        </button>
-                        <p style="margin-top: 30px; width: 100%; text-align: center; margin-bottom: 30px" id="pwd_req">
-                            <a href="pwd_request.php" class="normal material_link" style="margin-right: 25px">Password dimenticata?</a>|
-                            <a href="request_login.php" id="request" class="normal material_link" style="margin-left: 25px">Vuoi registrarti al sito?</a>
-                        </p>
-                    </form>
+                    </div>
+
+                    <button type="submit" class="auth_submit_btn" id="login_button">
+                        <i class="material-icons" aria-hidden="true">login</i>
+                        <span>Accedi</span>
+                    </button>
+                </form>
+
+                <div class="auth_links" id="pwd_req">
+                    <a href="pwd_request.php" class="auth_link">
+                        <i class="material-icons" aria-hidden="true">vpn_key</i>
+                        <span>Password dimenticata?</span>
+                    </a>
+                    <a href="request_login.php" id="request" class="auth_link auth_link--muted">
+                        <i class="material-icons" aria-hidden="true">person_add</i>
+                        <span>Vuoi registrarti?</span>
+                    </a>
                 </div>
             </div>
         </div>
@@ -52,12 +74,9 @@
     <?php include "footer.php" ?>
 </div>
 <script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
-<script src="front.js" type="application/javascript"></script>
+<script src="front.js?v=2" type="application/javascript"></script>
 <script type="application/javascript">
-    var is_mobile = <?php if ($detect->isMobile()) echo 1; else echo 0; ?>;
-    (function() {
-
-    })();
+    var is_mobile = <?php echo $detect->isMobile() ? 1 : 0; ?>;
 </script>
 </body>
 </html>

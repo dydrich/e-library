@@ -3,7 +3,7 @@ $headerRoles = (isset($user) && $user instanceof User) ? (array) $user->getRoles
 ?>
 <header id="header" style="background-image: url('../images/library3.png')">
 	<div id="sc_firstrow" style="display: flex; align-items: flex-start;">
-		<a href="welcome.php" style="display: inline-flex; align-items: center; gap: 8px; color: #FFFFFF;">
+		<a href="<?php echo isset($_SESSION['__user__']) ? 'welcome.php' : 'index.php'; ?>" style="display: inline-flex; align-items: center; gap: 8px; color: #FFFFFF;">
 			<i class="material-icons" style="font-size: 1.6em; line-height: 1;">local_library</i>
 			<span style="font-weight: 500; letter-spacing: 0.01em;"><?php echo htmlspecialchars(($_SESSION['__config__']['software_name'] ?? 'E-Library').' '.($_SESSION['__config__']['software_version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
 		</a>
