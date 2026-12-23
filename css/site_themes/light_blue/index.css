@@ -349,6 +349,8 @@ a {
 }
 
 .nowcard {
+    display: flex;
+    align-items: center;
     width: 450px;
     height: 60px;
     background-color: #FFFFFF;
@@ -361,28 +363,29 @@ a {
 
 
 .icon_card {
-    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     font-size: 25px;
     width: 50px;
-    float: left;
+    height: 50px;
     margin: 0;
     text-align: center;
-    height: 50px;
 }
 
 .icon_card > span {
-    padding: 10px 0 0 0;
+    padding: 0;
 }
 
 .text_card {
-    float: left;
-    width: 380px;
+    flex: 1;
+    margin: 0;
     text-align: left;
-    position: relative;
-    bottom: -15px;
     font-weight: normal;
     font-size: 1.4em;
     padding-left: 15px;
+    line-height: 1.2;
 }
 
 .text_card a {
