@@ -1533,3 +1533,106 @@ body.admin_dash_body {
         width: 100%;
     }
 }
+
+/* Classes Management & Class Students */
+.admin_header_actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.admin_class_emblem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background-color: var(--cls-bg, #e1f5fe);
+    color: var(--cls-color, #01579b);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+}
+
+.admin_user_card.is_inactive .admin_class_emblem {
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+.admin_class_card_special {
+    border-color: #fed7aa;
+    background: linear-gradient(180deg, #fffaf5 0%, #ffffff 65%);
+}
+
+.admin_class_card_special:hover {
+    border-color: #fb923c;
+}
+
+.admin_class_meta_row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.admin_class_meta_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.admin_class_meta_item i.material-icons {
+    font-size: 15px;
+    color: #94a3b8;
+}
+
+.admin_move_row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.admin_move_select {
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background-color: #f8fafc;
+    color: #334155;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.admin_move_select:focus {
+    background-color: #ffffff;
+    border-color: #0288d1;
+    outline: none;
+}
+
+.admin_form_row_3col {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@media (max-width: 760px) {
+    .admin_form_row_3col {
+        grid-template-columns: 1fr;
+    }
+    .admin_move_row {
+        margin-left: 0;
+        width: 100%;
+    }
+    .admin_move_select {
+        flex: 1;
+    }
+}
