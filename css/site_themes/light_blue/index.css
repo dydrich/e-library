@@ -1333,3 +1333,162 @@ input.android, select.android, textarea.android {
         grid-template-columns: 1fr;
     }
 }
+
+/* Modern Global Modals & Alerts on Public Pages */
+div#overlay.overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 990;
+}
+
+div#alert.modern_modal,
+div#error.modern_modal,
+div#confirm.modern_modal,
+div#information.modern_modal,
+div#background.modern_modal {
+    position: fixed;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 32px));
+    min-height: auto;
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    overflow: hidden;
+    padding: 0;
+    z-index: 1000;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.modern_modal_header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.modern_modal_badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.modern_modal_badge i.material-icons {
+    font-size: 22px;
+    line-height: 1;
+}
+
+.modern_modal_badge--success {
+    background-color: #e8f5e9;
+    color: #1b5e20;
+}
+
+.modern_modal_badge--error {
+    background-color: #fef2f2;
+    color: #dc2626;
+}
+
+.modern_modal_badge--warn {
+    background-color: #fffbeb;
+    color: #d97706;
+}
+
+.modern_modal_badge--info {
+    background-color: #e1f5fe;
+    color: #01579b;
+}
+
+.modern_modal_title,
+.modern_modal #message_title {
+    margin: 0;
+    padding: 0;
+    border: none;
+    width: auto;
+    height: auto;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.3;
+    grid-row: auto;
+    grid-column: auto;
+}
+
+.modern_modal_body,
+.modern_modal .alertmessage,
+.modern_modal .errormessage,
+.modern_modal .confirmmessage,
+.modern_modal #infomessage {
+    margin: 0;
+    padding: 18px 22px 22px;
+    font-size: 0.96rem;
+    line-height: 1.55;
+    color: #334155;
+    word-break: break-word;
+    grid-row: auto;
+    grid-column: auto;
+}
+
+.modern_modal_footer,
+.modern_modal .confirmbuttons {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px;
+    background-color: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    grid-row: auto;
+    grid-column: auto;
+}
+
+.modern_modal_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 18px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.modern_modal_btn--primary {
+    background-color: #01579b;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(1, 87, 155, 0.22);
+}
+
+.modern_modal_btn--primary:hover {
+    background-color: #0277bd;
+}
+
+.modern_modal_btn--ghost {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+
+.modern_modal_btn--ghost:hover {
+    background-color: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
+}

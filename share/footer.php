@@ -10,54 +10,66 @@
 	</div>
 	<div id="rightFspaceC">
 <!-- alert window -->
-<div id="alert" class="alert_msg" style="display: none">
-    <div class="alert_icon" style="grid-row: 1; grid-column: 1/2">
-        <i class="material-icons primary_color">thumb_up</i>
+<div id="alert" class="alert_msg modern_modal" role="status" aria-live="polite" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--success" aria-hidden="true">
+            <i class="material-icons">check_circle</i>
+        </span>
+        <div class="modern_modal_title">Successo</div>
     </div>
-    <div id="alert_title" style="grid-row: 1; grid-column: 2/3">Successo</div>
-    <p id="alertmessage" class="alertmessage" style="grid-row: 2; grid-column: 1/3"></p>
+    <p id="alertmessage" class="alertmessage modern_modal_body"></p>
 </div>
 
 <!-- error window -->
-<div id="error" class="error_msg" style="display: none">
-<div class="alert_icon" style="grid-row: 1; grid-column: 1/2">
-        <i class="material-icons accent_color">warning</i>
+<div id="error" class="error_msg modern_modal" role="alert" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--error" aria-hidden="true">
+            <i class="material-icons">error_outline</i>
+        </span>
+        <div class="modern_modal_title">Errore</div>
     </div>
-    <div id="alert_title" style="grid-row: 1; grid-column: 2/3">Errore</div>
-    <p class="errormessage" id="errormessage" style="grid-row: 2; grid-column: 1/3"></p>
+    <p class="errormessage modern_modal_body" id="errormessage"></p>
 </div>
 
 <!-- information window -->
-<div id="information" class="confirm_msg" style="display: none">
-    <div class="confirm_title" style="grid-row: 1; grid-column: 1/2">
-        <i class="material-icons accent_color">info</i>
+<div id="information" class="confirm_msg modern_modal" role="dialog" aria-modal="true" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--info" aria-hidden="true">
+            <i class="material-icons">info_outline</i>
+        </span>
+        <div id="message_title" class="modern_modal_title">Informazione</div>
     </div>
-    <div id="message_title" style="grid-row: 1; grid-column: 2/3"></div>
-    <p class="confirmmessage" id="infomessage" style="grid-row: 2; grid-column: 1/3"></p>
-    <div class="confirmbuttons" style="grid-row: 3; grid-column: 1/3">
-        <button id="close_button" class="mdc-button mdc-button--compact mdc-button--raised mdc-card__action" >Chiudi</button>
+    <p class="confirmmessage modern_modal_body" id="infomessage"></p>
+    <div class="confirmbuttons modern_modal_footer">
+        <button type="button" id="close_button" class="modern_modal_btn modern_modal_btn--primary">Chiudi</button>
     </div>
 </div>
 
-<div id='background' class="alert_msg" style='display: none'>
-    <div class="alert_title">
-        <i class="fa fa-spin fa-circle-o-notch"></i>
-        <span>Attendi...</span>
+<!-- background working window -->
+<div id="background" class="alert_msg modern_modal" role="status" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--info" aria-hidden="true">
+            <i class="material-icons">hourglass_empty</i>
+        </span>
+        <div class="modern_modal_title">Attendi...</div>
     </div>
-    <p id="background_msg" class="alertmessage"></p>
+    <p id="background_msg" class="alertmessage modern_modal_body"></p>
 </div>
+
 <div class="overlay" id="overlay" style="display:none;"></div>
 
 <!-- confirm -->
-<div id="confirm" class="confirm_msg" style="display: none">
-    <div class="alert_icon" style="grid-row: 1; grid-column: 1/2">
-        <i class="material-icons warning_color">help</i>
+<div id="confirm" class="confirm_msg modern_modal" role="dialog" aria-modal="true" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--warn" aria-hidden="true">
+            <i class="material-icons">help_outline</i>
+        </span>
+        <div class="modern_modal_title">Conferma</div>
     </div>
-    <div id="alert_title" style="grid-row: 1; grid-column: 2/3">Conferma</div>
-    <p class="confirmmessage" id="confirmmessage" style="grid-row: 2; grid-column: 1/3"></p>
-    <div class="confirmbuttons"  style="grid-row: 3; grid-column: 1/3; display: flex; flex-direction: rows; flex-shrink: 0; column-gap: 30px">
-        <button id="okbutton" class="mdc-button mdc-button--compact mdc-button--raised mdc-card__action" style="width: 40px">OK</button>
-        <button id="nobutton" class="mdc-button mdc-button--compact mdc-button--raised mdc-card__action" style="width: 40px">NO</button>
+    <p class="confirmmessage modern_modal_body" id="confirmmessage"></p>
+    <div class="confirmbuttons modern_modal_footer">
+        <button type="button" id="nobutton" class="modern_modal_btn modern_modal_btn--ghost">Annulla</button>
+        <button type="button" id="okbutton" class="modern_modal_btn modern_modal_btn--primary">Conferma</button>
     </div>
 </div>
 
@@ -98,25 +110,23 @@
 
 <!-- user profiles -->
 <div id="profile_menu">
-    <div class="profile_item">
-        <span class="_bold">Cambia profilo</span>
-        </a>
+    <div class="profile_item profile_item--head">
+        <span>Cambia profilo</span>
     </div>
 <?php
 $links = array("admin/index.php", "librarian/index.php", "student/index.php");
 $labels = array("Amministratore", "Bibliotecario", "Studente");
-$icons = array('admin_panel_settings', 'person', 'school');
+$icons = array('admin_panel_settings', 'local_library', 'school');
 $roles = $user->getRoles();
-if(count($roles) > 0) {
-	foreach($roles as $role){
+if (count($roles) > 0) {
+	foreach ($roles as $role) {
 ?>
     <div class="profile_item">
-        <a href="../<?php echo $links[$role - 1] ?>" id="default_item">
-            <i class="material-icons"><?php echo $icons[$role - 1] ?></i>
-            <span style="margin-left: 10px"><?php echo $labels[$role - 1] ?></span>
+        <a href="../<?php echo $links[$role - 1] ?>">
+            <i class="material-icons" aria-hidden="true"><?php echo $icons[$role - 1] ?></i>
+            <span><?php echo $labels[$role - 1] ?></span>
         </a>
     </div>
-
 <?php
     }
 }
@@ -124,15 +134,21 @@ if(count($roles) > 0) {
 </div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    document.getElementById('profile').addEventListener('click', function(ev) {
-        show_profile_menu(ev);
-    });
-    document.getElementById('left_col').addEventListener('click', function(ev) {
-        var pm = document.getElementById('profile_menu');
-        if (pm && pm.style.display === 'block') {
-            clear_context_menu(ev, "profile_menu");
-        }
-    });
+    var profileBtn = document.getElementById('profile');
+    if (profileBtn) {
+        profileBtn.addEventListener('click', function (ev) {
+            show_profile_menu(ev);
+        });
+    }
+    var leftCol = document.getElementById('left_col');
+    if (leftCol) {
+        leftCol.addEventListener('click', function (ev) {
+            var pm = document.getElementById('profile_menu');
+            if (pm && pm.style.display === 'block') {
+                clear_context_menu(ev, "profile_menu");
+            }
+        });
+    }
 });
 </script>
 
