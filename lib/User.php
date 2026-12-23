@@ -332,7 +332,7 @@ class User {
 		/*
 	    * generate a cryptographically secure random token
 		*/
-		$uniqid = bin2hex(random_bytes(32));
+		$uniqid = bin2hex(random_bytes(16));
 		$tm = new \DateTime();
 		$due = $tm->add(new \DateInterval('P1D'));
 		$dt = $due->format("Y-m-d H:i:s");
