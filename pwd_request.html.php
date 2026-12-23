@@ -75,19 +75,17 @@
             var DONE = 4; // readyState 4 means the request is done.
             var OK = 200; // status 200 is a successful return.
             if (xhr.readyState === DONE) {
-                if (xhr.status === OK) {
+                if (xhr.status === OK && xhr.response) {
                     if (xhr.response.status === 'ok') {
                         j_alert('alert', xhr.response.message);
                     }
-                    else if (xhr.response.status === "nomail" || xhr.response.status === "olduser" || xhr.response.status === "inactive") {
-                        j_alert("error", xhr.response.message);
+                    else {
+                        j_alert("error", xhr.response.message || "Operazione non completata");
                     }
-                    else if (xhr.response.status === "kosql") {
-                        j_alert("error", xhr.response.message);
-                    }
+                } else {
+                    var errMsg = (xhr.response && xhr.response.message) ? xhr.response.message : ("Errore di comunicazione (" + xhr.status + ")");
+                    j_alert("error", errMsg);
                 }
-            } else {
-                console.log('Error: ' + xhr.status);
             }
         }
     };
