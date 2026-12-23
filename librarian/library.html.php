@@ -8,7 +8,7 @@
 	<link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
 	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
 	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-	<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=10" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=11" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 	<script type="application/javascript" src="../js/page.js"></script>

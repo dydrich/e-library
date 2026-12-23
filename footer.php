@@ -10,62 +10,64 @@
 	</div>
 	<div id="rightFspaceC">
 <!-- alert window -->
-<div id="alert" class="alert_msg" style="display: none">
-    <div class="alert_icon" style="grid-row: 1; grid-column: 1/2">
-        <i class="material-icons primary_color">thumb_up</i>
+<div id="alert" class="alert_msg modern_modal" role="status" aria-live="polite" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--success" aria-hidden="true">
+            <i class="material-icons">check_circle</i>
+        </span>
+        <div class="modern_modal_title">Successo</div>
     </div>
-    <div id="alert_title" style="grid-row: 1; grid-column: 2/3">Successo</div>
-    <p id="alertmessage" class="alertmessage" style="grid-row: 2; grid-column: 1/3"></p>
+    <p id="alertmessage" class="alertmessage modern_modal_body"></p>
 </div>
 
 <!-- error window -->
-<div id="error" class="error_msg" style="display: none">
-<div class="alert_icon" style="grid-row: 1; grid-column: 1/2">
-        <i class="material-icons accent_color">warning</i>
+<div id="error" class="error_msg modern_modal" role="alert" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--error" aria-hidden="true">
+            <i class="material-icons">error_outline</i>
+        </span>
+        <div class="modern_modal_title">Errore</div>
     </div>
-    <div id="alert_title" style="grid-row: 1; grid-column: 2/3">Errore</div>
-    <p class="errormessage" id="errormessage" style="grid-row: 2; grid-column: 1/3"></p>
+    <p class="errormessage modern_modal_body" id="errormessage"></p>
 </div>
-<div id="information" class="confirm_msg" style="display: none">
-	<div class="confirm_title">
-		<i class="material-icons">info</i>
-		<span></span>
-	</div>
-	<p class="confirmmessage" id="infomessage"></p>
-	<div class="confirmbuttons">
-		<a href="#" id="close_button">
-			<div class="alert_button material_dark_bg">
-				<span class="material_link">Chiudi</span>
-			</div>
-		</a>
-	</div>
+
+<!-- information window -->
+<div id="information" class="confirm_msg modern_modal" role="dialog" aria-modal="true" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--info" aria-hidden="true">
+            <i class="material-icons">info_outline</i>
+        </span>
+        <div id="message_title" class="modern_modal_title">Informazione</div>
+    </div>
+    <p class="confirmmessage modern_modal_body" id="infomessage"></p>
+    <div class="confirmbuttons modern_modal_footer">
+        <button type="button" id="close_button" class="modern_modal_btn modern_modal_btn--primary">Chiudi</button>
+    </div>
 </div>
-<div id='background' class="alert_msg" style='display: none'>
-	<div class="alert_title">
-		<i class="fa fa-spin fa-circle-o-notch"></i>
-		<span>Attendi...</span>
-	</div>
-	<p id="background_msg" class="alertmessage"></p>
+
+<div id="background" class="alert_msg modern_modal" role="status" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--info" aria-hidden="true">
+            <i class="material-icons">hourglass_empty</i>
+        </span>
+        <div class="modern_modal_title">Attendi...</div>
+    </div>
+    <p id="background_msg" class="alertmessage modern_modal_body"></p>
 </div>
 <div class="overlay" id="overlay" style="display:none;"></div>
-<div id="confirm" class="confirm_msg" style="display: none">
-	<div class="confirm_title">
-		<i class="material-icons">help</i>
-		<span>Conferma</span>
-	</div>
-	<p class="confirmmessage" id="confirmmessage"></p>
-	<div class="confirmbuttons">
-		<a href="#" id="okbutton">
-			<div class="alert_button material_dark_bg">
-				<span class="material_link">OK</span>
-			</div>
-		</a>
-		<a href="#" id="nobutton">
-			<div class="alert_button material_dark_bg" style="margin-left: 20px">
-				<span>NO</span>
-			</div>
-		</a>
-	</div>
+
+<div id="confirm" class="confirm_msg modern_modal" role="dialog" aria-modal="true" style="display: none">
+    <div class="modern_modal_header">
+        <span class="modern_modal_badge modern_modal_badge--warn" aria-hidden="true">
+            <i class="material-icons">help_outline</i>
+        </span>
+        <div class="modern_modal_title">Conferma</div>
+    </div>
+    <p class="confirmmessage modern_modal_body" id="confirmmessage"></p>
+    <div class="confirmbuttons modern_modal_footer">
+        <button type="button" id="nobutton" class="modern_modal_btn modern_modal_btn--ghost">Annulla</button>
+        <button type="button" id="okbutton" class="modern_modal_btn modern_modal_btn--primary">Conferma</button>
+    </div>
 </div>
 <div id="user_menu" class="mdc-elevation--z2">
 	<div class="item">
