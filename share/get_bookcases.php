@@ -4,15 +4,23 @@ require_once "../lib/start.php";
 
 check_session(AJAX_CALL);
 
-$room = $_REQUEST['room'];
+header("Content-type: application/json");
 
-$sel_bookcases = "SELECT * FROM rb_bookcases WHERE room = $room";
-$res_bookcases = $db->executeQuery($sel_bookcases);
+$room = isset($_REQUEST['room']) ? (int) $_REQUEST['room'] : 0;
 $bookcases = [];
-while ($row = $res_bookcases->fetch_assoc()) {
-	$bookcases[$row['bid']] = $row;
+
+if ($room > 0) {
+	$stmt = $db->prepare("SELECT bid, room, description, code, shelves FROM rb_bookcases WHERE room = ? ORDER BY bid");
+	$stmt->bind_param("i", $room);
+	$stmt->execute();
+	$res_bookcases = $stmt->get_result();
+	if ($res_bookcases) {
+		while ($row = $res_bookcases->fetch_assoc()) {
+			$bookcases[(int) $row['bid']] = $row;
+		}
+	}
+	$stmt->close();
 }
 
-$response['bookcases'] = $bookcases;
-echo json_encode($response);
+echo json_encode(['status' => 'ok', 'bookcases' => $bookcases]);
 exit;

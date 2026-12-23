@@ -1,226 +1,268 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
-	<title>Gestione libri</title>
+	<title>Catalogo libri — Area Biblioteca</title>
 	<link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
-    <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
-    <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
-    <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-	<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
+	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
+	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
+	<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=10" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 	<script type="application/javascript" src="../js/page.js"></script>
-	<style>
-		.app-fab--absolute.app-fab--absolute {
-			position: fixed;
-			/*right: 39rem;*/
-		}
-	</style>
 </head>
-<body>
-<div id="page" class="page">
-<?php include_once "../share/header.php" ?>
-<?php include_once "../share/nav.php" ?>
-    <div id="main">
-        <div id="left_space"></div>
-        <div id="left_col">
-            <div id="content" style="width: 90%; margin: auto; display: flex; column-gap: 45px">
-                <?php
-                while ($row = $res_books->fetch_assoc()) {
-                ?>
-                <div class="book-card" data-id="<?php echo $row['bid'] ?>" data-title="<?php echo $row['title'] ?>" id="item<?php echo $row['bid'] ?>">
-                    <div class="book-cover">
-                        <img src="<?php echo $covers_home.$row['cover'] ?>" alt=""/>
-                    </div>
-                    <div class="book-data">
-                        <p style="margin: 10px 0 0 0; font-weight: bold"><?php echo $row['title'] ?>
-                        <p style="margin: 5px 0 0 0; font-style: italic"><?php echo $row['author'] ?>
-                    </div>
-                </div>
-                <?php
-                }
-                ?>
-            </div>
-        </div>
-        <div id="right_col">
-            <?php include_once "menu_books.php" ?>
-        </div>
-        <div id="right_space"></div>
-        <button id="newbook" class="mdc-fab material-icons app-fab--absolute" aria-label="Nuovo libro">
-            <span class="mdc-fab__icon">
-                add
-            </span>
-        </button>
-    </div>
-    <?php include_once "../share/footer.php" ?>
-    <div id="book_context_menu" class="mdc-elevation--z2">
-        <div class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-            <a href="#" id="book_title">
-                <span id="bt" style="font-weight: bold"></span>
-            </a>
-        </div>
-        <div class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-            <a href="#" id="open_book">
-                <i class="material-icons">open_in_browser</i>
-                <span>Modifica</span>
-            </a>
-        </div>
-        <div id="profile" class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-            <a href="#" id="profile_book">
-                <i class="material-icons">screen_share</i>
-                <span>Stato</span>
-            </a>
-        </div>
-        <div id="history" class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-            <a href="#" id="history_book">
-                <i class="material-icons">poll</i>
-                <span>Storico</span>
-            </a>
-        </div>
-        <div id="delete" class="item">
-            <a href="#" id="delete_book">
-                <i class="material-icons">delete</i>
-                <span>Elimina</span>
-            </a>
-        </div>
-    </div>
-    <script>
-        var selected_tag = 0;
-        var is_active = '1';
-        document.addEventListener("DOMContentLoaded", function () {
-            var btn = document.getElementById('newbook');
-            var pos = scroll_button(btn);
-            var top = document.getElementById('header').getBoundingClientRect().height - (btn.getBoundingClientRect().height / 2);
-            var left = document.getElementById('left_space').getBoundingClientRect().width + document.getElementById('left_col').getBoundingClientRect().width;
-            console.log("top="+top);
-            console.log("left="+left);
-            btn.style.top = top+"px";
-            btn.style.left = left+"px";
-            btn.style.position = 'fixed';
-            btn.style.zIndex = 3;
+<body class="admin_dash_body">
+<div id="page" class="page admin_dash_page">
+	<?php include_once "../share/header.php" ?>
+	<div id="main" class="admin_dash_main">
+		<div id="left_space"></div>
+		<div id="left_col">
+			<div class="admin_page_header">
+				<div class="admin_page_header_text">
+					<h1>Catalogo libri</h1>
+					<p>
+						<?php
+						$shownCount = count($books);
+						echo $shownCount === 1 ? '1 volume' : $shownCount . ' volumi';
+						if ($filterCid > 0 && isset($categories[$filterCid])) {
+							echo ' nella categoria <strong>' . htmlspecialchars($categories[$filterCid]['category'], ENT_QUOTES, 'UTF-8') . '</strong>';
+						} else {
+							echo ' in archivio';
+						}
+						?>
+					</p>
+				</div>
+				<a href="book.php?book_id=0&amp;back=library.php" class="admin_btn_primary" id="newbook">
+					<i class="material-icons" aria-hidden="true">add</i>
+					<span>Nuovo libro</span>
+				</a>
+			</div>
 
-            btn.addEventListener('click', function () {
-                window.location = 'book.php?book_id=0&back=library.php';
-            });
-            document.getElementById('main').addEventListener('contextmenu', function (ev) {
-                ev.preventDefault();
-                clear_context_menu(ev, 'book_context_menu');
-                if (selected_tag !== 0) {
-                    document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                }
-                return false;
-            });
-            document.getElementById('left_col').addEventListener('click', function (ev) {
-                ev.preventDefault();
-                clear_context_menu(ev, 'book_context_menu');
-                if (selected_tag !== 0) {
-                    document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                }
-                return false;
-            });
+			<div class="admin_filter_bar">
+				<div class="admin_filter_pills" role="tablist" aria-label="Filtra libri per categoria">
+					<a href="library.php" class="admin_filter_pill<?php echo $filterCid === 0 ? ' is_active' : ''; ?>">
+						<span>Tutti</span>
+						<span class="admin_pill_count"><?php echo $totalBooksAll; ?></span>
+					</a>
+					<?php foreach ($categories as $cat): ?>
+						<a href="library.php?cid=<?php echo (int) $cat['cid']; ?>" class="admin_filter_pill<?php echo $filterCid === (int) $cat['cid'] ? ' is_active' : ''; ?>">
+							<span><?php echo htmlspecialchars($cat['category'], ENT_QUOTES, 'UTF-8'); ?></span>
+							<span class="admin_pill_count"><?php echo (int) $cat['count']; ?></span>
+						</a>
+					<?php endforeach; ?>
+				</div>
 
-            var ends = document.querySelectorAll('.book-card');
-            for (var i = 0; i < ends.length; i++) {
-                document.getElementById('open_book').addEventListener('click', function (event) {
-                    event.preventDefault();
-                    open_in_browser();
-                });
-                document.getElementById('profile_book').addEventListener('click', function (event) {
-                    event.preventDefault();
-                    deactivate_item(event);
-                });
-                document.getElementById('history_book').addEventListener('click', function (event) {
-                    event.preventDefault();
-                    activate_item(event);
-                });
-                document.getElementById('delete_book').addEventListener('click', function (event) {
-                    j_alert("confirm", "Eliminare il libro?");
-                    document.getElementById('okbutton').addEventListener('click', function (event) {
-                        event.preventDefault();
-                        remove_item(event);
-                    });
-                    document.getElementById('nobutton').addEventListener('click', function (event) {
-                        event.preventDefault();
-                        fade('overlay', 'out', .1, 0);
-                        fade('confirm', 'out', .3, 0);
-                        return false;
-                    });
-                });
+				<div class="admin_search_box">
+					<i class="material-icons" aria-hidden="true">search</i>
+					<input type="search" id="book_search" placeholder="Cerca per titolo, autore, editore o codice..." aria-label="Cerca libri">
+				</div>
+			</div>
 
-                ends[i].addEventListener('click', function (event) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    clear_context_menu(event, 'book_context_menu');
-                    if (selected_tag !== 0) {
-                        document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                    }
-                    event.currentTarget.classList.add('selected_tag');
-                    is_active = event.currentTarget.getAttribute("data-active");
-                    selected_tag = event.currentTarget.getAttribute("data-id")
-                });
-                ends[i].addEventListener('contextmenu', function (event) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    if (selected_tag !== 0) {
-                        document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                    }
-                    is_active = event.currentTarget.getAttribute("data-active");
-                    selected_tag = event.currentTarget.getAttribute("data-id");
-                    current_target_id = event.currentTarget.getAttribute("data-id");
-                    //clear_context_menu(event);
-                    document.getElementById("bt").innerText = event.currentTarget.getAttribute("data-title");
-                    show_context_menu(event, null, 150, 'book_context_menu');
-                    if (current_target_id === '0') {
+			<?php if (count($books) === 0): ?>
+				<div class="admin_empty_state">
+					<i class="material-icons" aria-hidden="true">menu_book</i>
+					<h3>Nessun libro in questa vista</h3>
+					<p>Aggiungi il primo volume al catalogo della biblioteca.</p>
+					<a href="book.php?book_id=0&amp;back=library.php" class="admin_btn_primary">
+						<i class="material-icons" aria-hidden="true">add</i>
+						<span>Nuovo libro</span>
+					</a>
+				</div>
+			<?php else: ?>
+				<div class="lib_books_grid" id="books_grid">
+					<?php foreach ($books as $row):
+						$bid = (int) $row['bid'];
+						$title = (string) ($row['title'] ?? 'Senza titolo');
+						$author = trim((string) ($row['author'] ?? ''));
+						$publisher = trim((string) ($row['publisher'] ?? ''));
+						$inventory = trim((string) ($row['inventory'] ?? ''));
+						$catName = trim((string) ($row['category_name'] ?? ''));
+						$roomName = trim((string) ($row['room_name'] ?? ''));
+						$bookcaseName = trim((string) ($row['bookcase_name'] ?? ''));
+						$shelf = (int) ($row['shelf'] ?? 0);
+						$coverFile = basename((string) ($row['cover'] ?? 'blankbook_th.jpg'));
 
-                    }
-                    else {
+						$locParts = [];
+						if ($bookcaseName !== '') {
+							$locParts[] = $bookcaseName;
+						} else if ($roomName !== '') {
+							$locParts[] = $roomName;
+						}
+						if ($shelf > 0) {
+							$locParts[] = 'Sc. ' . $shelf;
+						}
+						$locationText = implode(' · ', $locParts);
+						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
+					?>
+						<div
+							class="lib_book_card"
+							id="item<?php echo $bid; ?>"
+							data-id="<?php echo $bid; ?>"
+							data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>"
+						>
+							<a href="book.php?book_id=<?php echo $bid; ?>&amp;back=library.php" class="lib_book_cover_link">
+								<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" />
+								<?php if ($catName !== ''): ?>
+									<span class="lib_book_cat_chip"><?php echo htmlspecialchars($catName, ENT_QUOTES, 'UTF-8'); ?></span>
+								<?php endif; ?>
+							</a>
 
-                    }
-                });
-                ends[i].addEventListener('dblclick', function (event) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    selected_tag = event.currentTarget.getAttribute("data-id");
-                    open_in_browser();
-                });
-            }
-            
-            var open_in_browser = function () {
-                document.location.href = 'book.php?book_id='+selected_tag+'&back=library.php';
-            };
-        });
+							<div class="lib_book_body">
+								<a href="book.php?book_id=<?php echo $bid; ?>&amp;back=library.php" class="lib_book_title" title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>">
+									<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>
+								</a>
+								<?php if ($author !== ''): ?>
+									<div class="lib_book_author" title="<?php echo htmlspecialchars($author, ENT_QUOTES, 'UTF-8'); ?>">
+										<?php echo htmlspecialchars($author, ENT_QUOTES, 'UTF-8'); ?>
+									</div>
+								<?php endif; ?>
 
-        var remove_item = function (ev) {
-            fade('confirm', 'out', .1, 0);
-            clear_context_menu(ev, 'book_context_menu');
-            var xhr = new XMLHttpRequest();
-            var formData = new FormData();
+								<div class="lib_book_details">
+									<?php if ($publisher !== ''): ?>
+										<div class="lib_book_detail_row" title="<?php echo htmlspecialchars($publisher, ENT_QUOTES, 'UTF-8'); ?>">
+											<i class="material-icons" aria-hidden="true">business</i>
+											<span><?php echo htmlspecialchars($publisher, ENT_QUOTES, 'UTF-8'); ?></span>
+										</div>
+									<?php endif; ?>
+									<?php if ($locationText !== ''): ?>
+										<div class="lib_book_detail_row" title="<?php echo htmlspecialchars(($roomName !== '' ? $roomName . ' · ' : '') . $locationText, ENT_QUOTES, 'UTF-8'); ?>">
+											<i class="material-icons" aria-hidden="true">location_on</i>
+											<span><?php echo htmlspecialchars($locationText, ENT_QUOTES, 'UTF-8'); ?></span>
+										</div>
+									<?php endif; ?>
+									<?php if ($inventory !== ''): ?>
+										<div style="margin-top: 2px;">
+											<span class="admin_code_pill"><?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?></span>
+										</div>
+									<?php endif; ?>
+								</div>
+							</div>
 
-            xhr.open('post', 'book_manager.php');
-            var action = <?php echo ACTION_DELETE ?>;
+							<div class="lib_book_actions">
+								<a href="book.php?book_id=<?php echo $bid; ?>&amp;back=library.php" class="admin_btn_soft">
+									<i class="material-icons" aria-hidden="true">edit</i>
+									<span>Modifica</span>
+								</a>
+								<button
+									type="button"
+									class="admin_btn_danger_ghost js-delete-book"
+									data-id="<?php echo $bid; ?>"
+									data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
+									title="Elimina libro"
+								>
+									<i class="material-icons" aria-hidden="true">delete_outline</i>
+								</button>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</div>
 
-            formData.append('book_id', selected_tag);
-            formData.append('action', action);
-            xhr.responseType = 'json';
-            xhr.send(formData);
-            xhr.onreadystatechange = function () {
-                var DONE = 4; // readyState 4 means the request is done.
-                var OK = 200; // status 200 is a successful return.
-                if (xhr.readyState === DONE) {
-                    if (xhr.status === OK) {
-                        j_alert("alert", xhr.response.message);
-                        var item_to_del = document.getElementById('item'+selected_tag);
-                        item_to_del.style.display = 'none';
-                        clear_context_menu(ev, 'book_context_menu');
-                    }
-                } else {
-                    console.log('Error: ' + xhr.status);
-                }
-            }
-        };
-    </script>
+				<div id="books_search_empty" class="admin_empty_state" style="display: none;">
+					<i class="material-icons" aria-hidden="true">search_off</i>
+					<h3>Nessun libro trovato</h3>
+					<p>Nessun volume corrisponde alla ricerca inserita.</p>
+				</div>
+			<?php endif; ?>
+		</div>
+		<div id="right_col">
+			<?php include_once "menu_books.php" ?>
+		</div>
+		<div id="right_space"></div>
+	</div>
+	<?php include_once "../share/footer.php" ?>
+	<script>
+		(function () {
+			var pendingAction = null;
+
+			var closeConfirm = function () {
+				fade('overlay', 'out', 0.1, 0);
+				fade('confirm', 'out', 0.25, 0);
+				pendingAction = null;
+			};
+
+			var deleteBook = function (bookId) {
+				var xhr = new XMLHttpRequest();
+				var formData = new FormData();
+				xhr.open('post', 'book_manager.php');
+				formData.append('book_id', bookId);
+				formData.append('action', <?php echo (int) ACTION_DELETE; ?>);
+				xhr.responseType = 'json';
+				xhr.onerror = function () {
+					j_alert("error", "Errore di rete durante l'eliminazione.");
+				};
+				xhr.onreadystatechange = function () {
+					if (xhr.readyState === 4) {
+						if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+							j_alert("alert", xhr.response.message || "Libro eliminato");
+							window.setTimeout(function () {
+								window.location.reload();
+							}, 1000);
+						} else {
+							var msg = (xhr.response && xhr.response.message)
+								? xhr.response.message
+								: ("Errore durante l'eliminazione (" + xhr.status + ")");
+							j_alert("error", msg);
+						}
+					}
+				};
+				xhr.send(formData);
+			};
+
+			document.addEventListener("DOMContentLoaded", function () {
+				var okBtn = document.getElementById('okbutton');
+				if (okBtn) {
+					okBtn.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						var fn = pendingAction;
+						closeConfirm();
+						if (typeof fn === 'function') fn();
+					});
+				}
+
+				var noBtn = document.getElementById('nobutton');
+				if (noBtn) {
+					noBtn.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						closeConfirm();
+					});
+				}
+
+				var searchInput = document.getElementById('book_search');
+				var grid = document.getElementById('books_grid');
+				var emptySearch = document.getElementById('books_search_empty');
+				if (searchInput && grid) {
+					searchInput.addEventListener('input', function () {
+						var q = this.value.trim().toLowerCase();
+						var cards = grid.querySelectorAll('.lib_book_card');
+						var visible = 0;
+						for (var i = 0; i < cards.length; i++) {
+							var hay = cards[i].getAttribute('data-search') || '';
+							var match = (q === '' || hay.indexOf(q) !== -1);
+							cards[i].style.display = match ? '' : 'none';
+							if (match) visible++;
+						}
+						if (emptySearch) {
+							emptySearch.style.display = (visible === 0) ? '' : 'none';
+						}
+					});
+				}
+
+				if (grid) {
+					grid.addEventListener('click', function (ev) {
+						var delBtn = ev.target.closest('.js-delete-book');
+						if (!delBtn) return;
+						ev.preventDefault();
+						var bid = delBtn.getAttribute('data-id');
+						var title = delBtn.getAttribute('data-title') || 'questo libro';
+						pendingAction = function () { deleteBook(bid); };
+						j_alert("confirm", "Eliminare definitivamente \"" + title + "\" dal catalogo?");
+					});
+				}
+			});
+		})();
+	</script>
 </div>
 </body>
 </html>

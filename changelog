@@ -1,3 +1,8 @@
+0.8.11
+restyling completo del Catalogo libri e della scheda libro (librarian/library.php, librarian/book.php) con griglia card a copertine, filtri a pillole per categoria, ricerca live, collocazione visibile e azioni Modifica/Elimina
+anteprima copertina nella scheda libro, titolo dinamico ("Modifica libro" invece di "Nuovo libro"), rimozione fieldset legacy e validazione pulita in librarian/book.html.php
+correzione SQL injection in share/get_bookcases.php tramite prepared statement e hardening di getBookFromId/getBookCode in lib/Archive.php
+
 0.8.10
 restyling dashboard Area Biblioteca (librarian/index.php) con banner di benvenuto, anno scolastico, 4 card KPI live dal database, accesso rapido e lista degli ultimi 5 volumi inseriti
 unificato e ammodernato il menu laterale biblioteca (librarian/menu.php e menu_books.php) con evidenziazione della pagina attiva e rimozione dei link rotti 404 (users.php e utilities.php inesistenti)

@@ -67,26 +67,42 @@ class Archive
     }
 
     public function getBookFromId($bookId) {
+        $bookId = (int) $bookId;
+        if ($bookId <= 0) {
+            return null;
+        }
         $select = "SELECT * FROM rb_books WHERE bid = {$bookId}";
         $res = $this->datasource->executeQuery($select);
+        if (!$res) {
+            return null;
+        }
         $sel_cat = "SELECT rb_categories.* FROM rb_categories JOIN `rb_categories_book` ON rb_categories.cid = rb_categories_book.cid WHERE bid = {$bookId}";
         $cat = $this->datasource->executeQuery($sel_cat);
-        $res['cat'] = $cat;
-        $location = ['school_complex' => $res['school_complex'], 'room' => $res['room'], 'bookcase' => $res['bookcase'], 'shelf' => $res['shelf']];
-        $book = new Book($bookId, $res['title'], $res['author'], $res['publisher'], $res['cat']['cid'], $res['cover'], $res['pages'], $location, $this->datasource, $res['inventory']);
+        $catId = (is_array($cat) && isset($cat['cid'])) ? (int) $cat['cid'] : 0;
+        $location = [
+            'school_complex' => $res['school_complex'] ?? '',
+            'room' => $res['room'] ?? '',
+            'bookcase' => $res['bookcase'] ?? '',
+            'shelf' => $res['shelf'] ?? '',
+        ];
+        $book = new Book($bookId, $res['title'], $res['author'], $res['publisher'], $catId, $res['cover'], $res['pages'] ?? null, $location, $this->datasource, $res['inventory']);
         return $book;
     }
 
     public function getBookCode($bookId, $category) {
-        if($bookId == 0) {
-            $max = $this->datasource->executeCount("SELECT MAX(bid) FROM rb_books");
-            $max++;
-            $cat_code = $this->datasource->executeCount("SELECT code FROM rb_categories WHERE cid = {$category}");
-            $code = $cat_code."-";
-            $prog = nmb_format($max, 6, "0");
-            $code .= $prog;
-            return $code;
+        $bookId = (int) $bookId;
+        $category = (int) $category;
+        if ($category <= 0) {
+            return '';
         }
+        $cat_code = (string) $this->datasource->executeCount("SELECT code FROM rb_categories WHERE cid = {$category}");
+        if ($bookId > 0) {
+            $num = $bookId;
+        } else {
+            $max = (int) $this->datasource->executeCount("SELECT COALESCE(MAX(bid), 0) FROM rb_books");
+            $num = $max + 1;
+        }
+        return $cat_code . "-" . nmb_format($num, 6, "0");
     }
 
 }
