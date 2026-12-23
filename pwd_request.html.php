@@ -1,94 +1,145 @@
 <!DOCTYPE html>
-<html class="mdc-typography">
+<html class="mdc-typography" lang="it">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
-	<title>Nuova password</title>
+	<title>E-Library — Recupera password</title>
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
-    <link rel="stylesheet" href="css/general.css">
-    <link rel="stylesheet" href="css/site_themes/light_blue/index.css">
-    <link rel="stylesheet" media="screen and (min-width: 2200px)" href="css/layouts/index/larger.css">
-    <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="css/layouts/index/wide.css">
-    <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="css/layouts/index/normal.css">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script type="application/javascript" src="js/page.js"></script>
+	<link rel="stylesheet" href="css/general.css">
+	<link rel="stylesheet" href="css/site_themes/light_blue/index.css?v=5">
+	<link rel="stylesheet" media="screen and (min-width: 2200px)" href="css/layouts/index/larger.css">
+	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="css/layouts/index/wide.css">
+	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="css/layouts/index/normal.css">
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<script type="application/javascript" src="js/page.js"></script>
 </head>
-<body>
-<div id="page" class="hp" style="margin: 0">
-    <?php include "header.php" ?>
-    <section id="main">
-        <div id="content" style="order: 2">
-            <div id="login" class="mdc-elevation--z2">
-                <div id="login_form" style="align-items: center; width: 75%">
-                    <div style="width: 100%; height: 70px; display: flex; align-items: center; align-content: center; border-radius: 3px 3px 0 0; margin-top: 15px">
-                        <p class="material_label _bold" style="color: var(--mdc-theme-primary); font-size: 1.5em; width: 100%; text-align: center">Richiedi una nuova password</p>
-                    </div>
-                    <form id="myformreq" action="do_login.php" method="post" style="width: 100%; margin: 10px auto 0 auto">
-                        <div class="rb-login-container">
-                            <div style="width: 100%">
-                                <p style="margin-bottom: 10px">Email</p>
-                                <input required autocomplete="off" type="email" id="my-username" name="my-username" class="android" style="width: 100%">
-                            </div>
-                        </div>
-                        <div class="mdc-elevation--z0" id="pwdreq_info" style="margin-top: 30px; margin-bottom: 30px; font-size: 1.2em; background-color: #d9ead3">
-                            Inserisci l'indirizzo email con il quale ti sei registrato e riceverai a breve una mail contenente le istruzioni per la modifica della password.
-                        </div>
-                        <button type="button" class="mdc-button mdc-button--raised" id="login_button" style="margin-top: 10px">
-                            Invia
-                        </button>
-                        <p style="margin-top: 30px; width: 100%; text-align: center; margin-bottom: 30px" id="pwd_req">
-                            <a href="index.php" class="normal material_link" style="margin-right: 25px">Torna indietro</a>
-                        </p>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </section>
-    <?php include "footer.php" ?>
+<body class="welcome_body">
+<div id="page" class="hp">
+	<?php include "header.php" ?>
+	<section id="main" class="welcome_main">
+		<div id="content" class="welcome_content">
+			<div id="login" class="auth_card">
+				<div class="auth_header">
+					<div class="auth_icon_badge" aria-hidden="true">
+						<i class="material-icons">vpn_key</i>
+					</div>
+					<h1 class="auth_title">Recupera password</h1>
+					<p class="auth_subtitle">Inserisci l'email con cui ti sei registrato per ricevere le istruzioni</p>
+				</div>
+
+				<div class="auth_alert auth_alert--info">
+					<i class="material-icons" aria-hidden="true">info_outline</i>
+					<span>Riceverai un'email con un link valido 24 ore per impostare una nuova password.</span>
+				</div>
+
+				<div id="pwdreq_feedback" class="auth_alert" role="alert" hidden>
+					<i class="material-icons" id="pwdreq_feedback_icon" aria-hidden="true">info_outline</i>
+					<span id="pwdreq_feedback_text"></span>
+				</div>
+
+				<form id="myformreq" class="auth_form" action="password_manager.php" method="post">
+					<div class="auth_field">
+						<label class="auth_label" for="my-username">Indirizzo email</label>
+						<div class="auth_input_wrap">
+							<i class="material-icons auth_input_icon" aria-hidden="true">mail_outline</i>
+							<input required autofocus autocomplete="email" type="email" id="my-username" name="my-username" class="auth_input" placeholder="nome.cognome@scuola.edu.it">
+						</div>
+					</div>
+
+					<button type="submit" class="auth_submit_btn" id="login_button">
+						<i class="material-icons" aria-hidden="true">send</i>
+						<span>Invia istruzioni</span>
+					</button>
+				</form>
+
+				<div class="auth_links auth_links--center" id="pwd_req">
+					<a href="index.php" class="auth_link auth_link--muted">
+						<i class="material-icons" aria-hidden="true">arrow_back</i>
+						<span>Torna al login</span>
+					</a>
+				</div>
+			</div>
+		</div>
+	</section>
+	<?php include "footer.php" ?>
 </div>
 <script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
 <script>
-    (function() {
-        var btn = document.getElementById('login_button');
-        btn.addEventListener('click', function (event) {
-            event.preventDefault();
-            send_email();
-        });
-    })();
+	(function() {
+		var form = document.getElementById('myformreq');
+		if (form) {
+			form.addEventListener('submit', function (event) {
+				event.preventDefault();
+				send_email();
+			});
+		}
+	})();
 
-    var send_email = function(){
-        var mail = document.getElementById('my-username').value;
+	var show_feedback = function (type, message) {
+		var box = document.getElementById('pwdreq_feedback');
+		var icon = document.getElementById('pwdreq_feedback_icon');
+		var text = document.getElementById('pwdreq_feedback_text');
+		if (!box || !text) {
+			j_alert(type === 'success' ? 'alert' : 'error', message);
+			return;
+		}
+		box.className = 'auth_alert ' + (type === 'success' ? 'auth_alert--success' : 'auth_alert--error');
+		if (icon) {
+			icon.textContent = type === 'success' ? 'check_circle_outline' : 'error_outline';
+		}
+		text.textContent = message;
+		box.hidden = false;
+	};
 
-        var url = "password_manager.php";
+	var send_email = function () {
+		var mail = document.getElementById('my-username').value.trim();
+		if (!mail) {
+			show_feedback('error', 'Inserisci un indirizzo email valido.');
+			return;
+		}
 
-        var xhr = new XMLHttpRequest();
-        var formData = new FormData();
+		var btn = document.getElementById('login_button');
+		var btnSpan = btn ? btn.querySelector('span') : null;
+		if (btn) btn.disabled = true;
+		if (btnSpan) btnSpan.textContent = 'Invio in corso...';
 
-        xhr.open('post', 'password_manager.php');
-        var action = 'sendmail';
+		var resetBtn = function () {
+			if (btn) btn.disabled = false;
+			if (btnSpan) btnSpan.textContent = 'Invia istruzioni';
+		};
 
-        formData.append('email', mail);
-        formData.append('action', action);
-        xhr.responseType = 'json';
-        xhr.send(formData);
-        xhr.onreadystatechange = function () {
-            var DONE = 4; // readyState 4 means the request is done.
-            var OK = 200; // status 200 is a successful return.
-            if (xhr.readyState === DONE) {
-                if (xhr.status === OK && xhr.response) {
-                    if (xhr.response.status === 'ok') {
-                        j_alert('alert', xhr.response.message);
-                    }
-                    else {
-                        j_alert("error", xhr.response.message || "Operazione non completata");
-                    }
-                } else {
-                    var errMsg = (xhr.response && xhr.response.message) ? xhr.response.message : ("Errore di comunicazione (" + xhr.status + ")");
-                    j_alert("error", errMsg);
-                }
-            }
-        }
-    };
+		var xhr = new XMLHttpRequest();
+		var formData = new FormData();
+
+		xhr.open('post', 'password_manager.php');
+		formData.append('email', mail);
+		formData.append('action', 'sendmail');
+		xhr.responseType = 'json';
+		xhr.onerror = function () {
+			resetBtn();
+			show_feedback('error', 'Errore di rete: impossibile inviare la richiesta.');
+		};
+		xhr.onreadystatechange = function () {
+			var DONE = 4;
+			var OK = 200;
+			if (xhr.readyState === DONE) {
+				resetBtn();
+				if (xhr.status === OK && xhr.response) {
+					if (xhr.response.status === 'ok') {
+						show_feedback('success', xhr.response.message || 'Email inviata con successo.');
+					} else {
+						show_feedback('error', xhr.response.message || 'Operazione non completata.');
+					}
+				} else {
+					var errMsg = (xhr.response && xhr.response.message)
+						? xhr.response.message
+						: ('Errore di comunicazione (' + xhr.status + ')');
+					show_feedback('error', errMsg);
+				}
+			}
+		};
+		xhr.send(formData);
+	};
 </script>
 </body>
 </html>

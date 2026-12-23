@@ -10,11 +10,14 @@ require_once "lib/start.php";
 require_once "lib/load_env.php";
 require_once "lib/Mobile_Detect.php";
 
-if(isset($_SESSION['__user__'])) {
+if (isset($_SESSION['__user__'])) {
 	header("Location: welcome.php");
+	exit;
 }
 
-ini_set('display_errors', 1);
+if (defined('APP_DEBUG') && APP_DEBUG) {
+	ini_set('display_errors', '1');
+}
 
 $drawer_label = "Home";
 $detect = new Mobile_Detect;
