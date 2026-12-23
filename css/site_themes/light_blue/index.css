@@ -433,8 +433,10 @@ body.welcome_body {
 
 section#main.welcome_main {
     background-color: #f4f6f9;
-    padding: 0 16px 48px;
+    padding: 40px 16px 56px;
     box-sizing: border-box;
+    overflow: visible;
+    align-items: flex-start;
 }
 
 #content.welcome_content {
@@ -448,8 +450,8 @@ section#main.welcome_main {
     width: 100%;
     max-width: 520px;
     min-height: auto;
-    margin: -48px auto 0;
-    padding: 34px 32px 26px;
+    margin: 0 auto;
+    padding: 36px 32px 28px;
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 14px;
@@ -597,8 +599,11 @@ section#main.welcome_main {
 }
 
 @media (max-width: 600px) {
+    section#main.welcome_main {
+        padding: 24px 12px 40px;
+    }
     #login.welcome_card {
-        margin-top: -24px;
+        margin: 0 auto;
         padding: 24px 18px 20px;
     }
     .welcome_title {
