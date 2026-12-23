@@ -12,24 +12,41 @@ check_session();
 $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
+$_SESSION['area'] = 'admin';
 $reqUid = (int) ($_REQUEST['uid'] ?? 0);
-if ($reqUid == 0) {
+$_user = null;
+
+if ($reqUid === 0) {
 	$drawer_label = 'Nuovo utente';
 }
 else {
 	$drawer_label = "Modifica utente";
-	$r_us = $db->executeQuery("SELECT * FROM rb_users WHERE uid = ".$reqUid);
-	$r_rl = $db->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$reqUid);
-	$roles = [];
-	while ($r = $r_rl->fetch_assoc()) {
-		$roles[] = $r['rid'];
-	}
-	if ($r_us) {
-		$us = $r_us->fetch_assoc();
-		$_user = new User($_REQUEST['uid'], $us['firstname'], $us['lastname'], $us['username'], null, $roles, new MySQLDataLoader($db));
+	$uStmt = $db->prepare("SELECT * FROM rb_users WHERE uid = ? LIMIT 1");
+	$uStmt->bind_param("i", $reqUid);
+	$uStmt->execute();
+	$uRes = $uStmt->get_result();
+	$us = $uRes ? $uRes->fetch_assoc() : null;
+	$uStmt->close();
+
+	if ($us) {
+		$rStmt = $db->prepare("SELECT rid FROM rb_user_roles WHERE uid = ?");
+		$rStmt->bind_param("i", $reqUid);
+		$rStmt->execute();
+		$rRes = $rStmt->get_result();
+		$roles = [];
+		while ($rRes && ($r = $rRes->fetch_assoc())) {
+			$roles[] = (int) $r['rid'];
+		}
+		$rStmt->close();
+
+		$_user = new User($reqUid, $us['firstname'], $us['lastname'], $us['username'], null, $roles, new MySQLDataLoader($db));
 	}
 }
 
-$res_roles = $db->executeQuery("SELECT * FROM rb_roles");
+$res_roles = $db->executeQuery("SELECT * FROM rb_roles ORDER BY rid");
+$allRoles = [];
+while ($res_roles && ($r = $res_roles->fetch_assoc())) {
+	$allRoles[] = $r;
+}
 
 include "user.html.php";
