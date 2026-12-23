@@ -1,32 +1,23 @@
-<div class="menu">
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/librarian/" ?>index.php">
-            <i class="material-icons" style="">home</i>
-            <span>Home</span>
-        </a>
-    </div>
-	<div class="menu_link">
-		<a href="<?php echo ROOT_SITE."/librarian/" ?>library.php">
-			<i class="material-icons" style="">local_library</i>
-			<span>Catalogo</span>
+<?php
+$currentLibPage = basename($_SERVER['PHP_SELF'] ?? '');
+$libMenuItems = [
+	['file' => 'index.php', 'href' => ROOT_SITE . '/librarian/index.php', 'icon' => 'home', 'label' => 'Home', 'match' => ['index.php']],
+	['file' => 'library.php', 'href' => ROOT_SITE . '/librarian/library.php', 'icon' => 'local_library', 'label' => 'Catalogo libri', 'match' => ['library.php', 'book.php']],
+	['file' => 'categories.php', 'href' => ROOT_SITE . '/librarian/categories.php', 'icon' => 'category', 'label' => 'Categorie', 'match' => ['categories.php', 'category.php']],
+	['file' => 'tags.php', 'href' => ROOT_SITE . '/librarian/tags.php', 'icon' => 'label', 'label' => 'Tag', 'match' => ['tags.php']],
+	['file' => 'classes.php', 'href' => ROOT_SITE . '/librarian/classes.php', 'icon' => 'group', 'label' => 'Classi', 'match' => ['classes.php', 'class_students.php']],
+];
+?>
+<div class="menu admin_menu">
+	<div class="admin_menu_title">Menu Biblioteca</div>
+	<?php foreach ($libMenuItems as $item):
+		$isActive = in_array($currentLibPage, $item['match'], true);
+	?>
+	<div class="menu_link<?php echo $isActive ? ' active' : ''; ?>">
+		<a href="<?php echo htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8'); ?>">
+			<i class="material-icons" aria-hidden="true"><?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?></i>
+			<span><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
 		</a>
 	</div>
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/librarian/" ?>users.php?active=1">
-            <i class="material-icons" style="">screen_share</i>
-            <span>Prestiti</span>
-        </a>
-    </div>
-	<div class="menu_link">
-		<a href="<?php echo ROOT_SITE."/librarian/" ?>classes.php">
-			<i class="material-icons" style="">group</i>
-			<span>Classi</span>
-		</a>
-	</div>
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/librarian/" ?>utilities.php">
-            <i class="material-icons" style="">build</i>
-            <span>Utility</span>
-        </a>
-    </div>
+	<?php endforeach; ?>
 </div>

@@ -1,3 +1,8 @@
+0.8.10
+restyling dashboard Area Biblioteca (librarian/index.php) con banner di benvenuto, anno scolastico, 4 card KPI live dal database, accesso rapido e lista degli ultimi 5 volumi inseriti
+unificato e ammodernato il menu laterale biblioteca (librarian/menu.php e menu_books.php) con evidenziazione della pagina attiva e rimozione dei link rotti 404 (users.php e utilities.php inesistenti)
+correzione classe CSS .admin_action_body nelle card di admin/utilities.html.php
+
 0.8.9
 restyling completo delle sezioni Utility (admin/utilities.php, admin/insert_users.php) e Impostazioni (admin/settings.php, admin/setting.php) coerente con la dashboard admin
 sostituito jQuery/jeditable con modifica inline nativa e salvataggio su pulsante o tasto Invio, aggiunta ricerca live e conferma prima dell'eliminazione delle variabili in admin/settings.html.php
