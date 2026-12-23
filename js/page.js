@@ -528,6 +528,11 @@ var scroll_button = function (btn) {
 };
 
 (function () {
+    if (window.__CSRF_XHR_HOOKED__) {
+        return;
+    }
+    window.__CSRF_XHR_HOOKED__ = true;
+
     function getCsrfToken() {
         if (window.__CSRF_TOKEN__) {
             return window.__CSRF_TOKEN__;
@@ -568,7 +573,7 @@ var scroll_button = function (btn) {
             return origOpen.apply(this, arguments);
         };
 
-        XMLHttpRequest.prototype.send = function () {
+        XMLHttpRequest.prototype.send = function (body) {
             var method = this.__csrfMethod || '';
             if ((method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH') && isSameOrigin(this.__csrfUrl)) {
                 var token = getCsrfToken();
@@ -577,6 +582,22 @@ var scroll_button = function (btn) {
                         this.setRequestHeader('X-CSRF-Token', token);
                     } catch (e) {
                         // ignore if headers cannot be set
+                    }
+                    try {
+                        if (typeof FormData !== 'undefined' && body instanceof FormData) {
+                            if (!body.has || !body.has('_csrf_token')) {
+                                body.append('_csrf_token', token);
+                            }
+                        } else if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) {
+                            if (!body.has('_csrf_token')) {
+                                body.append('_csrf_token', token);
+                            }
+                        } else if (typeof body === 'string' && body.indexOf('_csrf_token=') === -1 && body.trim().charAt(0) !== '{' && body.trim().charAt(0) !== '[') {
+                            body = body.length > 0 ? (body + '&_csrf_token=' + encodeURIComponent(token)) : ('_csrf_token=' + encodeURIComponent(token));
+                            return origSend.call(this, body);
+                        }
+                    } catch (e) {
+                        // fallback to header-only
                     }
                 }
             }
