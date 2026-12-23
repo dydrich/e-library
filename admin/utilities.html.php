@@ -31,7 +31,7 @@
 							<span class="admin_action_icon" aria-hidden="true">
 								<i class="material-icons">group_add</i>
 							</span>
-							<span class="admin_action_text">
+							<span class="admin_action_body">
 								<span class="admin_action_title">Carica utenti da file CSV</span>
 								<span class="admin_action_desc">Importa in blocco gli studenti associandoli automaticamente alla classe.</span>
 							</span>
@@ -42,7 +42,7 @@
 							<span class="admin_action_icon" aria-hidden="true">
 								<i class="material-icons">school</i>
 							</span>
-							<span class="admin_action_text">
+							<span class="admin_action_body">
 								<span class="admin_action_title">Studenti senza classe</span>
 								<span class="admin_action_desc">Verifica e assegna rapidamente gli studenti attivi privi di classe.</span>
 							</span>
@@ -53,7 +53,7 @@
 							<span class="admin_action_icon" aria-hidden="true">
 								<i class="material-icons">person_off</i>
 							</span>
-							<span class="admin_action_text">
+							<span class="admin_action_body">
 								<span class="admin_action_title">Account non attivi</span>
 								<span class="admin_action_desc">Controlla gli utenti in attesa di attivazione o disattivati.</span>
 							</span>
