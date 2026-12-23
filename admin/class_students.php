@@ -12,29 +12,73 @@ check_session();
 $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
-$drawer_label = "Elenco studenti ";
-
 $_SESSION['area'] = 'admin';
+
+$cid = isset($_REQUEST['cid']) ? (int) $_REQUEST['cid'] : 0;
 $class = null;
-if ($_REQUEST['cid'] != 0) {
-	$sel_students = "SELECT rb_users.*, rb_user_roles.rid FROM rb_users, rb_user_roles WHERE rb_users.uid = rb_user_roles.uid AND class = {$_REQUEST['cid']} ORDER BY lastname, firstname";
-}
-else {
-	$sel_students = "SELECT * FROM rb_users JOIN rb_user_roles ON rb_users.uid=rb_user_roles.uid 
-					WHERE rid = 3 AND class IS NULL AND active = 1";
-}
+$classLabel = "Studenti senza classe";
+$drawer_label = "Studenti senza classe";
+$students = [];
+$activeClasses = [];
+
 try {
-	$res_students = $db->executeQuery($sel_students);
-	if ($_REQUEST['cid'] != 0) {
-		$r = $db->executeQuery("SELECT * FROM rb_classes WHERE cid = ".$_GET['cid']);
-		$res = $r->fetch_assoc();
-		$class = new SchoolClass($_GET['cid'], $res['year'], $res['section'], new MySQLDataLoader($db), $res['start'], $res['active']);
-		$drawer_label .= $class->toString(SchoolClass::$NO_INTRO);
+	if ($cid > 0) {
+		$stmt = $db->prepare("SELECT cid, year, section, start, active FROM rb_classes WHERE cid = ? LIMIT 1");
+		$stmt->bind_param("i", $cid);
+		$stmt->execute();
+		$resClass = $stmt->get_result();
+		$rowClass = $resClass ? $resClass->fetch_assoc() : null;
+		$stmt->close();
+
+		if ($rowClass) {
+			$class = new SchoolClass($cid, $rowClass['year'], $rowClass['section'], new MySQLDataLoader($db), $rowClass['start'], $rowClass['active']);
+			$classLabel = "Classe " . $rowClass['year'] . $rowClass['section'];
+			$drawer_label = "Alunni " . $classLabel;
+		} else {
+			$cid = 0;
+		}
 	}
-	else {
-		$class = new SchoolClass(0, 'AS', 'C', new MySQLDataLoader($db), null, 1);
+
+	if ($cid > 0) {
+		$sStmt = $db->prepare("
+			SELECT u.uid, u.firstname, u.lastname, u.username, u.active, MIN(ur.rid) AS rid
+			FROM rb_users u
+			INNER JOIN rb_user_roles ur ON u.uid = ur.uid
+			WHERE u.class = ?
+			GROUP BY u.uid, u.firstname, u.lastname, u.username, u.active
+			ORDER BY u.lastname, u.firstname
+		");
+		$sStmt->bind_param("i", $cid);
+		$sStmt->execute();
+		$res_students = $sStmt->get_result();
+		if ($res_students) {
+			while ($row = $res_students->fetch_assoc()) {
+				$students[] = $row;
+			}
+		}
+		$sStmt->close();
+	} else {
+		$res_students = $db->executeQuery("
+			SELECT u.uid, u.firstname, u.lastname, u.username, u.active, MIN(ur.rid) AS rid
+			FROM rb_users u
+			INNER JOIN rb_user_roles ur ON u.uid = ur.uid
+			WHERE ur.rid = 3 AND u.class IS NULL AND u.active = 1
+			GROUP BY u.uid, u.firstname, u.lastname, u.username, u.active
+			ORDER BY u.lastname, u.firstname
+		");
+		if ($res_students) {
+			while ($row = $res_students->fetch_assoc()) {
+				$students[] = $row;
+			}
+		}
 	}
-	$res_classes = $db->executeQuery("SELECT * FROM rb_classes WHERE active = 1 ORDER BY section, year");
+
+	$res_classes = $db->executeQuery("SELECT cid, year, section FROM rb_classes WHERE active = 1 ORDER BY year ASC, section ASC");
+	if ($res_classes) {
+		while ($row = $res_classes->fetch_assoc()) {
+			$activeClasses[] = $row;
+		}
+	}
 } catch (MySQLException $ex) {
 
 }

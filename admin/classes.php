@@ -13,27 +13,52 @@ check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
 
-$have_content = 1;
+$activeFilter = 'all';
+$whereClause = '';
+if (isset($_GET['active'])) {
+	if ((string) $_GET['active'] === '1') {
+		$activeFilter = 'active';
+		$whereClause = 'WHERE c.active = 1';
+	} else if ((string) $_GET['active'] === '0') {
+		$activeFilter = 'inactive';
+		$whereClause = 'WHERE c.active = 0';
+	}
+}
 
-$active = " WHERE active = 1 ";
-if (!isset($_GET['active'])) {
-	$active = "";
-}
-else {
-	$active = " WHERE active = {$_GET['active']}";
-}
-$sel_noclass_students = "SELECT COUNT(*) FROM rb_users JOIN rb_user_roles ON rb_users.uid=rb_user_roles.uid 
-						WHERE rid = 3 AND class IS NULL AND active = 1";
+$countAll = 0;
+$countActive = 0;
+$countInactive = 0;
+$noclassStudents = 0;
+$classes = [];
 
 try {
-	$res_classes = $db->executeQuery("SELECT * FROM rb_classes $active ORDER BY section, year");
-	//$noclass_students = $db->executeCount($sel_noclass_students);
+	$countAll = (int) $db->executeCount("SELECT COUNT(*) FROM rb_classes");
+	$countActive = (int) $db->executeCount("SELECT COUNT(*) FROM rb_classes WHERE active = 1");
+	$countInactive = max(0, $countAll - $countActive);
+
+	$noclassStudents = (int) $db->executeCount("
+		SELECT COUNT(DISTINCT u.uid)
+		FROM rb_users u
+		INNER JOIN rb_user_roles ur ON u.uid = ur.uid
+		WHERE ur.rid = 3 AND u.class IS NULL AND u.active = 1
+	");
+
+	$res_classes = $db->executeQuery("
+		SELECT c.*, y.year AS start_year_label,
+		       (SELECT COUNT(*) FROM rb_users u WHERE u.class = c.cid) AS student_count
+		FROM rb_classes c
+		LEFT JOIN rb_years y ON y._id = c.start
+		{$whereClause}
+		ORDER BY c.active DESC, c.year ASC, c.section ASC
+	");
+	if ($res_classes) {
+		while ($row = $res_classes->fetch_assoc()) {
+			$classes[] = $row;
+		}
+	}
 } catch (MySQLException $ex) {
 
 }
-
-$nav_link = "classes.php";
-$nav_final_letter = "e";
 
 $drawer_label = "Classi";
 
