@@ -19,7 +19,7 @@ class AccountManager{
 		/*
 	    * generate a cryptographically secure random token
 		*/
-		$uniqid = bin2hex(random_bytes(32));
+		$uniqid = bin2hex(random_bytes(16));
 		$tm = new \DateTime();
 		$now = $tm->format("Y-m-d H:i:s");
 		$due = $tm->add(new DateInterval('P1D'));
@@ -218,7 +218,7 @@ class AccountManager{
 	}
 
 	public function createToken() {
-		$token = bin2hex(random_bytes(32));
+		$token = bin2hex(random_bytes(16));
         $this->user_->setToken($token);
 
         $smt = $this->datasource_->prepare("UPDATE rb_users SET token = ? WHERE uid = ?");
