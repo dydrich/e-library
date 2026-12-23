@@ -1,3 +1,6 @@
+0.8.2
+rimozione sfondo bianco ereditato su #left_col e #right_col nella dashboard admin per staccare correttamente le card dal fondo pagina
+
 0.8.1
 restyling dashboard area amministrazione (admin/index.php) con card KPI live dal database e griglia gestione rapida
 rinnovamento menu laterale admin (admin/menu.php) con card dedicata ed evidenziazione voce attiva
