@@ -1,3 +1,9 @@
+0.8.1
+restyling dashboard area amministrazione (admin/index.php) con card KPI live dal database e griglia gestione rapida
+rinnovamento menu laterale admin (admin/menu.php) con card dedicata ed evidenziazione voce attiva
+correzione listener profile_menu in share/footer.php per non bloccare i link in #left_col
+correzione margine superiore della card in welcome.php
+
 0.8
 esternalizzazione configurazione e credenziali DB tramite .env (lib/env_loader.php, .env.example, .gitignore)
 migrazione hashing password a password_hash()/password_verify() con upgrade trasparente da MD5

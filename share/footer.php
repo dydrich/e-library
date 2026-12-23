@@ -128,7 +128,10 @@ document.addEventListener("DOMContentLoaded", function () {
         show_profile_menu(ev);
     });
     document.getElementById('left_col').addEventListener('click', function(ev) {
-        clear_context_menu(ev, "profile_menu");
+        var pm = document.getElementById('profile_menu');
+        if (pm && pm.style.display === 'block') {
+            clear_context_menu(ev, "profile_menu");
+        }
     });
 });
 </script>
