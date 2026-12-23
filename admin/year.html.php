@@ -1,49 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Dettaglio anno scolastico</title>
+        <title><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?> — Anni scolastici</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=4" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-            .mdc-text-field, .mdc-select {
-                width: 90%;
-                margin-left: auto;
-                margin-right: auto;
-            }
-
-            .mdc-select {
-                margin-top: 16px;
-                margin-bottom: 16px;
-                font-size: 0.95em;
-            }
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav.php" ?>
-            <div id="main">
+            <div id="main" class="admin_dash_main">
                 <div id="left_space"></div>
                 <div id="left_col">
-                    <div class="form_container" style="margin: auto">
-                        <form method="post" id="userform"  class="userform" style="margin: auto; padding: 10px" onsubmit="submit_data()">
-                            <div class="form_row">
-                                <p class="material_label" style="text-align: left; grid-row: 1; grid-column: 1/2">Anno</p>	
-                                <div style="grid-row: 1; grid-column: 2/3">
-                                    <input type="text" required id="year" name="year" class="mdc-text-field__input android" value="<?php if (isset($year)) echo $year['description'] ?>">
-                                </div>
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <div class="admin_breadcrumb">
+                                <a href="years.php">Anni scolastici</a>
+                                <i class="material-icons" aria-hidden="true">chevron_right</i>
+                                <span><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></span>
                             </div>
-                            <section class="mdc-card__actions" style="grid-row: 2; grid-column: 1/3; padding: 0">
-                                <button id="submit_btn" onclick="submit_data(event)" class="mdc-button mdc-button--compact mdc-button--raised mdc-card__action" style="margin-top: 45px; margin-bottom: 35px">Registra</button>
-                            </section>
+                            <h1><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></h1>
+                            <p>Inserisci l'etichetta dell'anno scolastico nel formato standard (es. 2025-2026).</p>
+                        </div>
+                        <a href="years.php" class="admin_btn_ghost">
+                            <i class="material-icons" aria-hidden="true">arrow_back</i>
+                            <span>Torna all'elenco</span>
+                        </a>
+                    </div>
+
+                    <div class="admin_form_card">
+                        <form method="post" id="yearform" class="admin_form">
+                            <div class="admin_field">
+                                <label for="year">Anno scolastico</label>
+                                <input
+                                    type="text"
+                                    required
+                                    id="year"
+                                    name="year"
+                                    placeholder="es. 2025-2026"
+                                    autocomplete="off"
+                                    value="<?php echo htmlspecialchars((string) ($year['year'] ?? $year['description'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
+                                >
+                                <span class="admin_field_hint">Verrà mostrato negli elenchi classi e nella dashboard.</span>
+                            </div>
+                            <div class="admin_form_actions">
+                                <button type="submit" id="submit_btn" class="admin_btn_primary">
+                                    <i class="material-icons" aria-hidden="true">save</i>
+                                    <span>Salva anno</span>
+                                </button>
+                                <a href="years.php" class="admin_btn_ghost">Annulla</a>
+                            </div>
                         </form>
                     </div>
                 </div>
@@ -51,51 +64,57 @@
                     <?php include_once "menu.php" ?>
                 </div>
                 <div id="right_space"></div>
-                
             </div>
             <?php include_once "../share/footer.php" ?>
-            <script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
             <script>
-                window.mdc.autoInit();
-                mdc.textField.MDCTextField.attachTo(document.querySelector('.mdc-text-field'));
+                (function () {
+                    var _id = <?php echo (int) $yearId; ?>;
+                    var action = <?php echo ($yearId !== 0) ? ACTION_UPDATE : ACTION_INSERT; ?>;
 
-                var _id = <?php if (isset($_REQUEST['_id'])) echo $_REQUEST['_id']; else echo 0 ?>;
-
-                var submit_data = function (event) {
-                    event.preventDefault();
-                    var xhr = new XMLHttpRequest();
-                    var form = document.getElementById('userform');
-                    var formData = new FormData(form);
-
-                    xhr.open('post', 'year_manager.php');
-                    var action = <?php if ($_REQUEST['_id'] != 0) echo ACTION_UPDATE; else echo ACTION_INSERT ?>;
-
-                    formData.append('_id', _id);
-                    formData.append('action', action);
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert("alert", xhr.response.message);
-                                window.setTimeout(function () {
-                                    window.location = 'years.php';
-                                }, 2500);
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
+                    document.addEventListener("DOMContentLoaded", function () {
+                        if (typeof load_jalert === 'function') {
+                            load_jalert();
                         }
-                    }
-                };
+                        var form = document.getElementById('yearform');
+                        var input = document.getElementById('year');
+                        if (input) {
+                            input.focus();
+                        }
+                        if (form) {
+                            form.addEventListener('submit', function (ev) {
+                                ev.preventDefault();
+                                var val = (input ? input.value : '').trim();
+                                if (val === '') {
+                                    j_alert("error", "Inserisci un anno scolastico valido");
+                                    return;
+                                }
 
-                document.addEventListener("DOMContentLoaded", function () {
-                    var screenW = screen.width;
-                    var bodyW = document.body.clientWidth;
-                    var right_offset = (bodyW - 1024) / 2;
-                    right_offset += document.getElementById('right_col').clientWidth;
-                });
+                                var xhr = new XMLHttpRequest();
+                                var formData = new FormData(form);
+                                formData.set('year', val);
+                                formData.append('_id', _id);
+                                formData.append('action', action);
+
+                                xhr.open('post', 'year_manager.php');
+                                xhr.responseType = 'json';
+                                xhr.send(formData);
+                                xhr.onreadystatechange = function () {
+                                    if (xhr.readyState === 4) {
+                                        if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                            j_alert("alert", xhr.response.message);
+                                            window.setTimeout(function () {
+                                                window.location = 'years.php';
+                                            }, 1200);
+                                        } else {
+                                            var msg = (xhr.response && xhr.response.message) ? xhr.response.message : "Errore durante il salvataggio";
+                                            j_alert("error", msg);
+                                        }
+                                    }
+                                };
+                            });
+                        }
+                    });
+                })();
             </script>
         </div>
     </body>

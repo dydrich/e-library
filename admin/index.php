@@ -43,6 +43,6 @@ $stats['rooms'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_rooms", 0);
 $stats['bookcases'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_bookcases", 0);
 $stats['books'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_books", 0);
 $stats['categories'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_categories", 0);
-$stats['current_year'] = (string) $safeScalar("SELECT description FROM rb_years WHERE current_year = 1 LIMIT 1", 'Non impostato');
+$stats['current_year'] = (string) $safeScalar("SELECT year FROM rb_years WHERE current_year = 1 LIMIT 1", 'Non impostato');
 
 include "index.html.php";
