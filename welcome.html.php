@@ -1,52 +1,62 @@
 <!DOCTYPE html>
-<html class="mdc-typography">
+<html class="mdc-typography" lang="it">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
-	<title>E-Library</title>
+	<title>E-Library — Benvenuto</title>
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 	<link rel="stylesheet" href="css/general.css">
-	<link rel="stylesheet" href="css/site_themes/light_blue/index.css?v=2">
-    <link rel="stylesheet" media="screen and (min-width: 2200px)" href="css/layouts/index/larger.css">
-    <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="css/layouts/index/wide.css">
-    <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="css/layouts/index/normal.css">
+	<link rel="stylesheet" href="css/site_themes/light_blue/index.css?v=3">
+	<link rel="stylesheet" media="screen and (min-width: 2200px)" href="css/layouts/index/larger.css">
+	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="css/layouts/index/wide.css">
+	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="css/layouts/index/normal.css">
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<script type="application/javascript" src="js/page.js"></script>
 </head>
-<body style="display: flex; min-height: 100%; flex-direction: column">
-<div id="page" class="hp" style="">
+<body class="welcome_body">
+<div id="page" class="hp">
 	<?php include "header.php" ?>
-	<section id="main">
-		<div id="content" style="order: 2">
-			<div id="login" class="mdc-elevation--z2">
-				<div id="login_form" style="width: 75%">
-					<div style="width: 100%; height: 70px; display: flex; align-items: center; align-content: center; border-radius: 3px 3px 0 0; margin-top: 15px; margin-bottom: 25px; border-bottom: 1px solid #dddddd">
-						<p class="material_label _bold" style="color: var(--mdc-theme-primary); width: 100%; text-align: center">Welcome back, <?php echo htmlspecialchars($user->getFullName(), ENT_QUOTES, 'UTF-8') ?></p>
-					</div>
-					<div style="text-align: center; margin-top: 10px; margin-left: auto; margin-right: auto">
-                        <?php
-                        foreach ($roles as $role) {
-                            ?>
-                            <a href='<?php echo $links[$role -1] ?>' style='text-transform: uppercase; color: #<?php echo $colors[$role -1] ?>'>
-                                <div class='nowcard'>
-                                    <div class='icon_card' style='background-color: #<?php echo $colors[$role -1] ?>; border-radius: 50%'>
-                                        <i class='material-icons' style='color: white; font-size: 28px; line-height: 1'><?php echo $icons[$role -1] ?></i>
-                                    </div>
-                                    <p class='text_card'>Accedi come <?php echo $labels[$role -1] ?></p>
-								</div>
-							</a>
-                            <?php
-                        }
-                        ?>
-                        <a href='do_logout.php' style='text-transform: uppercase; color: #607d8b'>
-                            <div class='nowcard logout'>
-                                <div class='icon_card' style='background-color: #607d8b; border-radius: 50%'>
-                                    <i class='material-icons' style='color: #FFFFFF; font-size: 28px; line-height: 1'>exit_to_app</i>
-                                </div>
-                                <p class='text_card'>Logout</p>
-                            </div>
-                        </a>
-					</div>
+	<section id="main" class="welcome_main">
+		<div id="content" class="welcome_content">
+			<div id="login" class="welcome_card">
+				<div class="welcome_header">
+					<h1 class="welcome_title">Bentornato, <?php echo htmlspecialchars($user->getFullName(), ENT_QUOTES, 'UTF-8') ?></h1>
+					<p class="welcome_subtitle">Seleziona l'area a cui vuoi accedere</p>
+				</div>
+
+				<div class="welcome_roles">
+					<?php
+					foreach ($roles as $role) {
+						$idx = (int) $role - 1;
+						$link = $links[$idx] ?? '#';
+						$color = $colors[$idx] ?? '0288d1';
+						$bgColor = $bgColors[$idx] ?? 'e1f5fe';
+						$label = $labels[$idx] ?? 'Utente';
+						$desc = $descriptions[$idx] ?? '';
+						$icon = $icons[$idx] ?? 'person';
+						?>
+						<a href="<?php echo htmlspecialchars($link, ENT_QUOTES, 'UTF-8') ?>" class="welcome_role_card" style="--role-color: #<?php echo $color ?>; --role-bg: #<?php echo $bgColor ?>;">
+							<span class="welcome_role_icon" aria-hidden="true">
+								<i class="material-icons"><?php echo htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') ?></i>
+							</span>
+							<span class="welcome_role_text">
+								<span class="welcome_role_name">Accedi come <?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
+								<?php if ($desc !== ''): ?>
+									<span class="welcome_role_desc"><?php echo htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') ?></span>
+								<?php endif; ?>
+							</span>
+							<i class="material-icons welcome_role_arrow" aria-hidden="true">chevron_right</i>
+						</a>
+						<?php
+					}
+					?>
+				</div>
+
+				<div class="welcome_footer_actions">
+					<a href="do_logout.php" class="welcome_logout_btn">
+						<i class="material-icons" aria-hidden="true">exit_to_app</i>
+						<span>Esci dall'account</span>
+					</a>
 				</div>
 			</div>
 		</div>
@@ -54,10 +64,5 @@
 	<?php include "footer.php" ?>
 </div>
 <script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
-<script type="application/javascript">
-    (function() {
-
-    })();
-</script>
 </body>
 </html>
