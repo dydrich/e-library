@@ -10,6 +10,7 @@ require_once "../lib/start.php";
 
 check_session(AJAX_CALL);
 check_role($user, User::$ADMIN, AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 if (!isset($_POST['action'])) {
 	header("Content-type: application/json");

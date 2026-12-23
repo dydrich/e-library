@@ -30,14 +30,22 @@ class Authenticator {
 		$row = $res ? $res->fetch_assoc() : null;
 		$stmt->close();
 
-		$provided = trim((string) $password);
+		$provided = (string) $password;
 		$valid = false;
+		$needsUpgrade = false;
 		if ($row && isset($row['password'])) {
 			$stored = (string) $row['password'];
 			if (password_get_info($stored)['algo'] !== null) {
 				$valid = password_verify($provided, $stored);
-			} else {
-				$valid = hash_equals($stored, $provided);
+				if ($valid && password_needs_rehash($stored, PASSWORD_DEFAULT)) {
+					$needsUpgrade = true;
+				}
+			} else if (preg_match('/^[a-f0-9]{32}$/i', $stored)) {
+				// Transparent migration for legacy MD5 passwords
+				$valid = hash_equals(strtolower($stored), md5($provided));
+				if ($valid) {
+					$needsUpgrade = true;
+				}
 			}
 		}
 
@@ -51,6 +59,14 @@ class Authenticator {
 
 		if (!$user->isActive()) {
 			throw new CustomException("Utente non attivo", CustomException::$USER_NOT_ACTIVE_CODE);
+		}
+
+		if ($needsUpgrade) {
+			$newHash = password_hash($provided, PASSWORD_DEFAULT);
+			$rehash = $this->datasource->prepare("UPDATE rb_users SET password = ? WHERE uid = ?");
+			$rehash->bind_param("si", $newHash, $uid);
+			$rehash->execute();
+			$rehash->close();
 		}
 
 		$upd = $this->datasource->prepare("UPDATE rb_users SET accesses_count = (rb_users.accesses_count + 1), previous_access = last_access, last_access = NOW() WHERE uid = ?");

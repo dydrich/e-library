@@ -52,7 +52,8 @@
             <p style="margin-top: 20px" id="pwd_req">
                 <a href="pwd_request.php" class="normal">Hai dimenticato la password?</a>
             </p>
-            <input type="hidden" id="area" name="area" value="<?php echo $_GET['area'] ?>">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" id="area" name="area" value="<?php echo htmlspecialchars($_GET['area'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
         </form>
         <footer id="footer" style="margin-right: 20px">
             <span>Copyright <?php echo date("Y") ?> Riccardo Bachis </span>

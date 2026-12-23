@@ -14,6 +14,7 @@ require_once "../lib/Archive.php";
 
 check_session(AJAX_CALL);
 check_role($user, User::$ADMIN, AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 header("Content-type: application/json");
 if (!isset($_POST['action'])) {

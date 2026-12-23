@@ -10,6 +10,9 @@ require_once "RBUtilities.php";
 
 session_start();
 
+require_once "csrf.php";
+csrf_token();
+
 require_once 'conn.php';
 
 $page = $_SERVER['SCRIPT_FILENAME'];

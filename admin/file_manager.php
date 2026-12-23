@@ -4,6 +4,7 @@ require_once "../lib/start.php";
 
 check_session(AJAX_CALL);
 check_role($user, User::$ADMIN, AJAX_CALL);
+verify_csrf_token(AJAX_CALL);
 
 $response = array("status" => "ok");
 header("Content-type: application/json");

@@ -42,3 +42,4 @@
 	</div>
     <?php include_once "nav.php" ?>
 </header>
+<?php echo csrf_script(); ?>

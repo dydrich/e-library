@@ -12,7 +12,6 @@
     <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="css/layouts/index/normal.css">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script type="application/javascript" src="js/page.js"></script>
-    <script type="application/javascript" src="js/md5-min.js"></script>
 </head>
 <body>
 <div id="page" class="hp" style="margin: 0">
@@ -85,20 +84,16 @@
         })();
 
         var registra = function (){
-            var patt = /[^a-zA-Z0-9]/;
-            if(document.forms[0].pwd1.value === ""){
-                j_alert('error', "Password non valida.");
+            var pwd1 = document.forms[0].pwd1.value;
+            var pwd2 = document.forms[0].pwd2.value;
+            if(pwd1 === "" || pwd1.length < 8){
+                j_alert('error', "Password non valida: inserisci almeno 8 caratteri.");
                 return false;
             }
-            else if(document.forms[0].pwd1.value.match(patt)){
-                j_alert('error', "Password non valida: sono ammessi solo lettere e numeri");
-                return false;
-            }
-            if(document.forms[0].pwd1.value !== document.forms[0].pwd2.value){
+            if(pwd1 !== pwd2){
                 j_alert('error', "Le password inserite sono differenti. Ricontrolla.");
                 return false;
             }
-            p = hex_md5(document.forms[0].pwd1.value);
 
             var token = <?php echo json_encode($raw_token ?? ''); ?>;
 
@@ -109,7 +104,7 @@
             var action = 'change';
             formData.append('token', token);
             formData.append('action', action);
-            formData.append('new_pwd', p);
+            formData.append('new_pwd', pwd1);
 
             xhr.responseType = 'json';
             xhr.send(formData);

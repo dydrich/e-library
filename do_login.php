@@ -10,14 +10,14 @@ require_once "lib/start.php";
 require_once "lib/Authenticator.php";
 
 header("Content-type: application/json");
+verify_csrf_token(AJAX_CALL);
 
 $nick = trim((string) ($_POST['my-username'] ?? ''));
 $pass = (string) ($_POST['pw'] ?? '');
-$pwd = md5($pass);
 
 $authenticator = new Authenticator(new MySQLDataLoader($db));
 try {
-	$user = $authenticator->login($nick, $pwd);
+	$user = $authenticator->login($nick, $pass);
 } catch (MySQLException $ex){
 	$response['status'] = "kosql";
 	$response['message'] = "Errore durante l'autenticazione";
@@ -48,6 +48,7 @@ if ($user == null) {
 }
 
 session_regenerate_id(true);
+csrf_regenerate_token();
 $_SESSION['__user__'] = $user->getUid();
 $response = $authenticator->getResponse();
 $response["status"] = "ok";
