@@ -1,44 +1,25 @@
-<div class="menu">
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/admin/" ?>index.php">
-            <i class="material-icons" style="">home</i>
-            <span>Home</span>
-        </a>
-    </div>
-	<div class="menu_link">
-		<a href="<?php echo ROOT_SITE."/admin/" ?>users.php?active=1">
-			<i class="material-icons" style="">person</i>
-			<span>Utenti</span>
+<?php
+$currentAdminPage = basename($_SERVER['PHP_SELF'] ?? '');
+$adminMenuItems = [
+	['file' => 'index.php', 'href' => ROOT_SITE . '/admin/index.php', 'icon' => 'home', 'label' => 'Home', 'match' => ['index.php']],
+	['file' => 'users.php', 'href' => ROOT_SITE . '/admin/users.php?active=1', 'icon' => 'person', 'label' => 'Utenti', 'match' => ['users.php', 'user.php', 'insert_users.php']],
+	['file' => 'classes.php', 'href' => ROOT_SITE . '/admin/classes.php', 'icon' => 'group', 'label' => 'Classi', 'match' => ['classes.php', 'class.php', 'class_students.php']],
+	['file' => 'years.php', 'href' => ROOT_SITE . '/admin/years.php', 'icon' => 'calendar_today', 'label' => 'Anni scolastici', 'match' => ['years.php', 'year.php']],
+	['file' => 'libraries.php', 'href' => ROOT_SITE . '/admin/libraries.php', 'icon' => 'local_library', 'label' => 'Librerie', 'match' => ['libraries.php', 'school_complexes.php', 'school_complex.php', 'rooms.php', 'room.php', 'bookcases.php', 'bookcase.php']],
+	['file' => 'utilities.php', 'href' => ROOT_SITE . '/admin/utilities.php', 'icon' => 'build', 'label' => 'Utility', 'match' => ['utilities.php']],
+	['file' => 'settings.php', 'href' => ROOT_SITE . '/admin/settings.php', 'icon' => 'settings', 'label' => 'Impostazioni', 'match' => ['settings.php', 'setting.php']],
+];
+?>
+<div class="menu admin_menu">
+	<div class="admin_menu_title">Menu Amministrazione</div>
+	<?php foreach ($adminMenuItems as $item):
+		$isActive = in_array($currentAdminPage, $item['match'], true);
+	?>
+	<div class="menu_link<?php echo $isActive ? ' active' : ''; ?>">
+		<a href="<?php echo htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8'); ?>">
+			<i class="material-icons" aria-hidden="true"><?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?></i>
+			<span><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
 		</a>
 	</div>
-	<div class="menu_link">
-		<a href="<?php echo ROOT_SITE."/admin/" ?>classes.php">
-			<i class="material-icons" style="">group</i>
-			<span>Classi</span>
-		</a>
-	</div>
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/admin/" ?>years.php">
-            <i class="material-icons" style="">calendar_today</i>
-            <span>Anni scolastici</span>
-        </a>
-    </div>
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/admin/" ?>libraries.php">
-            <i class="material-icons" style="">local_library</i>
-            <span>Librerie</span>
-        </a>
-    </div>
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/admin/" ?>utilities.php">
-            <i class="material-icons" style="">build</i>
-            <span>Utility</span>
-        </a>
-    </div>
-    <div class="menu_link">
-        <a href="<?php echo ROOT_SITE."/admin/" ?>settings.php">
-            <i class="material-icons" style="">settings</i>
-            <span>Impostazioni</span>
-        </a>
-    </div>
+	<?php endforeach; ?>
 </div>
