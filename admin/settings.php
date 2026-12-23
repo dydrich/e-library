@@ -11,8 +11,19 @@ check_session();
 $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
-$sel_env = "SELECT * FROM rb_settings";
-$res_env = $db->executeQuery($sel_env);
+$_SESSION['area'] = 'admin';
+
+$settings = [];
+try {
+	$res_env = $db->executeQuery("SELECT id, var, value, readonly FROM rb_settings ORDER BY var ASC");
+	if ($res_env) {
+		while ($row = $res_env->fetch_assoc()) {
+			$settings[] = $row;
+		}
+	}
+} catch (MySQLException $ex) {
+
+}
 
 $drawer_label = "Variabili d'ambiente";
 

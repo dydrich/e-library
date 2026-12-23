@@ -1,50 +1,64 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width,initial-scale=1">
-		<title>Utility</title>
+		<title>Utility — Area Amministrazione</title>
 		<link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
 		<link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
 		<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
 		<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-		<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+		<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=8" type="text/css" media="screen,projection" />
 		<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 		<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 		<script type="application/javascript" src="../js/page.js"></script>
-		<style>
-			.app-fab--absolute.app-fab--absolute {
-				position: fixed;
-				/*right: 39rem;*/
-			}
-		</style>
 	</head>
-	<body>
-		<div id="page" class="page">
+	<body class="admin_dash_body">
+		<div id="page" class="page admin_dash_page">
 			<?php include_once "../share/header.php" ?>
-			<?php include_once "../share/nav.php" ?>
-			<div id="main">
+			<div id="main" class="admin_dash_main">
 				<div id="left_space"></div>
 				<div id="left_col">
-					<div id="cards_container" style="display: flex; width: 64%; flex-wrap: wrap; order: 1; justify-content: center">
-						<div class="dashboard_card users_card_light mdc-elevation--z3 mdc-elevation-transition" style="order: 1">
-							<div class="dashboard_card_body">
-								<div class="dashboard_body_left">
-									<span style="font-size: 1.2em;">Carica utenti da file</span>
-								</div>
-								<div class="dashboard_body_right">
-									<i class="material-icons" style="color: #29b6f6; font-size: 3.5em">people</i>
-								</div>
-							</div>
-							<div class="dashboard_card_row users_card_dark">
-								<div>
-									<a href="insert_users.php">
-										<span>Vai</span>
-										<i class="material-icons">forward</i>
-									</a>
-								</div>
-							</div>
+					<div class="admin_page_header">
+						<div class="admin_page_header_text">
+							<h1>Funzioni utili</h1>
+							<p>Strumenti di importazione massiva e manutenzione per l'area amministrazione.</p>
 						</div>
+					</div>
+
+					<div class="admin_dash_actions">
+						<a href="insert_users.php" class="admin_action_card" style="--act-color: #0288d1; --act-bg: #e1f5fe;">
+							<span class="admin_action_icon" aria-hidden="true">
+								<i class="material-icons">group_add</i>
+							</span>
+							<span class="admin_action_text">
+								<span class="admin_action_title">Carica utenti da file CSV</span>
+								<span class="admin_action_desc">Importa in blocco gli studenti associandoli automaticamente alla classe.</span>
+							</span>
+							<i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
+						</a>
+
+						<a href="class_students.php?cid=0" class="admin_action_card" style="--act-color: #ef6c00; --act-bg: #fff3e0;">
+							<span class="admin_action_icon" aria-hidden="true">
+								<i class="material-icons">school</i>
+							</span>
+							<span class="admin_action_text">
+								<span class="admin_action_title">Studenti senza classe</span>
+								<span class="admin_action_desc">Verifica e assegna rapidamente gli studenti attivi privi di classe.</span>
+							</span>
+							<i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
+						</a>
+
+						<a href="users.php?active=0" class="admin_action_card" style="--act-color: #6a1b9a; --act-bg: #f3e5f5;">
+							<span class="admin_action_icon" aria-hidden="true">
+								<i class="material-icons">person_off</i>
+							</span>
+							<span class="admin_action_text">
+								<span class="admin_action_title">Account non attivi</span>
+								<span class="admin_action_desc">Controlla gli utenti in attesa di attivazione o disattivati.</span>
+							</span>
+							<i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
+						</a>
 					</div>
 				</div>
 				<div id="right_col">
@@ -53,16 +67,6 @@
 				<div id="right_space"></div>
 			</div>
 			<?php include_once "../share/footer.php" ?>
-			<script>
-				document.addEventListener("DOMContentLoaded", function () {
-					var ends = document.querySelectorAll('a');
-					for (var i = 0; i < ends.length; i++) {
-						ends[i].addEventListener('click', function (event) {
-							event.stopPropagation();
-						});
-					}
-				});
-			</script>
 		</div>
 	</body>
 </html>

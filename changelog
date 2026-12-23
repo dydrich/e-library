@@ -1,3 +1,8 @@
+0.8.9
+restyling completo delle sezioni Utility (admin/utilities.php, admin/insert_users.php) e Impostazioni (admin/settings.php, admin/setting.php) coerente con la dashboard admin
+sostituito jQuery/jeditable con modifica inline nativa e salvataggio su pulsante o tasto Invio, aggiunta ricerca live e conferma prima dell'eliminazione delle variabili in admin/settings.html.php
+migliorata la pagina di importazione CSV (istruzioni strutturate, esempio formato, controlli su file caricato ed errori) e allineato il menu laterale per insert_users.php
+
 0.8.8
 restyling completo sezione librerie in area admin (libraries.php, school_complexes.php, school_complex.php, rooms.php, room.php, bookcases.php, bookcase.php) con hub a 3 card KPI, panoramica sedi, filtri a pillole, ricerca live, raggruppamenti puliti e azioni visibili
 correzione bug critici: salvataggio armadio in modifica azzerava room=0 (campo disabled omesso da FormData), blocco eliminazione armadi con libri non funzionante (data-books su elemento errato), parametri GET errati (?sid= e ?uid=), codice generato su change invece che click
