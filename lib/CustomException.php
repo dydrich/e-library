@@ -9,7 +9,6 @@
 class CustomException extends \Exception {
     protected $message = 'Unknown exception';     // Exception message
     protected $code = 0;                          // User-defined exception code
-    protected $file;                              // Source filename of exception
 
 	public static $USER_NOT_ACTIVE_CODE = 1;
 	public static $LOGIN_ERROR_CODE = 2;

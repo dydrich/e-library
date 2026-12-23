@@ -10,99 +10,121 @@ require_once "../lib/SchoolClass.php";
 require_once "../lib/RBUtilities.php";
 require_once "../lib/AccountManager.php";
 
-//check_session(AJAX_CALL);
-
-$cid = isset($_POST['cid']) ? $_POST['cid'] : 0;
-$student = $_REQUEST['student'];
+$action = $_REQUEST['action'] ?? '';
+$cid = isset($_POST['cid']) ? (int) $_POST['cid'] : 0;
+$student = (int) ($_REQUEST['student'] ?? 0);
 
 header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "Operazione completata");
 
-switch($_REQUEST['action']){
+switch ($action) {
 	case 'move_student':
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			if($cid !=  0) {
-				$db->executeUpdate("UPDATE rb_users SET class = {$cid} WHERE uid = {$student}");
+		check_session(AJAX_CALL);
+		check_role($user, [User::$ADMIN, User::$LIBRARIAN], AJAX_CALL);
+		try {
+			$db->executeUpdate("BEGIN");
+			if ($cid != 0) {
+				$stmt = $db->prepare("UPDATE rb_users SET class = ? WHERE uid = ?");
+				$stmt->bind_param("ii", $cid, $student);
 			}
 			else {
-				$db->executeUpdate("UPDATE rb_users SET class = NULL WHERE uid = {$student}");
+				$stmt = $db->prepare("UPDATE rb_users SET class = NULL WHERE uid = ?");
+				$stmt->bind_param("i", $student);
 			}
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$stmt->execute();
+			$stmt->close();
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore SQL";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
-		$msg = "Operazione eseguita";
+		$response['message'] = "Operazione eseguita";
 		break;
 	case 'charge_student':
-		$class = new SchoolClass($_POST['cid'], null, null, new MySQLDataLoader($db), null, null);
-		try{
-			$begin = $db->executeUpdate("BEGIN");
+		check_session(AJAX_CALL);
+		check_role($user, [User::$ADMIN, User::$LIBRARIAN], AJAX_CALL);
+		$class = new SchoolClass($cid, null, null, new MySQLDataLoader($db), null, null);
+		try {
+			$db->executeUpdate("BEGIN");
 			$class->setPersonInCharge($student);
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore SQL";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
-		$msg = "Operazione eseguita";
+		$response['message'] = "Operazione eseguita";
 		break;
 	/** aggiunge uno studente, che ne ha fatto richiesta, al servizio
 	*	invia una mail all'indirizzo istituzionale dell'alunno per confermare l'identità	
-	**/	
+	**/
 	case 'add_student':
 		$rb = RBUtilities::getInstance($db);
-		
-		try{
-			$user = $rb->loadUserFromUid($student);
-			$am = new AccountManager($user, new MySQLDataLoader($db));
+		try {
+			$targetUser = $rb->loadUserFromUid($student);
+			if (!$targetUser) {
+				$response['status'] = "ko";
+				$response['message'] = "Utente non trovato";
+				echo json_encode($response);
+				exit;
+			}
+			$am = new AccountManager($targetUser, new MySQLDataLoader($db));
 			$am->sendActivationCode();
 			$response['message'] = "La tua richiesta è stata ricevuta. Inserisci nello spazio sotto il codice che ti abbiamo inviato all'indirizzo email istituzionale entro 15 minuti";
-		} catch (MySQLException $ex){
-			$db->executeUpdate("ROLLBACK");
+		} catch (MySQLException $ex) {
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore SQL";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		break;
 	/** attiva uno studente, che ne ha fatto richiesta
-	*		
-	**/	
+	*
+	**/
 	case 'activate_student':
 		$rb = RBUtilities::getInstance($db);
-		$code = $_REQUEST['code'];
-		//echo "have a code ".$code;
-		try{
-			$user = $rb->loadUserFromUid($student);
-			$am = new AccountManager($user, new MySQLDataLoader($db));
+		$code = trim((string) ($_REQUEST['code'] ?? ''));
+		try {
+			$targetUser = $rb->loadUserFromUid($student);
+			if (!$targetUser) {
+				$response['status'] = "ko";
+				$response['message'] = "Utente non trovato";
+				echo json_encode($response);
+				exit;
+			}
+			$am = new AccountManager($targetUser, new MySQLDataLoader($db));
 			$out = $am->checkActivationCode($code);
 			$response['out'] = $out;
-		} catch (MySQLException $ex){
-			$db->executeUpdate("ROLLBACK");
+		} catch (MySQLException $ex) {
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore SQL";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
-		
+		break;
+	default:
+		http_response_code(400);
+		$response['status'] = "ko";
+		$response['message'] = "Azione non valida";
 		break;
 }
 
-//$response['message'] = "La tua richiesta è stata ricevuta. Ti abbiamo inviato una mail all'indirizzo istituzionale: clicca sul link contenuto nella mail entro 24 ore per attivare il tuo account";
 echo json_encode($response);
 exit;

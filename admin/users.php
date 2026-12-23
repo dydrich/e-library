@@ -9,15 +9,16 @@ require_once "../lib/start.php";
 require_once "../lib/User.php";
 
 check_session();
-
-ini_set('display_errors', 1);
+$user->setCurrentRole(User::$ADMIN);
+check_role($user, User::$ADMIN);
 
 $active = " WHERE active = 1 ";
 if (!isset($_GET['active'])) {
 	$active = " WHERE uid != 1";
 }
 else {
-	$active = " WHERE active = {$_GET['active']} AND uid != 1";
+	$activeFlag = (int) $_GET['active'];
+	$active = " WHERE active = {$activeFlag} AND uid != 1";
 }
 
 $r_users = null;

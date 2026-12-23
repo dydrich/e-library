@@ -9,16 +9,17 @@ require_once "../lib/start.php";
 require_once '../lib/User.php';
 
 check_session();
+$user->setCurrentRole(User::$ADMIN);
+check_role($user, User::$ADMIN);
 
-ini_set('display_errors', 1);
-
-if ($_REQUEST['uid'] == 0) {
+$reqUid = (int) ($_REQUEST['uid'] ?? 0);
+if ($reqUid == 0) {
 	$drawer_label = 'Nuovo utente';
 }
 else {
 	$drawer_label = "Modifica utente";
-	$r_us = $db->executeQuery("SELECT * FROM rb_users WHERE uid = ".$_REQUEST['uid']);
-	$r_rl = $db->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$_REQUEST['uid']);
+	$r_us = $db->executeQuery("SELECT * FROM rb_users WHERE uid = ".$reqUid);
+	$r_rl = $db->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$reqUid);
 	$roles = [];
 	while ($r = $r_rl->fetch_assoc()) {
 		$roles[] = $r['rid'];

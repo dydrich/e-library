@@ -8,7 +8,8 @@
 require_once "../lib/start.php";
 
 check_session();
-check_role(\edocs\User::$ADMIN);
+$user->setCurrentRole(User::$ADMIN);
+check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
 $drawer_label = null;

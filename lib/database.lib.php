@@ -10,8 +10,8 @@ class MySQLConnection extends mysqli{
 		if (mysqli_connect_error()) {
 			$_SESSION['connect_errno'] = mysqli_connect_errno();
 			$_SESSION['connect_error'] = mysqli_connect_error();
-			header("Location: ".ROOT_SITE."/share/connection_error.php");
-			//echo $host." ==> ".$user." ==> ".$pass." ==> ".$db;
+			header("Location: ".ROOT_SITE."/share/db_errors.php");
+			exit;
 	    }
 	}
 	
@@ -24,14 +24,15 @@ class MySQLConnection extends mysqli{
 			$errors = array();
 			$errors['data'] = date("d/m/Y");
 			$errors['ora'] = date("H:i:s");
-			$errors['ip_address'] = $_SERVER['REMOTE_ADDR'];
-			$errors['referer'] = $_SERVER['HTTP_REFERER'];
-			$errors['script'] = $_SERVER['SCRIPT_NAME'];
+			$errors['ip_address'] = $_SERVER['REMOTE_ADDR'] ?? '';
+			$errors['referer'] = $_SERVER['HTTP_REFERER'] ?? '';
+			$errors['script'] = $_SERVER['SCRIPT_NAME'] ?? '';
 			$errors['query'] = $query;
 			$errors['errno'] = $this->errno;
 			$errors['error'] = $this->error;
 			$_SESSION['__mysql_error__'] = $errors;
-			header("Location: ".$_SESSION['__config__']['root_site']."/shared/mysql_error.php");
+			header("Location: ".ROOT_SITE."/share/db_errors.php");
+			exit;
 		}
 		return $bool;
 	}
@@ -78,7 +79,8 @@ class MySQLConnection extends mysqli{
 	/*
 	 * prepared statement
 	 */
-	public function prepare($query){
+	#[\ReturnTypeWillChange]
+	public function prepare(string $query){
 		if (!($result = parent::prepare($query))){
 			throw new MySQLException($this->error, 1, $query);
 		}

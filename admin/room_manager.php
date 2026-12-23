@@ -12,77 +12,80 @@ require_once "../lib/Room.php";
 require_once "../lib/Venue.php";
 require_once "../lib/Archive.php";
 
-ini_set('display_errors', 1);
-
 check_session(AJAX_CALL);
+check_role($user, User::$ADMIN, AJAX_CALL);
 
+header("Content-type: application/json");
 if (!isset($_POST['action'])) {
-	echo "NOT ISSET";
+	http_response_code(400);
+	echo json_encode(array("status" => "ko", "message" => "Azione mancante"));
+	exit;
 }
 
-$name = $vid = $code = null;
-$rid = $_POST['rid'];
-$vid = $_POST['venue'];
+$action = $_POST['action'];
+$name = $code = null;
+$rid = (int) ($_POST['rid'] ?? 0);
+$vid = (int) ($_POST['venue'] ?? 0);
 
-if($_POST['action'] == ACTION_INSERT || $_POST['action'] == ACTION_UPDATE ){
-	$name =  $db->real_escape_string($_POST['room']);
-	$code = $db->real_escape_string($_POST['code']);
+if ($action == ACTION_INSERT || $action == ACTION_UPDATE) {
+	$name = $db->real_escape_string(trim((string) ($_POST['room'] ?? '')));
+	$code = $db->real_escape_string(trim((string) ($_POST['code'] ?? '')));
 	$room = new \elibrary\Room($rid, $name, $code, $vid, new MySQLDataLoader($db));
 }
 else {
 	$room = new \elibrary\Room($rid, null, null, $vid, new MySQLDataLoader($db));
 }
 
-
-header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "Operazione completata");
+$msg = "Operazione completata";
 
-switch($_POST['action']){
+switch ($action) {
 	case ACTION_INSERT:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			//$db->executeUpdate("INSERT INTO rb_rooms (vid, name) VALUES ($vid, '{$name}')");
+		try {
+			$db->executeUpdate("BEGIN");
 			$room->insert();
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Locale inserito";
 		break;
 	case ACTION_DELETE:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			//$db->executeUpdate("DELETE FROM rb_rooms WHERE rid = {$rid}");
+		try {
+			$db->executeUpdate("BEGIN");
 			$room->delete();
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Locale eliminato";
 		break;
 	case ACTION_UPDATE:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			//$db->executeUpdate("UPDATE rb_rooms SET vid= $vid, name = '{$name}', code = {$code} WHERE rid = {$rid}");
+		try {
+			$db->executeUpdate("BEGIN");
 			$room->update();
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
+			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}

@@ -241,23 +241,53 @@ class Book
 	}
 	
 	public function insert() {
-		$sql = "INSERT INTO rb_books (author, title, publisher, school_complex, room, bookcase, shelf, inventory, cover)
-				VALUES ('{$this->author}', '{$this->title}', '{$this->publisher}', {$this->location['school_complex']}, {$this->location['room']}, {$this->location['bookcase']}, {$this->location['shelf']}, '{$this->code}', '{$this->cover}') ";
-		$this->bookID = $this->datasource->executeUpdate($sql);
-		$this->datasource->executeUpdate("INSERT INTO rb_categories_book (cid, bid) VALUES ({$this->category}, {$this->bookID})");
+		$stmt = $this->datasource->prepare(
+			"INSERT INTO rb_books (author, title, publisher, school_complex, room, bookcase, shelf, inventory, cover)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+		);
+		$sc = (int) ($this->location['school_complex'] ?? 0);
+		$room = (int) ($this->location['room'] ?? 0);
+		$bookcase = (int) ($this->location['bookcase'] ?? 0);
+		$shelf = (int) ($this->location['shelf'] ?? 0);
+		$stmt->bind_param("sssiiiiss", $this->author, $this->title, $this->publisher, $sc, $room, $bookcase, $shelf, $this->code, $this->cover);
+		$stmt->execute();
+		$this->bookID = $stmt->insert_id;
+		$stmt->close();
+
+		$catStmt = $this->datasource->prepare("INSERT INTO rb_categories_book (cid, bid) VALUES (?, ?)");
+		$cid = (int) $this->category;
+		$bid = (int) $this->bookID;
+		$catStmt->bind_param("ii", $cid, $bid);
+		$catStmt->execute();
+		$catStmt->close();
 	}
 	
 	public function update() {
-		$sql = "UPDATE rb_books SET author = '{$this->author}', title = '{$this->title}', publisher = '{$this->publisher}', school_complex = {$this->location['school_complex']},
-				room = {$this->location['room']}, shelf = {$this->location['shelf']}, inventory = '{$this->code}', cover = '{$this->cover}'
-				WHERE bid = {$this->bookID}";
-		$this->datasource->executeUpdate($sql);
+		$stmt = $this->datasource->prepare(
+			"UPDATE rb_books SET author = ?, title = ?, publisher = ?, school_complex = ?,
+			 room = ?, shelf = ?, inventory = ?, cover = ?
+			 WHERE bid = ?"
+		);
+		$sc = (int) ($this->location['school_complex'] ?? 0);
+		$room = (int) ($this->location['room'] ?? 0);
+		$shelf = (int) ($this->location['shelf'] ?? 0);
+		$bid = (int) $this->bookID;
+		$stmt->bind_param("sssiiissi", $this->author, $this->title, $this->publisher, $sc, $room, $shelf, $this->code, $this->cover, $bid);
+		$stmt->execute();
+		$stmt->close();
 	}
 	
 	public function delete() {
-		$sql = "DELETE FROM rb_books WHERE bid = {$this->bookID}";
-		$this->datasource->executeUpdate($sql);
-		$this->datasource->executeUpdate("DELETE FROM rb_categories_book WHERE bid = {$this->bookID}");
+		$bid = (int) $this->bookID;
+		$stmt = $this->datasource->prepare("DELETE FROM rb_books WHERE bid = ?");
+		$stmt->bind_param("i", $bid);
+		$stmt->execute();
+		$stmt->close();
+
+		$catStmt = $this->datasource->prepare("DELETE FROM rb_categories_book WHERE bid = ?");
+		$catStmt->bind_param("i", $bid);
+		$catStmt->execute();
+		$catStmt->close();
 	}
 
 }

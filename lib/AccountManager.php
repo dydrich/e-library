@@ -17,19 +17,19 @@ class AccountManager{
 
 	public function recoveryPasswordViaEmail(){
 		/*
-	    * generate a random id
+	    * generate a cryptographically secure random token
 		*/
-		$uniqid = md5(uniqid(rand(), true));
+		$uniqid = bin2hex(random_bytes(32));
 		$tm = new \DateTime();
 		$now = $tm->format("Y-m-d H:i:s");
 		$due = $tm->add(new DateInterval('P1D'));
-		$area = null;
 
 		$smt = $this->datasource_->prepare("INSERT INTO rb_password_recovery (user, token, request_date, token_due_date) VALUES (?, ?, ?, ?)");
-		$id = $this->user_->getUid();
+		$id = (int) $this->user_->getUid();
 		$dt = $due->format("Y-m-d H:i:s");
 		$smt->bind_param("isss", $id, $uniqid, $now, $dt);
 		$smt->execute();
+		$smt->close();
 
 		/*
 		 * send email
@@ -48,22 +48,26 @@ class AccountManager{
 
 	public function changePassword($newPwd) {
 		$smt = $this->datasource_->prepare("UPDATE rb_users SET password = ? WHERE uid = ?");
-		$uid = $this->user_->getUid();
+		$uid = (int) $this->user_->getUid();
 		$smt->bind_param("si", $newPwd, $uid);
 		$smt->execute();
+		$smt->close();
 	}
 
 	public function changeUsername($newUsername) {
 		$smt = $this->datasource_->prepare("UPDATE rb_users SET username = ? WHERE uid = ?");
-		$id = $this->user_->getUid();
+		$id = (int) $this->user_->getUid();
 		$smt->bind_param("si", $newUsername, $id);
 		$smt->execute();
+		$smt->close();
 	}
 
 	public function updateAccount($uname, $pwd) {
 		$smt = $this->datasource_->prepare("UPDATE rb_users SET username = ?, password = ? WHERE uid = ?");
-		$smt->bind_param("ssi", $uname, $pwd, $this->user_->getUid());
+		$uid = (int) $this->user_->getUid();
+		$smt->bind_param("ssi", $uname, $pwd, $uid);
 		$smt->execute();
+		$smt->close();
 	}
 
 	public static function generatePassword($length=9, $strength=1) {
@@ -83,13 +87,15 @@ class AccountManager{
 		}
 
 		$password = '';
-		$alt = time() % 2;
+		$alt = random_int(0, 1);
+		$cLen = strlen($consonants);
+		$vLen = strlen($vowels);
 		for ($i = 0; $i < $length; $i++) {
 			if ($alt == 1) {
-				$password .= $consonants[(rand() % strlen($consonants))];
+				$password .= $consonants[random_int(0, $cLen - 1)];
 				$alt = 0;
 			} else {
-				$password .= $vowels[(rand() % strlen($vowels))];
+				$password .= $vowels[random_int(0, $vLen - 1)];
 				$alt = 1;
 			}
 		}
@@ -100,19 +106,20 @@ class AccountManager{
 	}
 
 	public static function generateCode() {
-		return rand(100000, 999999);
+		return random_int(100000, 999999);
 	}
 
 	public function sendActivationCode() {
-		$code =  AccountManager::generateCode();
+		$code = (string) AccountManager::generateCode();
 		$tm = new \DateTime();
 		$now = $tm->format("Y-m-d H:i:s");
 		$due = $tm->modify('+15 minutes');
 		$smt = $this->datasource_->prepare("INSERT INTO rb_requests (uid, token, request_date, due_date) VALUES (?, ?, ?, ?)"); 
-		$id = $this->user_->getUid();
+		$id = (int) $this->user_->getUid();
 		$dt = $due->format("Y-m-d H:i:s");
 		$smt->bind_param("isss", $id, $code, $now, $dt);
 		$smt->execute();
+		$smt->close();
 
 		/*
 		 * send email
@@ -130,17 +137,29 @@ class AccountManager{
 	}
 
 	public function checkActivationCode($code) {
-		$sql = "SELECT _id, case WHEN due_date < now() THEN 'scaduto' else 'valido' END as validity FROM `rb_requests` WHERE uid = {$this->user_->getUid()} AND token = {$code}";
-		$s = $this->datasource_->executeQuery($sql);
-		if(!$s) {
+		$uid = (int) $this->user_->getUid();
+		$codeStr = trim((string) $code);
+		$stmt = $this->datasource_->prepare("SELECT _id, CASE WHEN due_date < NOW() THEN 'scaduto' ELSE 'valido' END AS validity FROM rb_requests WHERE uid = ? AND token = ? ORDER BY _id DESC LIMIT 1");
+		$stmt->bind_param("is", $uid, $codeStr);
+		$stmt->execute();
+		$res = $stmt->get_result();
+		$s = $res ? $res->fetch_assoc() : null;
+		$stmt->close();
+
+		if (!$s) {
 			return AccountManager::$INVALID_CODE;
 		}
 		
-		if($s['validity'] == 'scaduto') {
+		if ($s['validity'] == 'scaduto') {
 			$out = AccountManager::$EXPIRED_CODE;
 		}
 		else {
 			$this->user_->restore();
+			$reqId = (int) $s['_id'];
+			$del = $this->datasource_->prepare("DELETE FROM rb_requests WHERE _id = ?");
+			$del->bind_param("i", $reqId);
+			$del->execute();
+			$del->close();
 			$out = AccountManager::$VALID_CODE;
 		}
 		return $out;
@@ -178,21 +197,25 @@ class AccountManager{
 	}
 
 	public function checkUsername($uname) {
-		$names = $this->datasource_->executeCount("SELECT username FROM rb_users WHERE username = '".$uname."' AND uid <> ".$this->user_->getUid());
-		if ($names != null) {
-			return false;
-		}
-		return true;
+		$uid = (int) $this->user_->getUid();
+		$stmt = $this->datasource_->prepare("SELECT username FROM rb_users WHERE username = ? AND uid <> ? LIMIT 1");
+		$stmt->bind_param("si", $uname, $uid);
+		$stmt->execute();
+		$res = $stmt->get_result();
+		$found = ($res && $res->num_rows > 0);
+		$stmt->close();
+		return !$found;
 	}
 
 	public function createToken() {
-	    $token = hash("md5", $this->user_->getFullName().$this->user_->getUsername().$this->user_->getUid());
+		$token = bin2hex(random_bytes(32));
         $this->user_->setToken($token);
 
         $smt = $this->datasource_->prepare("UPDATE rb_users SET token = ? WHERE uid = ?");
-        $uid = $this->user_->getUid();
+        $uid = (int) $this->user_->getUid();
         $smt->bind_param("si", $token, $uid);
         $smt->execute();
+        $smt->close();
         return $token;
     }
 

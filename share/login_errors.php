@@ -6,6 +6,7 @@
  * Time: 17.24
  */
 include "../lib/start.php";
+require_once "../lib/CustomException.php";
 
 ?>
 <!DOCTYPE html>
@@ -27,7 +28,7 @@ include "../lib/start.php";
 <header>
 	<div class="wrap">
 		<div style="" id="_header">
-			<h1 class="mdc-typography--display1"><?php echo $_SESSION['__config__']['software_name']." ".$_SESSION['__config__']['software_version'] ?></h1>
+			<h1 class="mdc-typography--display1"><?php echo htmlspecialchars(($_SESSION['__config__']['software_name'] ?? 'E-Library')." ".($_SESSION['__config__']['software_version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></h1>
 			<p id="sw_version" style="font-size: 0.7em; font-weight: normal; line-height: 20px; margin: 0; padding-top: 10px; text-transform: none">
 				Software di condivisione e archiviazione materiali didattici
 			</p>
@@ -38,30 +39,30 @@ include "../lib/start.php";
 	<div id="login_form" style="display: flex; display: -webkit-flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center">
 		<h3 style="min-width: 200px">
 			<i class="material-icons attention">warning</i>
-			<span style="position: relative; bottom: 5px"><?php echo $_SESSION['error']['message'] ?></span>
+			<span style="position: relative; bottom: 5px"><?php echo htmlspecialchars($_SESSION['error']['message'] ?? 'Errore di accesso', ENT_QUOTES, 'UTF-8') ?></span>
 		</h3>
 		<div class="mdc-elevation--z5" style="padding: 15px; font-size: 1em; min-height: 45%">
 			<?php
-			$rows = explode("#", $_SESSION['error']['detail']);
+			$rows = explode("#", $_SESSION['error']['detail'] ?? '');
 			$title = '';
-			switch ($_SESSION['error']['code']) {
-				case \edocs\CustomException::$USER_NOT_ACTIVE_CODE:
+			switch ($_SESSION['error']['code'] ?? null) {
+				case CustomException::$USER_NOT_ACTIVE_CODE:
 					$title = 'Accesso negato';
 					break;
-				case \edocs\CustomException::$LOGIN_ERROR_CODE:
+				case CustomException::$LOGIN_ERROR_CODE:
 					$title = "Accesso negato";
 					break;
-				case \edocs\CustomException::$GUEST_NOT_AMITTED_CODE:
+				case CustomException::$GUEST_NOT_AMITTED_CODE:
 					$title = "Non hai i permessi necessari per effettuare il login";
 					break;
 			}
 			?>
-			<p class="attention" style="font-weight: bold; font-size: 1.2em; padding: 0 0 10px 10px; border-bottom: 1px solid #1E4389;"><?php echo $title ?></p>
-			<p class="w_text" style="font-weight: bold; margin-top: 10px"><?php echo $rows[0] ?></p>
+			<p class="attention" style="font-weight: bold; font-size: 1.2em; padding: 0 0 10px 10px; border-bottom: 1px solid #1E4389;"><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></p>
+			<p class="w_text" style="font-weight: bold; margin-top: 10px"><?php echo htmlspecialchars($rows[0] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
 			<?php
 			for ($i = 1; $i < count($rows); $i++) {
 				?>
-				<p class="w_text"><?php echo $rows[$i] ?></p>
+				<p class="w_text"><?php echo htmlspecialchars($rows[$i], ENT_QUOTES, 'UTF-8') ?></p>
 				<?php
 			}
 			?>

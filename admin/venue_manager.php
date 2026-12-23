@@ -10,73 +10,79 @@ require_once "../lib/start.php";
 require_once "../lib/Venue.php";
 
 check_session(AJAX_CALL);
+check_role($user, User::$ADMIN, AJAX_CALL);
 
+header("Content-type: application/json");
 if (!isset($_POST['action'])) {
-	echo "NOT ISSET";
+	http_response_code(400);
+	echo json_encode(array("status" => "ko", "message" => "Azione mancante"));
+	exit;
 }
 
+$action = $_POST['action'];
 $name = null;
 $code = null;
-$vid = $_POST['vid'];
+$vid = (int) ($_POST['vid'] ?? 0);
 
-if($_POST['action'] == ACTION_INSERT || $_POST['action'] == ACTION_UPDATE ){
-	$name =  $db->real_escape_string($_POST['venue']);
-	$code = $_POST['code'];
+if ($action == ACTION_INSERT || $action == ACTION_UPDATE) {
+	$name = $db->real_escape_string(trim((string) ($_POST['venue'] ?? '')));
+	$code = $db->real_escape_string(trim((string) ($_POST['code'] ?? '')));
 	$venue = new \elibrary\Venue($vid, $name, $code, new MySQLDataLoader($db));
 }
-else{
+else {
 	$venue = new \elibrary\Venue($vid, null, null, new MySQLDataLoader($db));
 }
 
-header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "Operazione completata");
+$msg = "Operazione completata";
 
-switch($_POST['action']){
+switch ($action) {
 	case ACTION_INSERT:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			//$db->executeUpdate("INSERT INTO rb_venues (name) VALUE ('{$name}')");
+		try {
+			$db->executeUpdate("BEGIN");
 			$venue->insert();
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Plesso inserito";
 		break;
 	case ACTION_DELETE:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			//$db->executeUpdate("DELETE FROM rb_venues WHERE vid = {$vid}");
+		try {
+			$db->executeUpdate("BEGIN");
 			$venue->delete();
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Sede eliminata";
 		break;
 	case ACTION_UPDATE:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			//$db->executeUpdate("UPDATE rb_venues SET name = '{$name}' WHERE vid = {$vid}");
+		try {
+			$db->executeUpdate("BEGIN");
 			$venue->update();
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
+			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}

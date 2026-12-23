@@ -8,9 +8,9 @@
 require_once "../lib/start.php";
 require_once "../lib/SchoolClass.php";
 
-ini_set('display_errors', 1);
-
 check_session();
+$user->setCurrentRole(User::$ADMIN);
+check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
 $drawer_label = null;

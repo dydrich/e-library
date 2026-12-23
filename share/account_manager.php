@@ -10,90 +10,94 @@ require_once "../lib/start.php";
 require_once "../lib/AccountManager.php";
 require_once "../lib/RBUtilities.php";
 
-check_session();
+check_session(AJAX_CALL);
 
 header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "");
 
-switch ($_REQUEST['action']) {
+switch ($_REQUEST['action'] ?? '') {
 	case "get_pwd":
-		$pwd = \edocs\AccountManager::generatePassword(8, 4);
+		check_role($user, User::$ADMIN, AJAX_CALL);
+		$pwd = AccountManager::generatePassword(8, 4);
 		$response['pwd'] = $pwd['c'];
 		$response['epwd'] = $pwd['e'];
-		$res = json_encode($response);
-		echo $res;
+		echo json_encode($response);
 		exit;
-		break;
 	case "update_account":
-		$uname = $db->real_escape_string($_POST['nick']);
-		$pwd = $db->real_escape_string($_POST['pwd']);
+		check_role($user, User::$ADMIN, AJAX_CALL);
+		$uname = trim((string) ($_POST['nick'] ?? ''));
+		$pwd = trim((string) ($_POST['pwd'] ?? ''));
+		$targetId = (int) ($_REQUEST['id'] ?? 0);
 
 		$rb = RBUtilities::getInstance($db);
 
-		try{
-			$user = $rb->loadUserFromUid($_REQUEST['id']);
-			$account_manager = new \edocs\AccountManager($user, new MySQLDataLoader($db));
+		try {
+			$targetUser = $rb->loadUserFromUid($targetId);
+			$account_manager = new AccountManager($targetUser, new MySQLDataLoader($db));
 			$account_manager->updateAccount($uname, $pwd);
-		} catch (\edocs\MySQLException $ex){
+		} catch (MySQLException $ex) {
 			$response['status'] = "kosql";
 			$response['message'] = "Si è verificato un errore. Riprova tra qualche minuto";
-			$response['dbg_message'] = $ex->getQuery()."----".$ex->getMessage();
-			$res = json_encode($response);
-			echo $res;
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
+			echo json_encode($response);
 			exit;
 		}
-		$res = json_encode($response);
-		echo $res;
+		echo json_encode($response);
 		exit;
-		break;
 	case "change_personal_password":
-		$pwd = $db->real_escape_string($_POST['new_pwd']);
-		try{
-			$user = $_SESSION['__user__'];
-			$account_manager = new \edocs\AccountManager($user, new MySQLDataLoader($db));
+		$pwd = trim((string) ($_POST['new_pwd'] ?? ''));
+		try {
+			$account_manager = new AccountManager($user, new MySQLDataLoader($db));
 			$account_manager->changePassword($pwd);
-		} catch (\edocs\MySQLException $ex){
+		} catch (MySQLException $ex) {
 			$response['status'] = "kosql";
 			$response['message'] = "Si è verificato un errore. Riprova tra qualche minuto";
-			$response['dbg_message'] = $ex->getQuery()."----".$ex->getMessage();
-			$res = json_encode($response);
-			echo $res;
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
+			echo json_encode($response);
 			exit;
 		}
 		$response['message'] = "Password modificata";
-		$res = json_encode($response);
-		echo $res;
+		echo json_encode($response);
 		exit;
-		break;
 	case "change_username":
-		$username = $db->real_escape_string($_POST['new_username']);
+		check_role($user, User::$ADMIN, AJAX_CALL);
+		$username = trim((string) ($_POST['new_username'] ?? ''));
+		$targetUid = (int) ($_REQUEST['uid'] ?? 0);
 
 		$rb = RBUtilities::getInstance($db);
 
-		try{
-			$user = $rb->loadUserFromUid($_REQUEST['uid']);
-			$account_manager = new \edocs\AccountManager($user, new MySQLDataLoader($db));
+		try {
+			$targetUser = $rb->loadUserFromUid($targetUid);
+			$account_manager = new AccountManager($targetUser, new MySQLDataLoader($db));
 			if ($account_manager->checkUsername($username)) {
 				$account_manager->changeUsername($username);
 			}
 			else {
 				$response['status'] = "ko";
 				$response['message'] = "Username presente in archivio";
-				$res = json_encode($response);
-				echo $res;
+				echo json_encode($response);
 				exit;
 			}
-		} catch (\edocs\MySQLException $ex){
+		} catch (MySQLException $ex) {
 			$response['status'] = "kosql";
 			$response['message'] = "Si è verificato un errore. Riprova tra qualche minuto";
-			$response['dbg_message'] = $ex->getQuery()."----".$ex->getMessage();
-			$res = json_encode($response);
-			echo $res;
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
+			echo json_encode($response);
 			exit;
 		}
 		$response['message'] = "Username modificata";
-		$res = json_encode($response);
-		echo $res;
+		echo json_encode($response);
 		exit;
-		break;
+	default:
+		http_response_code(400);
+		$response['status'] = "ko";
+		$response['message'] = "Azione non valida";
+		echo json_encode($response);
+		exit;
 }

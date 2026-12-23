@@ -34,8 +34,12 @@ final class RBUtilities{
 	 * @return User $user
 	 */
 	public function loadUserFromUid($uid){
+		$uid = (int) $uid;
 		$sel_user = "SELECT firstname, lastname, username, accesses_count, active FROM rb_users WHERE rb_users.uid = {$uid} ";
 		$ut = $this->datasource->executeQuery($sel_user);
+		if (!$ut) {
+			return null;
+		}
 		$utente = $ut;
 		$roles = $this->datasource->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$uid);
 

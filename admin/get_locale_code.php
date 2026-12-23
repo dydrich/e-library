@@ -5,11 +5,10 @@ require_once "../lib/Venue.php";
 require_once "../lib/Room.php";
 require_once "../lib/Bookcase.php";
 
-ini_set('display_errors', 1);
-
 check_session(AJAX_CALL);
+check_role($user, User::$ADMIN, AJAX_CALL);
 
-$value = $_REQUEST['object_id'];
+$value = (int) ($_REQUEST['object_id'] ?? 0);
 $object_type = $_REQUEST['type'];
 $act = $_REQUEST['object_action'];
 $code = null;
