@@ -43,7 +43,10 @@ define("PREVIOUS", -1);
 define("NEXT", 1);
 define("INDEX_OUT_OF_BOUND", 0);
 
-define("ROOT_SITE", 'https://e-library.rbachis.net');
+require_once __DIR__ . '/env_loader.php';
+
+define("ROOT_SITE", rtrim(env_value("ROOT_SITE", "https://e-library.rbachis.net"), "/"));
+define("APP_DEBUG", filter_var(env_value("APP_DEBUG", "false"), FILTER_VALIDATE_BOOLEAN));
 
 /**
  * Archive

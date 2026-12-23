@@ -1,0 +1,20 @@
+<?php
+require_once "../lib/start.php";
+http_response_code(403);
+?>
+<!DOCTYPE html>
+<html class="mdc-typography">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Accesso negato</title>
+	<link rel="stylesheet" href="../css/general.css">
+</head>
+<body>
+	<main style="max-width: 560px; margin: 60px auto; padding: 24px; font-family: sans-serif;">
+		<h1>Accesso negato</h1>
+		<p>Non disponi dei permessi necessari per accedere a questa risorsa.</p>
+		<p><a href="<?php echo htmlspecialchars(ROOT_SITE, ENT_QUOTES, 'UTF-8'); ?>">Torna alla pagina principale</a></p>
+	</main>
+</body>
+</html>

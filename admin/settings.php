@@ -8,6 +8,8 @@
 require_once "../lib/start.php";
 
 check_session();
+$user->setCurrentRole(User::$ADMIN);
+check_role($user, User::$ADMIN);
 
 $sel_env = "SELECT * FROM rb_settings";
 $res_env = $db->executeQuery($sel_env);

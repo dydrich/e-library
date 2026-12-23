@@ -4,34 +4,35 @@ require_once "../lib/start.php";
 require_once "../lib/Book.php";
 require_once "../lib/Archive.php";
 
-ini_set('display_errors', 1);
-
 check_session(AJAX_CALL);
+check_role($user, [User::$LIBRARIAN, User::$ADMIN], AJAX_CALL);
 
+$action = $_POST['action'] ?? ($_REQUEST['action'] ?? null);
 $room = $bookcase = $shelf = $author = $title = $publisher = null;
-$book_id = $_POST['book_id'];
-if ($_POST['action'] == ACTION_INSERT || $_POST['action'] == ACTION_UPDATE) {
-	$title =  $db->real_escape_string($_POST['title']);
-	$author =  $db->real_escape_string($_POST['author']);
-	$publisher =  $db->real_escape_string($_POST['publisher']);
-	$bookcase = $_POST['bookcase'];
-	$room = $_POST['room'];
-	$school_complex = $db->executeCount("SELECT vid FROM rb_rooms WHERE rid = {$room}");
-	$shelf = $_POST['shelf'];
+$book_id = (int) ($_POST['book_id'] ?? ($_REQUEST['book_id'] ?? 0));
+if ($action == ACTION_INSERT || $action == ACTION_UPDATE) {
+	$title = trim((string) ($_POST['title'] ?? ''));
+	$author = trim((string) ($_POST['author'] ?? ''));
+	$publisher = trim((string) ($_POST['publisher'] ?? ''));
+	$bookcase = (int) ($_POST['bookcase'] ?? 0);
+	$room = (int) ($_POST['room'] ?? 0);
+	$school_complex = (int) $db->executeCount("SELECT vid FROM rb_rooms WHERE rid = {$room}");
+	$shelf = (int) ($_POST['shelf'] ?? 0);
 	$location = ['school_complex' => $school_complex, 'room' => $room, 'bookcase' => $bookcase, 'shelf' => $shelf];
-	$code = $_POST['code'];
-	$cover = $_POST['server_file'];
-	$category = $_POST['category'];
+	$code = trim((string) ($_POST['code'] ?? ''));
+	$cover = basename(trim((string) ($_POST['server_file'] ?? '')));
+	$category = (int) ($_POST['category'] ?? 0);
 	$book = new \elibrary\Book($book_id, $title, $author, $publisher, $category, $cover, null, $location, new MySQLDataLoader($db), $code);
 }
-else if ($_POST['action'] == ACTION_DELETE){
+else if ($action == ACTION_DELETE) {
 	$book = new \elibrary\Book($book_id, null, null, null, null, null, null, [], new MySQLDataLoader($db), null);
 }
 
 header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "Operazione completata");
+$msg = "Operazione completata";
 
-switch ($_POST['action']) {
+switch ($action) {
 	case ACTION_INSERT:
 		try {
 			$begin = $db->executeUpdate("BEGIN");
@@ -41,8 +42,9 @@ switch ($_POST['action']) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
@@ -57,8 +59,9 @@ switch ($_POST['action']) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
@@ -70,47 +73,50 @@ switch ($_POST['action']) {
 			$book->update();
 			$commit = $db->executeUpdate("COMMIT");
 		} catch (MySQLException $ex) {
+			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Libro aggiornato";
 		break;
 	case ACTION_UNLOAD_FILE:
-		$file = $_POST['server_file'];
-		$dir = $_SESSION['__config__']['document_root']."/images/covers/";
-		$path = $dir.$file;
+		$file = basename((string) ($_POST['server_file'] ?? ''));
+		$baseDir = realpath(($_SESSION['__config__']['document_root'] ?? dirname(__DIR__)) . "/images/covers");
+		$targetPath = ($baseDir !== false && $file !== '' && $file !== '.' && $file !== '..') ? realpath($baseDir . DIRECTORY_SEPARATOR . $file) : false;
 		try {
-			if (file_exists($path)){
-				unlink($path);
+			if ($targetPath !== false && $baseDir !== false && strpos($targetPath, $baseDir . DIRECTORY_SEPARATOR) === 0 && is_file($targetPath)) {
+				unlink($targetPath);
+				$msg = "File rimosso";
 			}
 			else {
 				$response['status'] = "kofile";
 				$response['message'] = "File non trovato";
-				$response['dbg_message'] = "Non è stato possibile completare l'operazione perché il file {$file} non si trova nella posizione indicata";
-				$response['dir'] = $dir;
 				echo json_encode($response);
 				exit;
 			}
 		} catch (Exception $ex) {
 			$response['status'] = "ko";
 			$response['message'] = "Operazione non completata";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['dir'] = $dir.$file;
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
+		break;
 	case ACTION_GET_BOOK_CODE:
-		$id = $_REQUEST['book_id'];
-		$cat = $_REQUEST['cat'];
+		$id = (int) ($_REQUEST['book_id'] ?? 0);
+		$cat = (int) ($_REQUEST['cat'] ?? 0);
 		$archive = \elibrary\Archive::getInstance(new MySQLDataLoader($db));
 		$code = $archive->getBookCode($id, $cat);
 		$response['code'] = $code;
 		$msg = "";
-	break;
+		break;
 }
 
 $response['message'] = $msg;

@@ -22,21 +22,41 @@ class Authenticator {
 	}
 	
 	public function login($username, $password){
-		$sel_user = "SELECT uid FROM rb_users WHERE username = '{$username}' AND password = '".trim($password)."'";
-		$res_user = $this->datasource->executeCount($sel_user);
-		if ($res_user == null){
+		$stmt = $this->datasource->prepare("SELECT uid, password FROM rb_users WHERE username = ? LIMIT 1");
+		$uname = trim((string) $username);
+		$stmt->bind_param("s", $uname);
+		$stmt->execute();
+		$res = $stmt->get_result();
+		$row = $res ? $res->fetch_assoc() : null;
+		$stmt->close();
+
+		$provided = trim((string) $password);
+		$valid = false;
+		if ($row && isset($row['password'])) {
+			$stored = (string) $row['password'];
+			if (password_get_info($stored)['algo'] !== null) {
+				$valid = password_verify($provided, $stored);
+			} else {
+				$valid = hash_equals($stored, $provided);
+			}
+		}
+
+		if (!$valid) {
 			throw new CustomException("Username o password errata", CustomException::$LOGIN_ERROR_CODE);
 		}
 
+		$uid = (int) $row['uid'];
 		$rb = RBUtilities::getInstance($this->datasource->getSource());
-		$user = $rb->loadUserFromUid($res_user);
+		$user = $rb->loadUserFromUid($uid);
 
 		if (!$user->isActive()) {
 			throw new CustomException("Utente non attivo", CustomException::$USER_NOT_ACTIVE_CODE);
 		}
 
-		$update = "UPDATE rb_users SET accesses_count = (rb_users.accesses_count + 1), previous_access = last_access, last_access = NOW() WHERE uid = ".$res_user;
-		$upd = $this->datasource->executeUpdate($update);
+		$upd = $this->datasource->prepare("UPDATE rb_users SET accesses_count = (rb_users.accesses_count + 1), previous_access = last_access, last_access = NOW() WHERE uid = ?");
+		$upd->bind_param("i", $uid);
+		$upd->execute();
+		$upd->close();
 
 		$this->response['name'] = $user->getFullName();
 		$this->response['role'] = $user->getCurrentRole();

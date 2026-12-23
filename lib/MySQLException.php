@@ -35,8 +35,8 @@ class MySQLException extends CustomException{
             $this->errors = array();
             $this->errors['data'] = date("d/m/Y");
             $this->errors['ora'] = date("H:i:s");
-            $this->errors['ip_address'] = $_SERVER['REMOTE_ADDRESS'];
-            $this->errors['script'] = $_SERVER['SCRIPT_NAME'];
+            $this->errors['ip_address'] = $_SERVER['REMOTE_ADDR'] ?? '';
+            $this->errors['script'] = $_SERVER['SCRIPT_NAME'] ?? '';
             $this->errors['query'] = $this->sql;
             $this->errors['error'] = $this->message;
             $_SESSION['__mysql_error__'] = $this->errors;

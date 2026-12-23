@@ -170,7 +170,8 @@ class User {
 
 	public function setRoles($roles = null){
 		if ($roles == null) {
-			$this->roles = $this->datasource->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$this->uid);
+			$uid = (int) $this->uid;
+			$this->roles = $this->datasource->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$uid);
 		}
 		else {
 			$this->roles = $roles;
@@ -178,10 +179,19 @@ class User {
 	}
 
 	protected function updateRoles() {
-		$this->datasource->executeUpdate('DELETE FROM rb_user_roles WHERE uid = '.$this->uid);
-		foreach ($this->roles as $role) {
-			$this->datasource->executeUpdate('INSERT INTO rb_user_roles (uid, rid) VALUES ('.$this->uid.', '.$role.')');
+		$uid = (int) $this->uid;
+		$del = $this->datasource->prepare("DELETE FROM rb_user_roles WHERE uid = ?");
+		$del->bind_param("i", $uid);
+		$del->execute();
+		$del->close();
+
+		$ins = $this->datasource->prepare("INSERT INTO rb_user_roles (uid, rid) VALUES (?, ?)");
+		foreach ((array) $this->roles as $role) {
+			$rid = (int) $role;
+			$ins->bind_param("ii", $uid, $rid);
+			$ins->execute();
 		}
+		$ins->close();
 	}
 
 	public function getUid(){
@@ -247,9 +257,16 @@ class User {
 
 	public function insert ($sendEmail) {
     	$active = 1;
-    	$sql = "INSERT INTO rb_users (username, password, firstname, lastname, accesses_count, last_access, previous_access, active, registration_date)  
-				VALUES ('{$this->username}', '{$this->pwd['e']}', '{$this->firstName}', '{$this->lastName}', 0, NULL, NULL, $active, NOW())";
-    	$this->uid = $this->datasource->executeUpdate($sql);
+    	$stmt = $this->datasource->prepare(
+			"INSERT INTO rb_users (username, password, firstname, lastname, accesses_count, last_access, previous_access, active, registration_date)
+			 VALUES (?, ?, ?, ?, 0, NULL, NULL, ?, NOW())"
+		);
+		$pwdEnc = $this->pwd['e'];
+		$stmt->bind_param("ssssi", $this->username, $pwdEnc, $this->firstName, $this->lastName, $active);
+		$stmt->execute();
+		$this->uid = $stmt->insert_id;
+		$stmt->close();
+
     	if ($sendEmail === User::$ACTIVATION_EMAIL) {
 			$this->sendActivationEmail();
 		}
@@ -261,70 +278,71 @@ class User {
 	}
 
 	public function update () {
+		$uid = (int) $this->uid;
     	if ($this->username == null) {
-			$sql = "UPDATE rb_users SET firstname = '{$this->firstName}', lastname = '{$this->lastName}' WHERE uid = ".$this->uid;
+			$stmt = $this->datasource->prepare("UPDATE rb_users SET firstname = ?, lastname = ? WHERE uid = ?");
+			$stmt->bind_param("ssi", $this->firstName, $this->lastName, $uid);
 		}
 		else {
-			$sql = "UPDATE rb_users SET username = '{$this->username}', firstname = '{$this->firstName}', lastname = '{$this->lastName}' WHERE uid = ".$this->uid;
+			$stmt = $this->datasource->prepare("UPDATE rb_users SET username = ?, firstname = ?, lastname = ? WHERE uid = ?");
+			$stmt->bind_param("sssi", $this->username, $this->firstName, $this->lastName, $uid);
 		}
-		$this->datasource->executeUpdate($sql);
+		$stmt->execute();
+		$stmt->close();
 		$this->updateRoles();
 	}
 
 	public function delete ($deleteFromDB) {
     	/* TODO: check for books before delete */
+		$uid = (int) $this->uid;
     	if ($deleteFromDB) {
-    		$sql = "DELETE FROM rb_users WHERE uid = ".$this->uid;
+    		$stmt = $this->datasource->prepare("DELETE FROM rb_users WHERE uid = ?");
 		}
 		else {
-    		$sql = "UPDATE rb_users SET active = 0 WHERE uid = ".$this->uid;
+    		$stmt = $this->datasource->prepare("UPDATE rb_users SET active = 0 WHERE uid = ?");
 		}
-		$this->datasource->executeUpdate($sql);
+		$stmt->bind_param("i", $uid);
+		$stmt->execute();
+		$stmt->close();
 	}
 
 	public function restore () {
-		$sql = "UPDATE rb_users SET active = 1 WHERE uid = ".$this->uid;
-
-		$this->datasource->executeUpdate($sql);
+		$uid = (int) $this->uid;
+		$stmt = $this->datasource->prepare("UPDATE rb_users SET active = 1 WHERE uid = ?");
+		$stmt->bind_param("i", $uid);
+		$stmt->execute();
+		$stmt->close();
 	}
 
 	protected function sendEmailAccessData() {
     	$pwd = $this->pwd;
 		$to = $this->username;
-		$from = "edocs@dydrich.net";
-		$subject = "Piattaforma e-Docs+";
+		$from = "e-librarys@rbachis.net";
+		$subject = "Piattaforma E-Library";
 		$headers = "From: {$from}\r\n"."Reply-To: {$from}\r\n" .'X-Mailer: PHP/' . phpversion();
-		$message = "Gentile utente,\nil suo account per l'utilizzo della piattaforma e-Docs+ è stato attivato.\n ";
+		$message = "Gentile utente,\nil suo account per l'utilizzo della piattaforma E-Library è stato attivato.\n ";
 		$message .= "Di seguito troverà i dati di accesso:\n\n";
 		$message .= "username: {$this->username}\npassword: ".$pwd['c']."\n";
 		$message .= "Per un corretto funzionamento del software, si raccomanda di NON utilizzare il browser Internet Explorer, ma una versione aggiornata di Firefox, Google Chrome, Opera o Safari.\n";
-		//$message .= "Le ricordiamo che, in caso di smarrimento della password, pu&ograve; richiederne una nuova usando il link 'Password dimenticata?' presente nella pagine iniziale del Registro.\n";
 		$message .= "Per qualunque problema, non esiti a contattarci.";
 		mail($to, $subject, $message, $headers);
 	}
 
 	public function sendActivationEmail(){
 		/*
-	    * generate a random id
+	    * generate a cryptographically secure random token
 		*/
-		$uniqid = md5(uniqid(rand(), true));
+		$uniqid = bin2hex(random_bytes(32));
 		$tm = new \DateTime();
-		$now = $tm->format("Y-m-d H:i:s");
-		try {
-			$due = $tm->add(new \DateInterval('P1D'));
-		} catch (\Exception $e) {
-
-		}
-
+		$due = $tm->add(new \DateInterval('P1D'));
 		$dt = $due->format("Y-m-d H:i:s");
-		//$this->datasource->executeUpdate("UPDATE rb_users SET activation_code = '{$uniqid}', code_expire_time = '$dt' WHERE uid = ".$this->uid);
 
 		/*
 		 * send email
 		 */
 		$to = $this->username;
 		$subject = "Attivazione nuovo account";
-		$from = "edocs@dydrich.net";
+		$from = "e-librarys@rbachis.net";
 		$headers = "From: {$from}\r\n"."Reply-To: {$from}\r\n" .'X-Mailer: PHP/' . phpversion();
 		$message = "Gentile utente,\nabbiamo ricevuto la tua richiesta di accesso alla piattaforma.\n ";
 		$message .= "Per completare la procedura, clicca sul link seguente entro 24 ore:\n\n";
@@ -347,8 +365,19 @@ class User {
 	}
 
 	public function checkRole($admitted) {
-		if (in_array($admitted, $this->roles) && $admitted == $this->currentRole) {
-			return true;
+		$userRoles = is_array($this->roles) ? $this->roles : [];
+		if (is_array($admitted)) {
+			foreach ($admitted as $role) {
+				if (in_array($role, $userRoles)) {
+					return true;
+				}
+			}
+			return false;
+		}
+		if (in_array($admitted, $userRoles)) {
+			if ($this->currentRole === null || $admitted == $this->currentRole) {
+				return true;
+			}
 		}
 		return false;
 	}

@@ -1,0 +1,17 @@
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+lib/conn.local.php
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs and runtime uploads
+*.log
+upload/*
+!upload/.gitkeep

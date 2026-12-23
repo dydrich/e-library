@@ -145,12 +145,14 @@ function check_session($window = MAIN_WINDOW){
     if(!isset($_SESSION['__user__'])){
     	switch($window){
     		case POPUP_WINDOW:
-    			//print("<script type='text/javascript'>alert('Sessione scaduta: rifai il login'); window.opener.document.location.href = '".$_SESSION['__config__']['root_site']."/index.php'; window.close();</script>");
     			break;
     		case FAKE_WINDOW:
-    			//print("<script type='text/javascript'>alert('Sessione scaduta: rifai il login'); window.parent.document.location.href = '".$_SESSION['__config__']['root_site']."/index.php';</script>");
     			break;
     		case AJAX_CALL:
+    			http_response_code(401);
+    			header("Content-type: application/json");
+    			echo json_encode(array("status" => "ko", "message" => "Sessione scaduta: effettua nuovamente il login"));
+    			exit;
     		case MAIN_WINDOW:
     		default:
     			header("Location: ".ROOT_SITE);
@@ -160,11 +162,18 @@ function check_session($window = MAIN_WINDOW){
     }
 }
 
-function check_role(User $user, $admitted){
+function check_role(User $user, $admitted, $window = MAIN_WINDOW){
 	if($user->checkRole($admitted) == false){
+		if ($window == AJAX_CALL) {
+			http_response_code(403);
+			header("Content-type: application/json");
+			echo json_encode(array("status" => "ko", "message" => "Non disponi dei permessi necessari"));
+			exit;
+		}
 		// registro in sessione la pagina chiamante
-		$_SESSION['__referer__'] = $_SERVER['HTTP_REFERER'];
+		$_SESSION['__referer__'] = $_SERVER['HTTP_REFERER'] ?? '';
 		header("Location: ".ROOT_SITE."/share/no_perms.php");
+		exit;
 	}
 	return true;
 }

@@ -8,79 +8,102 @@
 require_once "../lib/start.php";
 
 check_session(AJAX_CALL);
-
-if (!isset($_POST['action'])) {
-	echo "NOT ISSET";
-}
-
-$description = null;
-if($_POST['action'] != ACTION_DELETE){
-	$description = $db->real_escape_string($_POST['year']);
-}
-$_id = $_POST['_id'];
+check_role($user, User::$ADMIN, AJAX_CALL);
 
 header("Content-type: application/json");
-$response = array("status" => "ok", "message" => "Operazione completata");
+if (!isset($_POST['action'])) {
+	http_response_code(400);
+	echo json_encode(array("status" => "ko", "message" => "Azione mancante"));
+	exit;
+}
 
-switch($_POST['action']){
+$action = $_POST['action'];
+$description = '';
+if ($action != ACTION_DELETE) {
+	$description = trim((string) ($_POST['year'] ?? ''));
+}
+$_id = (int) ($_POST['_id'] ?? 0);
+
+$response = array("status" => "ok", "message" => "Operazione completata");
+$msg = "Operazione completata";
+
+switch ($action) {
 	case ACTION_INSERT:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			$db->executeUpdate("INSERT INTO rb_years (description) VALUES ('{$description}')");
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+		try {
+			$db->executeUpdate("BEGIN");
+			$stmt = $db->prepare("INSERT INTO rb_years (description) VALUES (?)");
+			$stmt->bind_param("s", $description);
+			$stmt->execute();
+			$stmt->close();
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Anno inserito";
 		break;
 	case ACTION_DELETE:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			$db->executeUpdate("DELETE FROM rb_years WHERE `_id` = {$_id}");
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+		try {
+			$db->executeUpdate("BEGIN");
+			$stmt = $db->prepare("DELETE FROM rb_years WHERE `_id` = ?");
+			$stmt->bind_param("i", $_id);
+			$stmt->execute();
+			$stmt->close();
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Anno eliminato";
 		break;
 	case ACTION_UPDATE:
-		try{
-			$begin = $db->executeUpdate("BEGIN");
-			$db->executeUpdate("UPDATE rb_years SET description = '{$description}' WHERE `_id` = {$_id}");
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+		try {
+			$db->executeUpdate("BEGIN");
+			$stmt = $db->prepare("UPDATE rb_years SET description = ? WHERE `_id` = ?");
+			$stmt->bind_param("si", $description, $_id);
+			$stmt->execute();
+			$stmt->close();
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
+			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}
 		$msg = "Anno modificato";
 		break;
 	case 'SET_AS_DEFAULT':
-		try{
-			$begin = $db->executeUpdate("BEGIN");
+		try {
+			$db->executeUpdate("BEGIN");
 			$db->executeUpdate("UPDATE rb_years SET current_year = 0");
-			$db->executeUpdate("UPDATE rb_years SET current_year = 1 WHERE `_id` = {$_id}");
-			$commit = $db->executeUpdate("COMMIT");
-		} catch (MySQLException $ex){
+			$stmt = $db->prepare("UPDATE rb_years SET current_year = 1 WHERE `_id` = ?");
+			$stmt->bind_param("i", $_id);
+			$stmt->execute();
+			$stmt->close();
+			$db->executeUpdate("COMMIT");
+		} catch (MySQLException $ex) {
+			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";
 			$response['message'] = "Operazione non completata a causa di un errore";
-			$response['dbg_message'] = $ex->getMessage();
-			$response['query'] = $ex->getQuery();
+			if (APP_DEBUG) {
+				$response['dbg_message'] = $ex->getMessage();
+			}
 			echo json_encode($response);
 			exit;
 		}

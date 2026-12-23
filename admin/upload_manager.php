@@ -5,8 +5,7 @@ require_once "../lib/UploadManager.php";
 require_once "../lib/MimeType.php";
 
 check_session();
-
-ini_set('display_errors', 1);
+check_role($user, [User::$ADMIN, User::$LIBRARIAN]);
 
 ?>
 <!DOCTYPE html>
@@ -42,37 +41,38 @@ ini_set('display_errors', 1);
 </html>
 <?php
 
-if (isset($_REQUEST['action']) && $_REQUEST['action'] == "upload"){
-    $file_name = $_FILES['fname']['name'];
+if (isset($_REQUEST['action']) && $_REQUEST['action'] == "upload" && isset($_FILES['fname'])){
+    $file_name = basename((string) $_FILES['fname']['name']);
 	$file = preg_replace("/ /", "_", $file_name);
 	$file = preg_replace("/'/", "", $file);
-	$file = preg_replace("/\\\/", "", $file);
+	$file = preg_replace("/\\\\/", "", $file);
 	$upload_manager = new UploadManager($_FILES['fname'], $db, null);
 
     $ext = ['jpg', 'jpeg', 'gif', 'png'];
-    $dir = $_SESSION['__config__']['document_root']."/images/covers/";
+    $dir = ($_SESSION['__config__']['document_root'] ?? dirname(__DIR__))."/images/covers/";
 	$ret = $upload_manager->upload($ext);
     $path = $dir.$ret;
     if(!$ret) {
         $html = "error;Il file caricato non è una immagine valida per il web";
-	    print("<script>parent.reload_iframe('{$html}'); </script>");
+	    print("<script>parent.reload_iframe(" . json_encode($html) . "); </script>");
         exit;
     }
 
-	$fs = 00;
+	$fs = 0;
 	$dati_file = MimeType::getMimeContentType($file);
 	if (file_exists($path)) {
         $fs = filesize($path);
         $dati_file['size'] = formatBytes($fs, 2);
 	}
     else {
-        $fs = "non trovato ".$path;
-        $dati_file['size'] = $fs;
+        $dati_file['size'] = "non trovato";
     }
 
-
 	$dati_file['encoded_name'] = $file;
-	$json = json_encode($dati_file);
-	$html = "Nome file: $file_name<br />Tipo: {$dati_file['tipo']}<br />Size: {$dati_file['size']}<br />Nome in archivio: {$ret}";
-	print('<script>document.getElementById("_span").innerHTML = "'.$html.'"; parent.document.getElementById("server_file").value = "'.$ret.'"; </script>');
+	$safeName = htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8');
+	$safeType = htmlspecialchars((string) ($dati_file['tipo'] ?? ''), ENT_QUOTES, 'UTF-8');
+	$safeSize = htmlspecialchars((string) $dati_file['size'], ENT_QUOTES, 'UTF-8');
+	$safeRet = htmlspecialchars((string) $ret, ENT_QUOTES, 'UTF-8');
+	$html = "Nome file: {$safeName}<br />Tipo: {$safeType}<br />Size: {$safeSize}<br />Nome in archivio: {$safeRet}";
+	print('<script>document.getElementById("_span").innerHTML = ' . json_encode($html) . '; parent.document.getElementById("server_file").value = ' . json_encode((string) $ret) . '; </script>');
 }

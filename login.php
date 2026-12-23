@@ -6,25 +6,25 @@
  * Time: 16.48
  */
 
-ini_set("display_errors", 1);
 require_once "lib/start.php";
 
-if (isset($_SESSION['__user__'])) {
-	if ($_REQUEST['area'] == 'admin'){
-		if ($_SESSION['__user__']->getRole() != \edocs\User::$ADMIN) {
-			// TODO: no_permission page
-		}
-		else {
+if (isset($_SESSION['__user__']) && isset($user) && $user instanceof User) {
+	$area = $_REQUEST['area'] ?? '';
+	if ($area === 'admin') {
+		if (in_array(User::$ADMIN, (array) $user->getRoles())) {
 			header("Location: admin/index.php");
+			exit;
 		}
+		header("Location: " . ROOT_SITE . "/share/no_perms.php");
+		exit;
 	}
-	else if ($_REQUEST['area'] == 'private'){
-		if ($_SESSION['__user__']->getRole() != \edocs\User::$USER) {
-			// TODO: no_permission page
+	else if ($area === 'librarian' || $area === 'private') {
+		if (in_array(User::$LIBRARIAN, (array) $user->getRoles())) {
+			header("Location: librarian/index.php");
+			exit;
 		}
-		else {
-			header("Location: back/index.php");
-		}
+		header("Location: " . ROOT_SITE . "/share/no_perms.php");
+		exit;
 	}
 }
 

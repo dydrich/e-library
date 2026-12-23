@@ -76,10 +76,12 @@
         (function() {
             load_jalert();
             var btn = document.getElementById('login_button');
-            btn.addEventListener('click', function (event) {
-                event.preventDefault();
-                registra();
-            });
+            if (btn) {
+                btn.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    registra();
+                });
+            }
         })();
 
         var registra = function (){
@@ -98,16 +100,14 @@
             }
             p = hex_md5(document.forms[0].pwd1.value);
 
-            var uid = <?php echo $uid ?>;
-
-            var url = "password_manager.php";
+            var token = <?php echo json_encode($raw_token ?? ''); ?>;
 
             var xhr = new XMLHttpRequest();
             var formData = new FormData();
 
             xhr.open('post', 'password_manager.php');
             var action = 'change';
-            formData.append('uid', uid);
+            formData.append('token', token);
             formData.append('action', action);
             formData.append('new_pwd', p);
 
@@ -125,10 +125,7 @@
                                     window.location = "index.php";
                                 }, 2000);
                         }
-                        else if (xhr.response.status === "nomail" || xhr.response.status === "olduser") {
-                            j_alert("error", xhr.response.message);
-                        }
-                        else if (xhr.response.status === "kosql") {
+                        else {
                             j_alert("error", xhr.response.message);
                         }
                     }

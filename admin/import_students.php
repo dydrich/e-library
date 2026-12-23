@@ -3,13 +3,23 @@
 require_once "../lib/start.php";
 require_once "../lib/AccountManager.php";
 
-check_session();
+check_session(AJAX_CALL);
+check_role($user, User::$ADMIN, AJAX_CALL);
 
 header("Content-type: application/json");
 $response = array("status" => "ok", "message" => "Operazione completata");
 
-$f = $_POST['file'];
-$rows = file("../upload/{$f}");
+$f = basename((string) ($_POST['file'] ?? ''));
+$baseDir = realpath(dirname(__DIR__) . "/upload");
+$targetPath = ($baseDir !== false && $f !== '' && $f !== '.' && $f !== '..') ? realpath($baseDir . DIRECTORY_SEPARATOR . $f) : false;
+if ($targetPath === false || $baseDir === false || strpos($targetPath, $baseDir . DIRECTORY_SEPARATOR) !== 0 || !is_file($targetPath)) {
+	http_response_code(400);
+	$response['status'] = "ko";
+	$response['message'] = "File di importazione non valido";
+	echo json_encode($response);
+	exit;
+}
+$rows = file($targetPath);
 $ok = $ko = $tot = 0;
 $tot = count($rows);
 $errs = "";

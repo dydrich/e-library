@@ -7,9 +7,9 @@
  */
 require_once "../lib/start.php";
 
-ini_set('display_errors', 1);
-
 check_session();
+$user->setCurrentRole(User::$ADMIN);
+check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
 $drawer_label = "<a href='school_complexes.php' style='font-size: 1em'>Sedi scolastiche</a> :: ";
