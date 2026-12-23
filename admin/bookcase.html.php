@@ -1,84 +1,115 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width,initial-scale=1">
-		<title>Gestione armadi</title>
+		<title><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?> — Armadi</title>
 		<link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
 		<link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
 		<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
 		<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-		<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+		<link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=7" type="text/css" media="screen,projection" />
 		<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 		<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 		<script type="application/javascript" src="../js/page.js"></script>
-		<style>
-			.mdc-text-field, .mdc-select {
-				width: 90%;
-				margin-left: auto;
-				margin-right: auto;
-				
-			}
-			
-			.mdc-select {
-				margin-top: 10px;
-				margin-bottom: 10px;
-				font-size: 0.95em;
-			}
-		</style>
 	</head>
-	<body>
-		<div id="page" class="page">
+	<body class="admin_dash_body">
+		<div id="page" class="page admin_dash_page">
 			<?php include_once "../share/header.php" ?>
-			<?php include_once "../share/nav.php" ?>
-			<div id="main">
+			<div id="main" class="admin_dash_main">
 				<div id="left_space"></div>
 				<div id="left_col">
-					<div class="form_container" style="margin: auto">
-						<form method="post" id="bookcaseform"  class="userform" style="width: 90%; text-align: center; margin: auto; padding: 20px">
-							<div class="form_row">
-								<p class="material_label" style="text-align: left; grid-row: 1; grid-column: 1/2">Locale</p>
-								<select class="android" style="width: 100%; grid-row: 1; grid-column: 2/3" name="room" id="room" <?php if(isset($bookcase)) echo "disabled" ?>>
-									<?php if (!isset($bookcase)) { ?><option selected value="0">Seleziona un locale</option><?php } ?>
-									<?php
-									while ($row = $res_rooms->fetch_assoc()) {
-										$selected = '';
-										if (isset($bookcase)) {
-											if ($bookcase['room'] == $row['rid']) {
-												$selected = "default selected";
-											}
-										}
-										else {
-											if (isset($_GET['rid'])) {
-												if ($_GET['rid'] == $row['rid']) {
-													$selected = "default selected";
-												}
-											}
-										}
+					<div class="admin_page_header">
+						<div class="admin_page_header_text">
+							<div class="admin_breadcrumb">
+								<a href="libraries.php">Librerie</a>
+								<i class="material-icons" aria-hidden="true">chevron_right</i>
+								<a href="bookcases.php">Armadi</a>
+								<i class="material-icons" aria-hidden="true">chevron_right</i>
+								<span><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></span>
+							</div>
+							<h1><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></h1>
+							<p>
+								<?php echo $bookcase ? "Aggiorna la descrizione o il numero di scaffali dell'armadio." : "Seleziona il locale per generare automaticamente il codice armadio e imposta gli scaffali."; ?>
+							</p>
+						</div>
+						<a href="bookcases.php" class="admin_btn_ghost">
+							<i class="material-icons" aria-hidden="true">arrow_back</i>
+							<span>Torna agli armadi</span>
+						</a>
+					</div>
+
+					<div class="admin_form_card">
+						<form method="post" id="bookcaseform" class="admin_form">
+							<div class="admin_field">
+								<label for="room">Locale</label>
+								<select name="room" id="room" required <?php if ($bookcase) echo 'disabled'; ?>>
+									<?php if (!$bookcase): ?>
+										<option value="0">Seleziona un locale...</option>
+									<?php endif; ?>
+									<?php foreach ($rooms as $row):
+										$rId = (int) $row['rid'];
+										$isSelected = $bookcase ? ($rId === (int) $bookcase['room']) : ($preselectRid > 0 && $rId === $preselectRid);
 									?>
-										<option <?php echo $selected ?> value="<?php echo $row['rid'] ?>"><?php echo $row['name']." (".$row['venue'].")" ?></option>
-									<?php
-									}
-									?>
+										<option value="<?php echo $rId; ?>"<?php echo $isSelected ? ' selected' : ''; ?>>
+											<?php echo htmlspecialchars($row['name'] . ' (' . $row['venue'] . ')', ENT_QUOTES, 'UTF-8'); ?>
+										</option>
+									<?php endforeach; ?>
 								</select>
+								<?php if ($bookcase): ?>
+									<input type="hidden" name="room" value="<?php echo (int) $bookcase['room']; ?>">
+								<?php endif; ?>
 							</div>
-							<div class="form_row">
-								<p class="material_label" style="text-align: left; grid-row: 2; grid-column: 1/2">Nome armadio</p>
-								<input type="text" id="bookcase" name="bookcase" class="android" value="<?php if ($bookcase != null) echo $bookcase['description']; else echo 'Armadio '.$progressive ?>" style="grid-row: 2; grid-column: 2/3" />
+
+							<div class="admin_form_row_2col">
+								<div class="admin_field">
+									<label for="bookcase">Nome armadio</label>
+									<input
+										type="text"
+										required
+										id="bookcase"
+										name="bookcase"
+										placeholder="es. Armadio 1"
+										value="<?php echo $bookcase ? htmlspecialchars((string) $bookcase['description'], ENT_QUOTES, 'UTF-8') : ('Armadio ' . $progressive); ?>"
+									>
+								</div>
+								<div class="admin_field">
+									<label for="shelves">Numero di scaffali</label>
+									<input
+										type="number"
+										required
+										min="1"
+										max="99"
+										id="shelves"
+										name="shelves"
+										value="<?php echo $bookcase ? (int) $bookcase['shelves'] : 4; ?>"
+									>
+								</div>
 							</div>
-							<div class="form_row">
-								<p class="material_label" style="text-align: left; grid-row: 3; grid-column: 1/2">Codice armadio</p>
-								<input type="text" id="code" name="code" class="android disabled_link" disabled value="<?php if ($bookcase != null) echo $bookcase['code']; else echo "" ?>" style="grid-row: 3; grid-column: 2/3" />
+
+							<div class="admin_field">
+								<label for="code">Codice armadio</label>
+								<input
+									type="text"
+									required
+									readonly
+									id="code"
+									name="code"
+									placeholder="Generato automaticamente"
+									value="<?php echo $bookcase ? htmlspecialchars((string) $bookcase['code'], ENT_QUOTES, 'UTF-8') : ''; ?>"
+								>
+								<span class="admin_field_hint">Generato automaticamente in base al locale selezionato.</span>
 							</div>
-							<div class="form_row">
-								<p class="material_label" style="text-align: left; grid-row: 4; grid-column: 1/2">Numero di scaffali</p>
-								<input type="text" id="shelves" name="shelves" class="android" value="<?php if ($bookcase != null) echo $bookcase['shelves']; else echo "0" ?>" style="grid-row: 4; grid-column: 2/3" />
+
+							<div class="admin_form_actions">
+								<button type="submit" id="submit_btn" class="admin_btn_primary">
+									<i class="material-icons" aria-hidden="true">save</i>
+									<span><?php echo $bookcase ? 'Salva modifiche' : 'Crea armadio'; ?></span>
+								</button>
+								<a href="bookcases.php" class="admin_btn_ghost">Annulla</a>
 							</div>
-							<section class="mdc-card__actions" style="grid-row: 5; grid-column: 1/3; padding: 0">
-								<button id="submit_btn" onclick="submit_data(event)" class="mdc-button mdc-button--compact mdc-button--raised mdc-card__action" style="margin-top: 45px; margin-bottom: 35px">Registra</button>
-							</section>
 						</form>
-					</div>	
+					</div>
 				</div>
 				<div id="right_col">
 					<?php include_once "menu.php" ?>
@@ -86,133 +117,111 @@
 				<div id="right_space"></div>
 			</div>
 			<?php include_once "../share/footer.php" ?>
-			<div id="class_context_menu" class="mdc-elevation--z2">
-				<div id="open_room_item" class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-					<a href="#" id="open_room">
-						<i class="material-icons">mode_edit</i>
-						<span>Modifica</span>
-					</a>
-				</div>
-				<div class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-					<a href="#" id="bookcases_room">
-						<i class="material-icons">work</i>
-						<span>Armadi</span>
-					</a>
-				</div>
-				<div id="destroy_room" class="item" style="">
-					<a href="#" id="remove_room">
-						<i class="material-icons">delete</i>
-						<span>Elimina</span>
-					</a>
-				</div>
-			</div>
-			<script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
 			<script>
-				//window.mdc.autoInit();
-				
-				document.addEventListener("DOMContentLoaded", function () {
-					
+				(function () {
+					var bid = <?php echo (int) $bid; ?>;
+					var action = <?php echo ($bid > 0) ? (int) ACTION_UPDATE : (int) ACTION_INSERT; ?>;
 
-					var sel = document.getElementById("room").addEventListener("click", function(ev) {
-						//document.location.href = "get_locale_code.php?type=bookcase&object_id="+document.getElementById("room").value+"&object_action=<?php echo $_REQUEST['bid'] ?>";
+					var fetchBookcaseCode = function (rid) {
+						var codeInput = document.getElementById('code');
+						if (!rid || rid === '0') {
+							if (codeInput) codeInput.value = '';
+							return;
+						}
 						var xhr = new XMLHttpRequest();
-						document.getElementById('code').disabled = false;
 						var formData = new FormData();
-
 						xhr.open('post', 'get_locale_code.php');
-						formData.append('type', "bookcase");
-						formData.append('object_id', document.getElementById("room").value);
-						formData.append("object_action", <?php echo $_REQUEST['bid'] ?>);
+						formData.append('type', 'bookcase');
+						formData.append('object_id', rid);
+						formData.append('object_action', bid);
 						xhr.responseType = 'json';
-						xhr.send(formData);
 						xhr.onreadystatechange = function () {
-							var DONE = 4; // readyState 4 means the request is done.
-							var OK = 200; // status 200 is a successful return.
-							if (xhr.readyState === DONE) {
-								if (xhr.status === OK) {
-									console.log("data retrieved");
-									var code = xhr.response.code;
-									document.getElementById('code').value = code;
+							if (xhr.readyState === 4 && xhr.status === 200 && xhr.response && xhr.response.code) {
+								if (codeInput) codeInput.value = xhr.response.code;
+							}
+						};
+						xhr.send(formData);
+					};
+
+					document.addEventListener("DOMContentLoaded", function () {
+						var roomSel = document.getElementById('room');
+						if (roomSel && bid === 0) {
+							roomSel.addEventListener('change', function () {
+								fetchBookcaseCode(this.value);
+							});
+							if (roomSel.value && roomSel.value !== '0') {
+								fetchBookcaseCode(roomSel.value);
+							}
+						}
+
+						var form = document.getElementById('bookcaseform');
+						if (!form) return;
+
+						form.addEventListener('submit', function (event) {
+							event.preventDefault();
+							var roomVal = roomSel ? roomSel.value : '0';
+							var bkVal = document.getElementById('bookcase').value.trim();
+							var codeVal = document.getElementById('code').value.trim();
+							var shelvesVal = parseInt(document.getElementById('shelves').value || '0', 10);
+
+							if (bid === 0 && (!roomVal || roomVal === '0')) {
+								j_alert("error", "Seleziona prima un locale.");
+								return;
+							}
+							if (bkVal === '') {
+								j_alert("error", "Inserisci il nome dell'armadio.");
+								return;
+							}
+							if (codeVal === '') {
+								j_alert("error", "Codice armadio non generato: seleziona un locale valido.");
+								return;
+							}
+							if (!shelvesVal || shelvesVal < 1) {
+								j_alert("error", "Inserisci un numero valido di scaffali (almeno 1).");
+								return;
+							}
+
+							var btn = document.getElementById('submit_btn');
+							var btnSpan = btn ? btn.querySelector('span') : null;
+							var originalLabel = btnSpan ? btnSpan.textContent : 'Salva';
+							var resetBtn = function () {
+								if (btn) btn.disabled = false;
+								if (btnSpan) btnSpan.textContent = originalLabel;
+							};
+
+							if (btn) btn.disabled = true;
+							if (btnSpan) btnSpan.textContent = 'Salvataggio...';
+
+							var xhr = new XMLHttpRequest();
+							var formData = new FormData(form);
+							xhr.open('post', 'bookcase_manager.php');
+							formData.append('bid', bid);
+							formData.append('action', action);
+							xhr.responseType = 'json';
+							xhr.onerror = function () {
+								resetBtn();
+								j_alert("error", "Errore di rete durante il salvataggio.");
+							};
+							xhr.onreadystatechange = function () {
+								if (xhr.readyState === 4) {
+									if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+										j_alert("alert", xhr.response.message || "Armadio salvato");
+										window.setTimeout(function () {
+											window.location = 'bookcases.php';
+										}, 1400);
+									} else {
+										resetBtn();
+										var msg = (xhr.response && xhr.response.message)
+											? xhr.response.message
+											: ("Operazione non completata (" + xhr.status + ")");
+										j_alert("error", msg);
+									}
 								}
-							} else {
-								console.log('Error: ' + xhr.status);
-							}
-						}
+							};
+							xhr.send(formData);
+						});
 					});
-				});
-
-				var bid = <?php if (isset($_REQUEST['bid'])) echo $_REQUEST['bid']; else echo 0 ?>;
-
-				var submit_data = function (event) {
-					if(!validate_form()) {
-						event.preventDefault();
-						return false;
-					}
-					event.preventDefault();
-					var xhr = new XMLHttpRequest();
-					var form = document.getElementById('bookcaseform');
-					var formData = new FormData(form);
-
-					xhr.open('post', 'bookcase_manager.php');
-					var action = <?php if ($_REQUEST['bid'] != 0) echo ACTION_UPDATE; else echo ACTION_INSERT ?>;
-
-					formData.append('bid', bid);
-					formData.append('action', action);
-					xhr.responseType = 'json';
-					xhr.send(formData);
-					xhr.onreadystatechange = function () {
-						var DONE = 4; // readyState 4 means the request is done.
-						var OK = 200; // status 200 is a successful return.
-						if (xhr.readyState === DONE) {
-							if (xhr.status === OK) {
-								j_alert("alert", xhr.response.message);
-								window.setTimeout(function () {
-								window.location = 'bookcases.php';
-								}, 2500);
-							}
-						} else {
-							console.log('Error: ' + xhr.status);
-						}
-					}
-				};
-
-				var validate_form = function() {
-                    var go = true;
-                    var msg = new Object();
-                    msg.data_field = "validation_data";
-                    msg.validation_message = "";
-                    msg.focus = "room";
-                    var index = 1;
-					if(document.getElementById('room').value == 0){
-                        msg.validation_message += "<br />"+index+". Non hai scelto il locale";
-                        go = false;
-                        index++;
-						
-			        }
-                    if(document.getElementById('bookcase').value == ""){
-                        msg.validation_message += "<br />"+index+". Nome dell'armadio non presente";
-                        go = false;
-                        index++;
-			        }
-                    if(document.getElementById('code').value == ""){
-                        msg.validation_message += "<br />"+index+". Codice dell'armadio non presente";
-                        go = false;
-						index++;
-			        }
-					if(document.getElementById('shelves').value == 0){
-                        msg.validation_message += "<br />"+index+". Numero di scaffali dell'armadio non presente";
-                        go = false;
-						index++;
-			        }
-                    msg.message = "Errori nel form";
-                    if(!go){
-                        j_alert("information", msg);
-                        return false;
-                    }
-
-                    return true;
-                }
-
+				})();
 			</script>
 		</div>
 	</body>

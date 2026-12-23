@@ -13,23 +13,41 @@ check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
 
-$sel_venues = "SELECT * FROM rb_venues ORDER BY name";
-
-try {
-	$res_venues = $db->executeQuery($sel_venues);
-	$count_venues = $db->executeCount('SELECT COUNT(*) FROM rb_venues');
-	$count_rooms = $db->executeCount('SELECT COUNT(*) FROM rb_rooms');
-	$count_bookcases = $db->executeCount('SELECT COUNT(*) FROM rb_bookcases');
-} catch (MySQLException $ex) {
-
-}
-
+$count_venues = 0;
+$count_rooms = 0;
+$count_bookcases = 0;
 $venues = [];
 $colors = ['#0288d1', '#00796b', '#c62828', '#8e24aa', '#303f9f'];
-$k = 0;
-while ($row = $res_venues->fetch_assoc()) {
-	$venues[$row['vid']] = ['vid' => $row['vid'], 'venue' => $row['name'], 'color' => $colors[$k]];
-	$k++;
+
+try {
+	$count_venues = (int) $db->executeCount('SELECT COUNT(*) FROM rb_venues');
+	$count_rooms = (int) $db->executeCount('SELECT COUNT(*) FROM rb_rooms');
+	$count_bookcases = (int) $db->executeCount('SELECT COUNT(*) FROM rb_bookcases');
+
+	$res_venues = $db->executeQuery("
+		SELECT v.vid, v.name, v.code,
+		       (SELECT COUNT(*) FROM rb_rooms r WHERE r.vid = v.vid) AS rooms_count,
+		       (SELECT COUNT(*) FROM rb_bookcases b INNER JOIN rb_rooms r2 ON r2.rid = b.room WHERE r2.vid = v.vid) AS bookcases_count
+		FROM rb_venues v
+		ORDER BY v.name
+	");
+	if ($res_venues) {
+		$k = 0;
+		while ($row = $res_venues->fetch_assoc()) {
+			$vid = (int) $row['vid'];
+			$venues[$vid] = [
+				'vid' => $vid,
+				'venue' => (string) $row['name'],
+				'code' => (string) ($row['code'] ?? ''),
+				'rooms' => (int) ($row['rooms_count'] ?? 0),
+				'bookcases' => (int) ($row['bookcases_count'] ?? 0),
+				'color' => $colors[$k % count($colors)],
+			];
+			$k++;
+		}
+	}
+} catch (MySQLException $ex) {
+
 }
 
 $_SESSION['venues'] = $venues;

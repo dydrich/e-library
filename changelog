@@ -1,3 +1,8 @@
+0.8.8
+restyling completo sezione librerie in area admin (libraries.php, school_complexes.php, school_complex.php, rooms.php, room.php, bookcases.php, bookcase.php) con hub a 3 card KPI, panoramica sedi, filtri a pillole, ricerca live, raggruppamenti puliti e azioni visibili
+correzione bug critici: salvataggio armadio in modifica azzerava room=0 (campo disabled omesso da FormData), blocco eliminazione armadi con libri non funzionante (data-books su elemento errato), parametri GET errati (?sid= e ?uid=), codice generato su change invece che click
+correzione SQL injection in school_complex.php, rooms.php, room.php, bookcases.php e bookcase.php tramite prepared statements
+
 0.8.7
 restyling completo gestione classi in area admin (admin/classes.php, admin/class.php, admin/class_students.php) coerente con la dashboard, filtri a pillole con conteggi, ricerca live, conteggio alunni e anno di avvio per classe, card dedicata "Studenti senza classe" (SC) e azioni visibili
 spostamento alunni tra classi direttamente tramite selettore inline in admin/class_students.html.php senza menu contestuale nascosto

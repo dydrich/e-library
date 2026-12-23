@@ -1,223 +1,291 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Gestione armadi</title>
+        <title>Armadi — Librerie</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=7" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-            .app-fab--absolute.app-fab--absolute {
-                position: fixed;
-                /*right: 39rem;*/
-            }
-            
-            .mdc-list-item {
-                width: 160px
-            }
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav.php" ?>
-            <div id="main">
-                <div id="left_space"></div>	
+            <div id="main" class="admin_dash_main">
+                <div id="left_space"></div>
                 <div id="left_col">
-                    <div id="content" style="width: 90%; margin: auto;">
-                        <div class="mdc-list mdc-list" style="display: flex; flex-wrap: wrap; justify-content: left; flex-direction: column; margin: auto">
-                        <?php
-                        $idx = 0;
-                        foreach ($venues as $idv => $venue) {
-                        ?>
-                            <fieldset class="" style="border: 1px solid rgba(0, 0, 0, .35); width: 90%; <?php if($idx > 0) echo "margin-top: 40px" ?>">
-                                <legend style="font-size: 1.8em" class="accent_color"><?php echo $venue['venue'] ?></legend>
-                                <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; flex-direction: rows; column-gap: 40px; padding-bottom: 15px; padding-top: 35px">
-                                <?php
-                                foreach ($venue['bookcases'] as $k => $bookcase) {
-                                ?>
-                                    <a href="bookcase.php?bid=<?php echo $k ?>&back=bookcases.php" data-id="<?php echo $k ?>" id="item<?php echo $k ?>" data-books="<?php echo $bookcase['count_books'] ?>">
-                                        <div id="bookcase<?php echo $k ?>" data-id="<?php echo $k ?>" class="user-card">
-                                            <div class="user-card__name"><?php echo $bookcase['description'] ?></div>
-                                            <div class="user-card__icon">
-                                                <i class="material-icons librarian_color">dashboard</i>
-                                            </div>
-                                            <div class="user-card__role"><?php echo $bookcase['room_desc'] ?></div>
-                                        </div>
-                                    </a>
-                                <?php
-                                }
-                                ?>
-                                </div>
-                            </fieldset>
-                        <?php
-                        $idx++;
-                        }
-                        ?>
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <div class="admin_breadcrumb">
+                                <a href="libraries.php">Librerie</a>
+                                <i class="material-icons" aria-hidden="true">chevron_right</i>
+                                <?php if ($filterRid > 0 && $activeRoomName !== ''): ?>
+                                    <a href="bookcases.php">Armadi</a>
+                                    <i class="material-icons" aria-hidden="true">chevron_right</i>
+                                    <span><?php echo htmlspecialchars($activeRoomName, ENT_QUOTES, 'UTF-8'); ?></span>
+                                <?php else: ?>
+                                    <span>Armadi</span>
+                                <?php endif; ?>
+                            </div>
+                            <h1><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></h1>
+                            <p>
+                                <?php echo $shownBookcases === 1 ? '1 armadio visualizzato' : $shownBookcases . ' armadi visualizzati'; ?>
+                                · Raggruppati per sede scolastica.
+                            </p>
+                        </div>
+                        <div class="admin_header_actions">
+                            <a href="libraries.php" class="admin_btn_ghost">
+                                <i class="material-icons" aria-hidden="true">arrow_back</i>
+                                <span>Librerie</span>
+                            </a>
+                            <a href="bookcase.php?bid=0<?php echo $filterRid > 0 ? '&amp;rid=' . $filterRid : ''; ?>&amp;back=bookcases.php" class="admin_btn_primary" id="newcls">
+                                <i class="material-icons" aria-hidden="true">add</i>
+                                <span>Nuovo armadio</span>
+                            </a>
                         </div>
                     </div>
+
+                    <div class="admin_filter_bar">
+                        <div class="admin_filter_pills" role="tablist" aria-label="Filtra armadi per locale">
+                            <a href="bookcases.php" class="admin_filter_pill<?php echo $filterRid === 0 ? ' is_active' : ''; ?>">
+                                <span>Tutti</span>
+                                <span class="admin_pill_count"><?php echo $totalBookcasesAll; ?></span>
+                            </a>
+                            <?php foreach ($roomsList as $rm): ?>
+                                <a href="bookcases.php?rid=<?php echo (int) $rm['rid']; ?>" class="admin_filter_pill<?php echo $filterRid === (int) $rm['rid'] ? ' is_active' : ''; ?>">
+                                    <span><?php echo htmlspecialchars($rm['name'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <span class="admin_pill_count"><?php echo (int) $rm['bk_count']; ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <div class="admin_search_box">
+                            <i class="material-icons" aria-hidden="true">search</i>
+                            <input type="search" id="bookcase_search" placeholder="Cerca per armadio, locale o codice..." aria-label="Cerca armadi">
+                        </div>
+                    </div>
+
+                    <?php if ($shownBookcases === 0): ?>
+                        <div class="admin_empty_state">
+                            <i class="material-icons" aria-hidden="true">dashboard</i>
+                            <h3>Nessun armadio in questa vista</h3>
+                            <p>Crea un nuovo armadio per collocare i volumi del catalogo.</p>
+                            <a href="bookcase.php?bid=0<?php echo $filterRid > 0 ? '&amp;rid=' . $filterRid : ''; ?>&amp;back=bookcases.php" class="admin_btn_primary">
+                                <i class="material-icons" aria-hidden="true">add</i>
+                                <span>Nuovo armadio</span>
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <div id="bookcases_groups">
+                            <?php foreach ($venues as $idv => $venue):
+                                if (count($venue['bookcases']) === 0) continue;
+                                $vCount = count($venue['bookcases']);
+                            ?>
+                            <div class="admin_group_section js-venue-group">
+                                <div class="admin_group_header">
+                                    <h2 class="admin_group_title">
+                                        <i class="material-icons" aria-hidden="true">home</i>
+                                        <span><?php echo htmlspecialchars($venue['venue'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                    </h2>
+                                    <span class="admin_badge_muted">
+                                        <?php echo $vCount === 1 ? '1 armadio' : $vCount . ' armadi'; ?>
+                                    </span>
+                                </div>
+
+                                <div class="admin_users_grid">
+                                    <?php foreach ($venue['bookcases'] as $k => $bookcase):
+                                        $bid = (int) $k;
+                                        $desc = (string) ($bookcase['description'] ?? '');
+                                        $code = (string) ($bookcase['code'] ?? '');
+                                        $shelves = (int) ($bookcase['shelves'] ?? 0);
+                                        $booksCount = (int) ($bookcase['count_books'] ?? 0);
+                                        $roomDesc = (string) ($bookcase['room_desc'] ?? '');
+                                        $searchBlob = strtolower($desc . ' ' . $code . ' ' . $roomDesc . ' ' . $venue['venue']);
+                                    ?>
+                                    <div
+                                        class="admin_user_card"
+                                        id="item<?php echo $bid; ?>"
+                                        data-id="<?php echo $bid; ?>"
+                                        data-books="<?php echo $booksCount; ?>"
+                                        data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>"
+                                        style="--role-color: #c62828; --role-bg: #ffebee;"
+                                    >
+                                        <div class="admin_user_card_top">
+                                            <span class="admin_user_avatar" aria-hidden="true">
+                                                <i class="material-icons">dashboard</i>
+                                            </span>
+                                            <div class="admin_user_meta">
+                                                <div class="admin_user_name"><?php echo htmlspecialchars($desc, ENT_QUOTES, 'UTF-8'); ?></div>
+                                                <div class="admin_class_meta_row">
+                                                    <span class="admin_class_meta_item">
+                                                        <i class="material-icons" aria-hidden="true">room</i>
+                                                        <?php echo htmlspecialchars($roomDesc, ENT_QUOTES, 'UTF-8'); ?>
+                                                    </span>
+                                                    <span class="admin_class_meta_item">
+                                                        <i class="material-icons" aria-hidden="true">view_headline</i>
+                                                        <?php echo $shelves === 1 ? '1 scaffale' : $shelves . ' scaffali'; ?>
+                                                    </span>
+                                                    <span class="admin_class_meta_item">
+                                                        <i class="material-icons" aria-hidden="true">menu_book</i>
+                                                        <?php echo $booksCount === 1 ? '1 libro' : $booksCount . ' libri'; ?>
+                                                    </span>
+                                                </div>
+                                                <?php if ($code !== ''): ?>
+                                                    <div class="admin_user_badges">
+                                                        <span class="admin_code_pill"><?php echo htmlspecialchars($code, ENT_QUOTES, 'UTF-8'); ?></span>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+
+                                        <div class="admin_user_card_actions">
+                                            <a href="bookcase.php?bid=<?php echo $bid; ?>&amp;back=bookcases.php" class="admin_btn_ghost">
+                                                <i class="material-icons" aria-hidden="true">edit</i>
+                                                <span>Modifica</span>
+                                            </a>
+                                            <button
+                                                type="button"
+                                                class="admin_btn_danger_ghost js-delete-bookcase"
+                                                data-id="<?php echo $bid; ?>"
+                                                data-books="<?php echo $booksCount; ?>"
+                                                data-name="<?php echo htmlspecialchars($desc, ENT_QUOTES, 'UTF-8'); ?>"
+                                                title="Elimina armadio"
+                                            >
+                                                <i class="material-icons" aria-hidden="true">delete_outline</i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <div id="bookcases_search_empty" class="admin_empty_state" style="display: none;">
+                            <i class="material-icons" aria-hidden="true">search_off</i>
+                            <h3>Nessun armadio trovato</h3>
+                            <p>Nessun armadio corrisponde alla ricerca inserita.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu.php" ?>
                 </div>
                 <div id="right_space"></div>
-                <button id="newcls" class="mdc-fab material-icons app-fab--absolute" aria-label="Nuovo armadio">
-                    <span class="mdc-fab__icon">
-                        create
-                    </span>
-                </button>
             </div>
             <?php include_once "../share/footer.php" ?>
-            <div id="bookcase_context_menu" class="mdc-elevation--z2">
-                <div id="open_item" class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-                    <a href="#" id="open_bookcase">
-                        <i class="material-icons">mode_edit</i>
-                        <span>Modifica</span>
-                    </a>
-                </div>
-                <div id="destroy_bookcase" class="item" style="">
-                    <a href="#" id="remove_bookcase">
-                        <i class="material-icons">delete</i>
-                        <span>Elimina</span>
-                    </a>
-                </div>
-            </div>
             <script>
-                var selected_tag = 0;
-                var is_active = '1';
-                document.addEventListener("DOMContentLoaded", function () {
-                    var btn = document.getElementById('newcls');
-                    var pos = scroll_button(btn);
-                    var top = document.getElementById('header').getBoundingClientRect().height + document.getElementById('navigation').getBoundingClientRect().height - (btn.getBoundingClientRect().height / 2);
-                    var left = document.getElementById('left_space').getBoundingClientRect().width + document.getElementById('left_col').getBoundingClientRect().width;
-                    console.log("top="+top);
-                    console.log("left="+left);
-                    btn.style.top = top+"px";
-                    btn.style.left = left+"px";
-                    btn.style.position = 'fixed';
-                    btn.style.zIndex = 3;
+                (function () {
+                    var pendingAction = null;
 
-                    btn.addEventListener('click', function () {
-                        window.location = 'bookcase.php?bid=0<?php if(isset($_GET['rid'])) echo "&rid=".$_GET['rid']; ?>&back=bookcases.php';
-                    });
-
-                    document.getElementById('left_col').addEventListener('contextmenu', function (ev) {
-                        ev.preventDefault();
-                        clear_context_menu(ev, 'bookcase_context_menu');
-                        if (selected_tag !== 0) {
-                            document.getElementById('bookcase'+selected_tag).classList.remove('selected_tag');
-                        }
-                        return false;
-                    });
-                    document.getElementById('left_col').addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        clear_context_menu(ev, 'bookcase_context_menu');
-                        if (selected_tag !== 0) {
-                            document.getElementById('bookcase'+selected_tag).classList.remove('selected_tag');
-                        }
-                        return false;
-                    });
-                    
-                    var ends = document.querySelectorAll('.user-card');
-                    for (i = 0; i < ends.length; i++) {
-                        document.getElementById('open_bookcase').addEventListener('click', function (ev) {
-                            open_in_browser();
-                        });
-                        document.getElementById('remove_bookcase').addEventListener('click', function (ev) {
-                            if(document.getElementById("bookcase"+selected_tag).getAttribute("data-books") > 0){
-                                var msg = new Object();
-                                msg.data_field = "warning";
-                                msg.warning_message = "Impossibile cancellare l'armadio perché contiene dei libri.<br />Per eliminare l'armadio devi prima spostare tutti i libri";
-                                msg.focus = null;
-                                msg.message = "Operazione non consentita";
-                                clear_context_menu(ev, 'bookcase_context_menu');
-                                document.getElementById('bookcase'+selected_tag).classList.remove('selected_tag')
-                                j_alert("information", msg);
-                                return;
-                            }
-                            j_alert("confirm", "Questa operazione è definitiva e non può essere annullata.<br />Vuoi eliminare l'armadio?");
-                            clear_context_menu(ev, 'bookcase_context_menu');
-                            document.getElementById('okbutton').addEventListener('click', function (event) {
-                                event.preventDefault();
-                                remove_item(ev);
-                            });
-                            document.getElementById('nobutton').addEventListener('click', function (event) {
-                                event.preventDefault();
-                                clear_context_menu(ev, 'bookcase_context_menu');
-                                document.getElementById('bookcase'+selected_tag).classList.remove('selected_tag')
-                                fade('overlay', 'out', .1, 0);
-                                fade('confirm', 'out', .3, 0);
-                                return false;
-                            });
-                        });
-                        ends[i].addEventListener('click', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                document.getElementById('bookcase'+selected_tag).classList.remove('selected_tag');
-                            }
-                            clear_context_menu(event, 'bookcase_context_menu')
-                            event.currentTarget.classList.add('selected_tag');
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                        });
-                        ends[i].addEventListener('contextmenu', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                document.getElementById('bookcase'+selected_tag).classList.remove('selected_tag');
-                            }
-                            event.currentTarget.classList.add('selected_tag');
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            current_target_id = event.currentTarget.getAttribute("data-id");
-                            show_context_menu(event, null, 150, 'bookcase_context_menu');
-
-                        });
-                        ends[i].addEventListener('dblclick', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            open_in_browser();
-                        });
-                    }
-
-                    var open_in_browser = function () {
-                        document.location.href = 'bookcase.php?bid='+selected_tag+'&back=bookcases.php';
+                    var closeConfirm = function () {
+                        fade('overlay', 'out', 0.1, 0);
+                        fade('confirm', 'out', 0.25, 0);
+                        pendingAction = null;
                     };
-                });
 
-                var remove_item = function (ev) {
-                    fade('confirm', 'out', .1, 0);
-                    clear_context_menu(ev, 'bookcase_context_menu');
-                    var xhr = new XMLHttpRequest();
-                    var formData = new FormData();
-
-                    xhr.open('post', 'bookcase_manager.php');
-                    var action = <?php echo ACTION_DELETE ?>;
-
-                    formData.append('bid', selected_tag);
-                    formData.append('action', action);
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert("alert", xhr.response.message);
-                                var item_to_del = document.getElementById('item'+selected_tag);
-                                item_to_del.style.display = 'none';
+                    var deleteBookcase = function (bid) {
+                        var xhr = new XMLHttpRequest();
+                        var formData = new FormData();
+                        xhr.open('post', 'bookcase_manager.php');
+                        formData.append('bid', bid);
+                        formData.append('action', <?php echo (int) ACTION_DELETE; ?>);
+                        xhr.responseType = 'json';
+                        xhr.onerror = function () {
+                            j_alert("error", "Errore di rete durante l'eliminazione.");
+                        };
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                    j_alert("alert", xhr.response.message || "Armadio eliminato");
+                                    window.setTimeout(function () {
+                                        window.location.reload();
+                                    }, 1000);
+                                } else {
+                                    var msg = (xhr.response && xhr.response.message)
+                                        ? xhr.response.message
+                                        : ("Errore durante l'eliminazione (" + xhr.status + ")");
+                                    j_alert("error", msg);
+                                }
                             }
-                        } else {
-                            console.log('Error: ' + xhr.status);
+                        };
+                        xhr.send(formData);
+                    };
+
+                    document.addEventListener("DOMContentLoaded", function () {
+                        var okBtn = document.getElementById('okbutton');
+                        if (okBtn) {
+                            okBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                var fn = pendingAction;
+                                closeConfirm();
+                                if (typeof fn === 'function') fn();
+                            });
                         }
-                    }
-                };
+
+                        var noBtn = document.getElementById('nobutton');
+                        if (noBtn) {
+                            noBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                closeConfirm();
+                            });
+                        }
+
+                        var searchInput = document.getElementById('bookcase_search');
+                        var groupsContainer = document.getElementById('bookcases_groups');
+                        var emptySearch = document.getElementById('bookcases_search_empty');
+                        if (searchInput && groupsContainer) {
+                            searchInput.addEventListener('input', function () {
+                                var q = this.value.trim().toLowerCase();
+                                var groups = groupsContainer.querySelectorAll('.js-venue-group');
+                                var totalVisible = 0;
+
+                                for (var g = 0; g < groups.length; g++) {
+                                    var cards = groups[g].querySelectorAll('.admin_user_card');
+                                    var groupVisible = 0;
+                                    for (var i = 0; i < cards.length; i++) {
+                                        var hay = cards[i].getAttribute('data-search') || '';
+                                        var match = (q === '' || hay.indexOf(q) !== -1);
+                                        cards[i].style.display = match ? '' : 'none';
+                                        if (match) {
+                                            groupVisible++;
+                                            totalVisible++;
+                                        }
+                                    }
+                                    groups[g].style.display = (groupVisible > 0) ? '' : 'none';
+                                }
+
+                                if (emptySearch) {
+                                    emptySearch.style.display = (totalVisible === 0) ? '' : 'none';
+                                }
+                            });
+                        }
+
+                        if (groupsContainer) {
+                            groupsContainer.addEventListener('click', function (ev) {
+                                var delBtn = ev.target.closest('.js-delete-bookcase');
+                                if (!delBtn) return;
+                                ev.preventDefault();
+                                var bid = delBtn.getAttribute('data-id');
+                                var books = parseInt(delBtn.getAttribute('data-books') || '0', 10);
+                                var name = delBtn.getAttribute('data-name') || 'questo armadio';
+
+                                if (books > 0) {
+                                    j_alert("error", "Impossibile eliminare \"" + name + "\": contiene ancora " + books + " " + (books === 1 ? "libro" : "libri") + ". Spostali prima in un altro armadio.");
+                                    return;
+                                }
+
+                                pendingAction = function () { deleteBookcase(bid); };
+                                j_alert("confirm", "Questa operazione è definitiva.<br/>Vuoi davvero eliminare \"" + name + "\"?");
+                            });
+                        }
+                    });
+                })();
             </script>
         </div>
     </body>
