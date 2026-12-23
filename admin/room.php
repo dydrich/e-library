@@ -12,17 +12,33 @@ $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
-$drawer_label = "<a href='rooms.php' style='font-size: 1em'>Locali librerie</a> :: ";
-if ($_GET['rid'] == 0) {
-	$drawer_label .= "Nuovo locale";
-	$res = null;
-}
-else {
-	$drawer_label .= "Modifica locale";
-	$r = $db->executeQuery("SELECT * FROM rb_rooms WHERE rid = ".$_GET['rid']);
-	$res = $r->fetch_assoc();
+
+$rid = isset($_GET['rid']) ? (int) $_GET['rid'] : 0;
+$preselectVid = isset($_GET['vid']) ? (int) $_GET['vid'] : 0;
+$res = null;
+$drawer_label = "Nuovo locale";
+
+if ($rid > 0) {
+	$stmt = $db->prepare("SELECT rid, name, code, vid FROM rb_rooms WHERE rid = ? LIMIT 1");
+	$stmt->bind_param("i", $rid);
+	$stmt->execute();
+	$r = $stmt->get_result();
+	$res = $r ? $r->fetch_assoc() : null;
+	$stmt->close();
+
+	if ($res) {
+		$drawer_label = "Modifica locale";
+	} else {
+		$rid = 0;
+	}
 }
 
-$res_venues = $db->executeQuery("SELECT * FROM rb_venues ORDER BY name");
+$venues = [];
+$res_venues = $db->executeQuery("SELECT vid, name FROM rb_venues ORDER BY name");
+if ($res_venues) {
+	while ($row = $res_venues->fetch_assoc()) {
+		$venues[] = $row;
+	}
+}
 
 include "room.html.php";

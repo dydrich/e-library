@@ -1636,3 +1636,154 @@ body.admin_dash_body {
         flex: 1;
     }
 }
+
+/* Libraries Hub & Structure (Venues, Rooms, Bookcases) */
+.admin_lib_kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.admin_lib_card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.16s ease;
+}
+
+.admin_lib_card:hover {
+    border-color: var(--lib-color, #0288d1);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    transform: translateY(-2px);
+}
+
+.admin_lib_card_top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.admin_lib_value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.1;
+}
+
+.admin_lib_label {
+    margin-top: 4px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.admin_lib_desc {
+    margin-top: 3px;
+    font-size: 0.83rem;
+    color: #64748b;
+}
+
+.admin_lib_icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--lib-bg, #e1f5fe);
+    color: var(--lib-color, #0288d1);
+    flex-shrink: 0;
+}
+
+.admin_lib_icon i.material-icons {
+    font-size: 25px;
+    line-height: 1;
+}
+
+.admin_lib_card_footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--lib-color, #0288d1);
+}
+
+.admin_lib_card_footer i.material-icons {
+    font-size: 19px;
+    transition: transform 0.16s ease;
+}
+
+.admin_lib_card:hover .admin_lib_card_footer i.material-icons {
+    transform: translateX(3px);
+}
+
+.admin_code_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.admin_group_section {
+    margin-bottom: 24px;
+}
+
+.admin_group_section:last-child {
+    margin-bottom: 0;
+}
+
+.admin_group_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 0 4px;
+}
+
+.admin_group_title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.admin_group_title i.material-icons {
+    font-size: 20px;
+    color: #0288d1;
+}
+
+.admin_field input[readonly],
+.admin_field select:disabled {
+    background-color: #f8fafc;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+    .admin_lib_kpis {
+        grid-template-columns: 1fr;
+    }
+}

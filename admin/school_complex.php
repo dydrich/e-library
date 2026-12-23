@@ -12,15 +12,24 @@ $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
-$drawer_label = "<a href='school_complexes.php' style='font-size: 1em'>Sedi scolastiche</a> :: ";
-if ($_GET['vid'] == 0) {
-	$drawer_label .= "Nuova sede";
-	$res = null;
-}
-else {
-	$drawer_label .= "Modifica sede";
-	$r = $db->executeQuery("SELECT * FROM rb_venues WHERE vid = ".$_GET['vid']);
-	$res = $r->fetch_assoc();
+
+$vid = isset($_GET['vid']) ? (int) $_GET['vid'] : 0;
+$res = null;
+$drawer_label = "Nuova sede";
+
+if ($vid > 0) {
+	$stmt = $db->prepare("SELECT vid, name, code FROM rb_venues WHERE vid = ? LIMIT 1");
+	$stmt->bind_param("i", $vid);
+	$stmt->execute();
+	$r = $stmt->get_result();
+	$res = $r ? $r->fetch_assoc() : null;
+	$stmt->close();
+
+	if ($res) {
+		$drawer_label = "Modifica sede";
+	} else {
+		$vid = 0;
+	}
 }
 
 include 'school_complex.html.php';
