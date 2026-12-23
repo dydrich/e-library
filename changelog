@@ -1,3 +1,8 @@
+0.8.6
+restyling completo del flusso di attivazione studenti (request_login.php, confirm_request.php, insert_code.php) con card guidata in 3 passi, ricerca live per nome/classe, griglia responsive con avatar a iniziali e input codice OTP
+correzione SQL injection su parametro sid in confirm_request.php tramite prepared statements e gestione sicura di utente/classe mancanti in confirm_request.php e insert_code.php
+aggiunto exit dopo redirect e rispetto di APP_DEBUG in request_login.php, confirm_request.php e insert_code.php
+
 0.8.5
 restyling pagina di login (index-html.php) e flusso recupero password (pwd_request.html.php, change_password.html.php) con card moderna coerente con welcome.php
 miglioramento contrasto nome istituto in testata (#sr_label), campi con icone e toggle mostra/nascondi password, invio form con tasto Invio e feedback inline degli errori in front.js
