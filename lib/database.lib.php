@@ -5,13 +5,27 @@ require_once "MySQLException.php";
 class MySQLConnection extends mysqli{
 	
 	public function __construct($host, $user, $pass, $db, $port){
-		parent::__construct($host, $user, $pass, $db, $port);
-		
-		if (mysqli_connect_error()) {
-			$_SESSION['connect_errno'] = mysqli_connect_errno();
-			$_SESSION['connect_error'] = mysqli_connect_error();
-			header("Location: ".ROOT_SITE."/share/db_errors.php");
-			exit;
+		$connectErrno = 0;
+		$connectError = '';
+		try {
+			@parent::__construct($host, $user, $pass, $db, $port);
+			if (mysqli_connect_error()) {
+				$connectErrno = mysqli_connect_errno();
+				$connectError = mysqli_connect_error();
+			}
+		} catch (\mysqli_sql_exception $ex) {
+			$connectErrno = (int) $ex->getCode();
+			$connectError = $ex->getMessage();
+		}
+
+		if ($connectErrno !== 0 || $connectError !== '') {
+			$_SESSION['connect_errno'] = $connectErrno;
+			$_SESSION['connect_error'] = $connectError;
+			$script = $_SERVER['SCRIPT_NAME'] ?? '';
+			if (basename($script) !== 'db_errors.php') {
+				header("Location: ".ROOT_SITE."/share/db_errors.php");
+				exit;
+			}
 	    }
 	}
 	
@@ -31,8 +45,11 @@ class MySQLConnection extends mysqli{
 			$errors['errno'] = $this->errno;
 			$errors['error'] = $this->error;
 			$_SESSION['__mysql_error__'] = $errors;
-			header("Location: ".ROOT_SITE."/share/db_errors.php");
-			exit;
+			$script = $_SERVER['SCRIPT_NAME'] ?? '';
+			if (basename($script) !== 'db_errors.php') {
+				header("Location: ".ROOT_SITE."/share/db_errors.php");
+				exit;
+			}
 		}
 		return $bool;
 	}

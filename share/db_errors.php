@@ -1,137 +1,75 @@
 <?php
 /**
- * Created by PhpStorm.
- * User: riccardo
- * Date: 17/10/17
- * Time: 17.02
+ * Standalone database error page.
+ * Intentionally does NOT include lib/start.php or lib/conn.php to prevent
+ * redirect loops when the database connection is unavailable or misconfigured.
  */
-include "../lib/start.php";
+if (session_status() === PHP_SESSION_NONE) {
+	session_start();
+}
+require_once "../lib/define.php";
 
-$drawer_label = "Errore SQL";
+http_response_code(500);
 
+$debug = (defined('APP_DEBUG') && APP_DEBUG) || !empty($_SESSION['__config__']['debug']);
+$connectErrno = $_SESSION['connect_errno'] ?? null;
+$connectError = $_SESSION['connect_error'] ?? null;
+$mysqlError = is_array($_SESSION['__mysql_error__'] ?? null) ? $_SESSION['__mysql_error__'] : null;
+
+$referer = ROOT_SITE;
+if ($mysqlError && !empty($mysqlError['referer'])) {
+	$referer = (string) $mysqlError['referer'];
+}
+$envMissing = (env_value('DB_USER', '') === '' || env_value('DB_NAME', '') === '');
 ?>
 <!DOCTYPE html>
-<html>
+<html class="mdc-typography">
 <head>
 	<meta http-equiv="content-type" content="text/html;charset=utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-	<title>Errore in archivio</title>
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Errore di connessione al database</title>
 	<link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
-	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme() ?>/reg.css" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
-	<script type="application/javascript" src="../js/page.js"></script>
-	<script type="text/javascript">
-        var send_email = function(){
-            var url = "bug_notification.php";
-            $.ajax({
-                type: "POST",
-                url: url,
-                data: {cls: cls},
-                dataType: 'json',
-                error: function() {
-                    alert("Errore di trasmissione dei dati");
-                },
-                succes: function() {
-
-                },
-                complete: function(data){
-                    r = data.responseText;
-                    if(r == "null"){
-                        return false;
-                    }
-                    var json = $.parseJSON(r);
-                    if (json.status == "kosql"){
-                        alert(json.message);
-                        console.log(json.dbg_message);
-                    }
-                    else {
-                        j_alert ("alert", "Segnalazione inviata");
-                    }
-                }
-            });
-        };
-	</script>
 </head>
 <body>
-<?php include "header.php" ?>
-<?php include "nav.php" ?>
-<div id="main">
-	<div id="right_col">
-		<?php include_once "../".$_SESSION['area']."/menu.php" ?>
-	</div>
-	<div id="left_col">
-	<?php if($_SESSION['__config__']['debug']){ ?>
-		<div style="width: 85%; margin: auto; ">
-			<h3>
-				<i class="material-icons attention">warning</i>
-				<span style="position: relative; bottom: 5px">Si è verificato un errore nell'accesso al database MySQL</span>
-			</h3>
-			<div class="mdc-elevation--z5" style="padding: 15px; font-size: 1em">
-				<table style="width: 95%; margin: 25px auto">
-					<?php
-					reset($_SESSION['__mysql_error__']);
-					$referer = "";
-					foreach ($_SESSION['__mysql_error__'] as $k => $v) {
-						if($k == "referer")
-							$referer = $v;
-						?>
-						<tr>
-							<td style="width: 20%; padding-left: 10px" class="bottom_decoration material_label"><?php print $k ?></td>
-							<td style="width: 80%; padding-left: 10px" class="bottom_decoration normal"><?php print $v ?></td>
-						</tr>
-					<?php } ?>
-					<tr>
-						<td colspan="2" style="padding-top: 20px">
-							<a href="<?php echo $referer ?>" class="material_link">Torna indietro</a>
-						</td>
-					</tr>
-					<tr>
-						<td colspan="2">
-							&nbsp;
-						</td>
-					</tr>
-				</table>
-			</div>
-		</div>
-	<?php }
-	else{
-		$referer = $_SESSION['__mysql_error__']['referer'];
-		$to = $_SESSION['__config__']['admin_email'];
-		$subject = "Segnalazione di errore";
-		$text = "";
+<main style="max-width: 720px; margin: 60px auto; padding: 24px; font-family: sans-serif;">
+	<div class="mdc-elevation--z5" style="padding: 24px; background: #fff; border-radius: 4px;">
+		<h2 style="display: flex; align-items: center; gap: 10px; margin-top: 0;">
+			<i class="material-icons attention">warning</i>
+			<span>Errore di accesso al database</span>
+		</h2>
+		<p>Non è stato possibile connettersi all'archivio dati o completare la query richiesta.</p>
+		<?php if ($envMissing): ?>
+			<p><strong>Configurazione incompleta:</strong> verifica che il file <code>.env</code> sia presente nella root del sito con i parametri <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_USER</code> e <code>DB_PASS</code>.</p>
+		<?php else: ?>
+			<p>Se il problema persiste, contatta l'amministratore del sito.</p>
+		<?php endif; ?>
 
-		$referer = "";
-		reset($_SESSION['__mysql_error__']);
-		foreach ($_SESSION['__mysql_error__'] as $k => $v) {
-			if($k == "referer")
-				$referer = $v;
-			$text .= "{$k}::{$v}\n";
-		}
-		$text .= "utente::".$_SESSION['__user__']->getUsername()."==>".$_SESSION['__user__']->getUid()."\n";
-		$text .= "Browser::{$_SERVER['HTTP_USER_AGENT']}\n";
-		$headers = "From: " .$_SESSION['__config__']['admin_email']. "\r\n" .	"Reply-To: ".$_SESSION['__config__']['admin_email']. "\r\n" .'X-Mailer: PHP/' . phpversion();
-
-		mail($to, $subject, $text, $headers);
-		?>
-		<div style="width: 75%; margin: auto">
-			<h3>
-                <i class="material-icons attention">warning</i>
-                <span style="position: relative; bottom: 5px">Si è verificato un errore non previsto</span>
-            </h3>
-			<div class="mdc-elevation--z5" style="padding: 15px; font-size: 1em">
-				<p>Un errore relativo all'accesso ai dati ha impedito di caricare la pagina richiesta.</p>
-				<p>Potrebbe trattarsi di un problema di rete: controlla la connessione e prova a ricaricare la pagina.</p>
-				<p>Se il problema rimane, contatta l'amministratore del sito.</p>
-				<div style="width: 100%; margin-top: 20px">
-					<a href="<?php echo $referer ?>" class="material_link">Torna indietro</a>
-				</div>
+		<?php if ($debug): ?>
+			<div style="margin-top: 20px; padding: 12px; background: #f8f9fa; border: 1px solid #ddd; overflow-x: auto;">
+				<h4 style="margin-top: 0;">Dettagli tecnici (APP_DEBUG attivo)</h4>
+				<?php if ($connectError): ?>
+					<p><strong>Codice connessione:</strong> <?php echo htmlspecialchars((string) $connectErrno, ENT_QUOTES, 'UTF-8'); ?></p>
+					<p><strong>Errore connessione:</strong> <?php echo htmlspecialchars((string) $connectError, ENT_QUOTES, 'UTF-8'); ?></p>
+				<?php endif; ?>
+				<?php if ($mysqlError): ?>
+					<table style="width: 100%; border-collapse: collapse;">
+						<?php foreach ($mysqlError as $k => $v): ?>
+							<tr>
+								<td style="padding: 6px; font-weight: bold; border-bottom: 1px solid #e0e0e0;"><?php echo htmlspecialchars((string) $k, ENT_QUOTES, 'UTF-8'); ?></td>
+								<td style="padding: 6px; border-bottom: 1px solid #e0e0e0;"><?php echo htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</table>
+				<?php endif; ?>
 			</div>
+		<?php endif; ?>
+
+		<div style="margin-top: 24px;">
+			<a href="<?php echo htmlspecialchars($referer, ENT_QUOTES, 'UTF-8'); ?>" class="material_link">Torna alla pagina principale</a>
 		</div>
-	<?php } ?>
-		<p class="spacer"></p>
 	</div>
-</div>
-<?php include "footer.php" ?>
+</main>
 </body>
 </html>
