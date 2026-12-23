@@ -1,3 +1,8 @@
+0.8.12
+restyling completo di Categorie, Tag e Classi in Area Biblioteca (librarian/categories.php, category.php, tags.php, classes.php, class_students.php) con ricerca live, badge codici, conteggi volumi/alunni, responsabile di classe e azioni visibili
+correzione bug critici: fatal error PHP 8 su tags.php ($res non definito), scrittura DB accidentale e errore SQL su charged=NULL al caricamento di librarian/class_students.php, alert("click") di debug in categories.html.php e link rotti 404 in librarian/classes.html.php
+correzione SQL injection in librarian/category.php, librarian/classes.php e librarian/class_students.php tramite prepared statements e filtri rigorosi
+
 0.8.11
 restyling completo del Catalogo libri e della scheda libro (librarian/library.php, librarian/book.php) con griglia card a copertine, filtri a pillole per categoria, ricerca live, collocazione visibile e azioni Modifica/Elimina
 anteprima copertina nella scheda libro, titolo dinamico ("Modifica libro" invece di "Nuovo libro"), rimozione fieldset legacy e validazione pulita in librarian/book.html.php

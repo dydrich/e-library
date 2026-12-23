@@ -1,53 +1,128 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Gestione categorie</title>
+        <title>Categorie libri — Area Biblioteca</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=10" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-            div.item:first-of-type {
-                border-top-left-radius: 4px;
-                border-top-right-radius: 4px;
-            }
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav.php" ?>
-            <div id="main">
+            <div id="main" class="admin_dash_main">
                 <div id="left_space"></div>
                 <div id="left_col">
-                    <div id="content" style="width: 90%; margin: auto;">
-                        <div class="mdc-list mdc-list" style="display: flex; flex-wrap: wrap; align-items: center; flex-direction: row; column-gap: 40px; justify-content: center; margin: auto; row-gap: 40px">
-                            <?php
-                            while ($row = $res->fetch_assoc()) {
-                                $style="unused_card";
-                                if($row['books'] > 0) {
-                                    $style = "librarian_card";
-                                }
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <h1>Categorie libri</h1>
+                            <p>
+                                <?php
+                                $totalCats = count($categories);
+                                echo $totalCats === 1 ? '1 categoria' : $totalCats . ' categorie';
                                 ?>
-                                <a href="category.php?cid=<?php echo $row['cid'] ?>" data-id="<?php echo $row['cid'] ?>" id="item<?php echo $row['cid'] ?>" data-books="<?php echo $row['books'] ?>" class="_2sides-horiz-card-mini">
-                                    <span class="_2sides-horiz-card-mini__icon-cont <?php echo $style ?>" role="presentation">
+                                · <strong><?php echo $totalBooksTagged; ?></strong> <?php echo $totalBooksTagged === 1 ? 'volume classificato' : 'volumi classificati'; ?>
+                            </p>
+                        </div>
+                        <a href="category.php?cid=0" class="admin_btn_primary" id="newcls">
+                            <i class="material-icons" aria-hidden="true">add</i>
+                            <span>Nuova categoria</span>
+                        </a>
+                    </div>
+
+                    <?php if (count($categories) === 0): ?>
+                        <div class="admin_empty_state">
+                            <i class="material-icons" aria-hidden="true">category</i>
+                            <h3>Nessuna categoria presente</h3>
+                            <p>Crea la prima categoria per classificare i volumi e generare i codici di inventario.</p>
+                            <a href="category.php?cid=0" class="admin_btn_primary">
+                                <i class="material-icons" aria-hidden="true">add</i>
+                                <span>Nuova categoria</span>
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <div class="admin_filter_bar">
+                            <div class="admin_search_box">
+                                <i class="material-icons" aria-hidden="true">search</i>
+                                <input type="search" id="cat_search" placeholder="Cerca per nome o codice categoria..." aria-label="Cerca categorie">
+                            </div>
+                        </div>
+
+                        <div class="admin_users_grid" id="categories_grid">
+                            <?php foreach ($categories as $row):
+                                $cid = (int) $row['cid'];
+                                $catName = (string) ($row['category'] ?? '');
+                                $catCode = (string) ($row['code'] ?? '');
+                                $booksCount = (int) $row['books'];
+                                $hasBooks = $booksCount > 0;
+                                $searchBlob = strtolower($catName . ' ' . $catCode);
+                            ?>
+                            <div
+                                class="admin_user_card"
+                                id="item<?php echo $cid; ?>"
+                                data-id="<?php echo $cid; ?>"
+                                data-books="<?php echo $booksCount; ?>"
+                                data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>"
+                                style="--role-color: <?php echo $hasBooks ? '#00796b' : '#64748b'; ?>; --role-bg: <?php echo $hasBooks ? '#e0f2f1' : '#f1f5f9'; ?>;"
+                            >
+                                <div class="admin_user_card_top">
+                                    <span class="admin_user_avatar" aria-hidden="true">
                                         <i class="material-icons">category</i>
                                     </span>
-                                    <span class="_2sides-horiz-card-mini__text">
-                                        <?php echo $row['category'] ?>
-                                    </span>
-                                </a>
-                                <?php
-                            }
-                            ?>
+                                    <div class="admin_user_meta">
+                                        <div class="admin_user_name"><?php echo htmlspecialchars($catName, ENT_QUOTES, 'UTF-8'); ?></div>
+                                        <div class="admin_class_meta_row">
+                                            <span class="admin_class_meta_item">
+                                                <i class="material-icons" aria-hidden="true">menu_book</i>
+                                                <?php echo $booksCount === 1 ? '1 libro' : $booksCount . ' libri'; ?>
+                                            </span>
+                                        </div>
+                                        <?php if ($catCode !== ''): ?>
+                                            <div class="admin_user_badges">
+                                                <span class="admin_code_pill"><?php echo htmlspecialchars($catCode, ENT_QUOTES, 'UTF-8'); ?></span>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <div class="admin_user_card_actions">
+                                    <?php if ($hasBooks): ?>
+                                        <a href="library.php?cid=<?php echo $cid; ?>" class="admin_btn_soft">
+                                            <i class="material-icons" aria-hidden="true">menu_book</i>
+                                            <span>Libri</span>
+                                        </a>
+                                    <?php endif; ?>
+                                    <a href="category.php?cid=<?php echo $cid; ?>" class="admin_btn_ghost">
+                                        <i class="material-icons" aria-hidden="true">edit</i>
+                                        <span>Modifica</span>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="admin_btn_danger_ghost js-delete-cat"
+                                        data-id="<?php echo $cid; ?>"
+                                        data-books="<?php echo $booksCount; ?>"
+                                        data-name="<?php echo htmlspecialchars($catName, ENT_QUOTES, 'UTF-8'); ?>"
+                                        title="Elimina categoria"
+                                    >
+                                        <i class="material-icons" aria-hidden="true">delete_outline</i>
+                                    </button>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
                         </div>
-                    </div>
+
+                        <div id="cats_search_empty" class="admin_empty_state" style="display: none;">
+                            <i class="material-icons" aria-hidden="true">search_off</i>
+                            <h3>Nessuna categoria trovata</h3>
+                            <p>Nessuna categoria corrisponde alla ricerca inserita.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu_books.php" ?>
@@ -55,158 +130,103 @@
                 <div id="right_space"></div>
             </div>
             <?php include_once "../share/footer.php" ?>
-            <button id="newcls" class="mdc-fab material-icons app-fab--absolute" aria-label="Nuova categoria">
-                <span class="mdc-fab__icon">
-                    add
-                </span>
-            </button>
-            <div id="cat_context_menu" class="mdc-elevation--z2">
-                <div class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-                    <a href="#" id="open_cat">
-                        <i class="material-icons">mode_edit</i>
-                        <span>Modifica</span>
-                    </a>
-                </div>
-                <div id="destroy_item" class="item" style="">
-                    <a href="#" id="remove_cat">
-                        <i class="material-icons">delete</i>
-                        <span>Elimina</span>
-                    </a>
-                </div>
-            </div>
             <script>
-                var selected_tag = 0;
-                document.addEventListener("DOMContentLoaded", function () {
-                    var btn = document.getElementById('newcls');
-                    var pos = scroll_button(btn);
-                    var top = document.getElementById('header').getBoundingClientRect().height - (btn.getBoundingClientRect().height / 2);
-                    var left = document.getElementById('left_space').getBoundingClientRect().width + document.getElementById('left_col').getBoundingClientRect().width;
-                    console.log("top="+top);
-                    console.log("left="+left);
-                    btn.style.top = top+"px";
-                    btn.style.left = left+"px";
-                    btn.style.position = 'fixed';
-                    btn.style.zIndex = '99';
+                (function () {
+                    var pendingAction = null;
 
-                    btn.addEventListener('click', function () {
-                        window.location = 'category.php?cid=0';
-                    });
+                    var closeConfirm = function () {
+                        fade('overlay', 'out', 0.1, 0);
+                        fade('confirm', 'out', 0.25, 0);
+                        pendingAction = null;
+                    };
 
-                    document.getElementById('left_col').addEventListener('contextmenu', function (ev) {
-                        ev.preventDefault();
-                        if (selected_tag !== 0) {
-                            document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                        }
-                        clear_context_menu(ev, 'cat_context_menu');
-                        return false;
-                    });
-                    document.getElementById('left_col').addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        if (selected_tag !== 0) {
-                            document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                        }
-                        clear_context_menu(ev, 'cat_context_menu');
-                        return false;
-                    });
-                    document.getElementById('open_cat').addEventListener('click', function (ev) {
-                        alert("click");
-                        open_in_browser();
-                    });
-
-                    document.getElementById('remove_cat').addEventListener('click', function (ev) {
-                        if(document.getElementById("item"+selected_tag).getAttribute("data-books") > 0){
-                            var msg = new Object();
-                            msg.data_field = "warning";
-                            msg.warning_message = "Impossibile cancellare la categoria perché vi sono dei libri associati.<br />Per eliminare la categoria, modifica prima i libri";
-                            msg.focus = null;
-                            msg.message = "Operazione non consentita";
-                            clear_context_menu(ev, 'cat_context_menu');
-                            document.getElementById('item'+selected_tag).classList.remove('selected_tag')
-                            j_alert("information", msg);
-                            return;
-                        }
-                        
-                        j_alert("confirm", "Questa operazione è definitiva.<br/>Vuoi davvero eliminare questa categoria dall'archivio?");
-                        document.getElementById('okbutton').addEventListener('click', function (ev) {
-                            event.preventDefault();
-                            remove_item(ev);
-                        });
-                        document.getElementById('nobutton').addEventListener('click', function (ev) {
-                            event.preventDefault();
-                            clear_context_menu(ev, 'cat_context_menu');
-                            document.getElementById('item'+selected_tag).classList.remove('selected_tag')
-                            fade('overlay', 'out', .1, 0);
-                            fade('confirm', 'out', .3, 0);
-                            return false;
-                        })
-                    });
-
-                    var ends = document.querySelectorAll('._2sides-horiz-card-mini');
-                    for (i = 0; i < ends.length; i++) {
-                        ends[i].addEventListener('click', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                document.getElementById('item'+selected_tag).classList.remove('selected_tag');
+                    var deleteCategory = function (cid) {
+                        var xhr = new XMLHttpRequest();
+                        var formData = new FormData();
+                        xhr.open('post', 'category_manager.php');
+                        formData.append('cid', cid);
+                        formData.append('action', <?php echo (int) ACTION_DELETE; ?>);
+                        xhr.responseType = 'json';
+                        xhr.onerror = function () {
+                            j_alert("error", "Errore di rete durante l'eliminazione.");
+                        };
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                    j_alert("alert", xhr.response.message || "Categoria eliminata");
+                                    window.setTimeout(function () {
+                                        window.location.reload();
+                                    }, 1000);
+                                } else {
+                                    var msg = (xhr.response && xhr.response.message)
+                                        ? xhr.response.message
+                                        : ("Errore durante l'eliminazione (" + xhr.status + ")");
+                                    j_alert("error", msg);
+                                }
                             }
-                            event.currentTarget.classList.add('selected_tag');
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            clear_context_menu(event, 'cat_context_menu');
-                        });
-                        ends[i].addEventListener('contextmenu', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                            }
-                            clear_context_menu(event, 'cat_context_menu');
-                            event.currentTarget.classList.add('selected_tag');
-                            current_target_id = event.currentTarget.getAttribute("data-id");
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            show_context_menu(event, null, 150, 'cat_context_menu');
-                            
-                        });  
-                        ends[i].addEventListener('dblclick', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            open_in_browser();
-                        });
-                    }
-                });
+                        };
+                        xhr.send(formData);
+                    };
 
-                var open_in_browser = function () {
-                    document.location.href = 'category.php?cid='+selected_tag;
-                };
-
-                var remove_item = function (ev) {
-                    fade('confirm', 'out', .1, 0);
-                    var xhr = new XMLHttpRequest();
-                    var formData = new FormData();
-
-                    xhr.open('post', 'category_manager.php');
-                    var action = <?php echo ACTION_DELETE ?>;
-
-                    formData.append('cid', selected_tag);
-                    formData.append('action', action);
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert("alert", xhr.response.message);
-                                var item_to_del = document.getElementById('item'+selected_tag);
-                                item_to_del.style.display = 'none';
-                                clear_context_menu(ev, 'cat_context_menu');
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
+                    document.addEventListener("DOMContentLoaded", function () {
+                        var okBtn = document.getElementById('okbutton');
+                        if (okBtn) {
+                            okBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                var fn = pendingAction;
+                                closeConfirm();
+                                if (typeof fn === 'function') fn();
+                            });
                         }
-                    }
-                };
 
+                        var noBtn = document.getElementById('nobutton');
+                        if (noBtn) {
+                            noBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                closeConfirm();
+                            });
+                        }
+
+                        var searchInput = document.getElementById('cat_search');
+                        var grid = document.getElementById('categories_grid');
+                        var emptySearch = document.getElementById('cats_search_empty');
+                        if (searchInput && grid) {
+                            searchInput.addEventListener('input', function () {
+                                var q = this.value.trim().toLowerCase();
+                                var cards = grid.querySelectorAll('.admin_user_card');
+                                var visible = 0;
+                                for (var i = 0; i < cards.length; i++) {
+                                    var hay = cards[i].getAttribute('data-search') || '';
+                                    var match = (q === '' || hay.indexOf(q) !== -1);
+                                    cards[i].style.display = match ? '' : 'none';
+                                    if (match) visible++;
+                                }
+                                if (emptySearch) {
+                                    emptySearch.style.display = (visible === 0) ? '' : 'none';
+                                }
+                            });
+                        }
+
+                        if (grid) {
+                            grid.addEventListener('click', function (ev) {
+                                var delBtn = ev.target.closest('.js-delete-cat');
+                                if (!delBtn) return;
+                                ev.preventDefault();
+                                var cid = delBtn.getAttribute('data-id');
+                                var books = parseInt(delBtn.getAttribute('data-books') || '0', 10);
+                                var name = delBtn.getAttribute('data-name') || 'questa categoria';
+
+                                if (books > 0) {
+                                    j_alert("error", "Impossibile eliminare \"" + name + "\": ci sono ancora " + books + " " + (books === 1 ? "libro associato" : "libri associati") + ".");
+                                    return;
+                                }
+
+                                pendingAction = function () { deleteCategory(cid); };
+                                j_alert("confirm", "Questa operazione è definitiva.<br/>Vuoi davvero eliminare la categoria \"" + name + "\"?");
+                            });
+                        }
+                    });
+                })();
             </script>
         </div>
     </body>

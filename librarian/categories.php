@@ -13,8 +13,28 @@ check_role($user, User::$LIBRARIAN);
 
 $_SESSION['area'] = 'librarian';
 
-$sel_categories = "SELECT rb_categories.*, COUNT(rb_categories_book._id) as books FROM rb_categories LEFT JOIN rb_categories_book ON rb_categories.cid = rb_categories_book.cid GROUP BY cid, category, code ORDER BY category";
-$res = $db->executeQuery($sel_categories);
+$categories = [];
+$totalBooksTagged = 0;
+
+try {
+	$res = $db->executeQuery("
+		SELECT c.cid, c.category, c.code, COUNT(cb._id) AS books
+		FROM rb_categories c
+		LEFT JOIN rb_categories_book cb ON c.cid = cb.cid
+		GROUP BY c.cid, c.category, c.code
+		ORDER BY c.category ASC
+	");
+	if ($res) {
+		while ($row = $res->fetch_assoc()) {
+			$row['cid'] = (int) $row['cid'];
+			$row['books'] = (int) ($row['books'] ?? 0);
+			$totalBooksTagged += $row['books'];
+			$categories[] = $row;
+		}
+	}
+} catch (MySQLException $ex) {
+
+}
 
 $drawer_label = "Categorie libri";
 
