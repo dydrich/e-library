@@ -1,5 +1,8 @@
 <?php
-require_once "../lib/start.php";
+if (session_status() === PHP_SESSION_NONE) {
+	session_start();
+}
+require_once "../lib/define.php";
 http_response_code(403);
 ?>
 <!DOCTYPE html>
