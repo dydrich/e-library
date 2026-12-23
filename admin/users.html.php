@@ -1,334 +1,289 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="mdc-typography">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Admin area</title>
+        <title>Gestione utenti — Area Amministrazione</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
         <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=5" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
-        <style>
-            .demo-card {
-                margin-left: 25px;
-                margin-bottom: 25px;
-            }
-
-            .app-fab--absolute.app-fab--absolute {
-                position: fixed;
-                bottom: 4rem;
-                right: 38.6rem;
-            }
-
-            .mdc-card__primary {
-                padding: 1px 16px 0 16px
-            }
-
-            .mdc-card__action {
-                padding: 0;
-                margin: 0;
-            }
-
-            .upd {
-                height: 30px;
-            }
-
-            .mdc-card__title {
-                margin-bottom: 10px;
-            }
-
-            .mdc-card__subtitle {
-                font-style: italic;
-                color: rgba(0, 0, 0, .54);
-                margin-top: 0;
-                margin-bottom:0;
-            }
-        </style>
     </head>
-    <body>
-        <div id="page" class="page">
+    <body class="admin_dash_body">
+        <div id="page" class="page admin_dash_page">
             <?php include_once "../share/header.php" ?>
-            <?php include_once "../share/nav_mdtabs.php" ?>
-            <div id="main">
+            <div id="main" class="admin_dash_main">
                 <div id="left_space"></div>
                 <div id="left_col">
-                    <div id="content" style="margin: auto; display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; column-gap: 30px; row-gap: 40px">
-                        <?php
-                        foreach ($users as $_user) {
-                            if ($_user['role'] == User::$ADMIN) {
-                                $color = "admin_color";
-                            }
-                            else if ($_user['role'] == User::$LIBRARIAN) {
-                                $color = "librarian_color";
-                            }
-                            else {
-                                $color = "student_color";
-                            }
-                        ?>
-                            <a href="user.php?uid=<?php echo $_user['uid'] ?>&back=users.php" data-id="<?php echo $_user['uid'] ?>" data-active="<?php echo $_user['active'] ?>" id="item<?php echo $_user['uid'] ?>">
-                                <div id="user<?php echo $_user['uid'] ?>" data-id="<?php echo $_user['uid'] ?>" data-active="<?php echo $_user['active'] ?>" class="user-card">
-                                    <div class="user-card__name"><?php echo $_user['lastname']." ".$_user['firstname'] ?></div>
-                                    <div class="user-card__icon">
-                                        <i class="material-icons <?php echo $color ?>">people</i>
-                                    </div>
-                                    <div class="user-card__role"><?php echo User::getHumanReadableRole($_user['role']) ?></div>
-                                </div>
-                            </a>
-                        <?php
-                        }
-                        ?>
+                    <div class="admin_page_header">
+                        <div class="admin_page_header_text">
+                            <h1>Utenti</h1>
+                            <p>
+                                <?php echo $countAll; ?> <?php echo $countAll === 1 ? 'utente totale' : 'utenti totali'; ?>
+                                · <strong><?php echo $countActive; ?></strong> <?php echo $countActive === 1 ? 'attivo' : 'attivi'; ?>
+                                · <?php echo $countInactive; ?> <?php echo $countInactive === 1 ? 'non attivo' : 'non attivi'; ?>
+                            </p>
+                        </div>
+                        <a href="user.php?uid=0&amp;back=users.php" class="admin_btn_primary" id="newuser">
+                            <i class="material-icons" aria-hidden="true">person_add</i>
+                            <span>Nuovo utente</span>
+                        </a>
                     </div>
+
+                    <div class="admin_filter_bar">
+                        <div class="admin_filter_pills" role="tablist" aria-label="Filtra utenti per stato">
+                            <a href="users.php" class="admin_filter_pill<?php echo $activeFilter === 'all' ? ' is_active' : ''; ?>">
+                                <span>Tutti</span>
+                                <span class="admin_pill_count"><?php echo $countAll; ?></span>
+                            </a>
+                            <a href="users.php?active=1" class="admin_filter_pill<?php echo $activeFilter === 'active' ? ' is_active' : ''; ?>">
+                                <span>Attivi</span>
+                                <span class="admin_pill_count"><?php echo $countActive; ?></span>
+                            </a>
+                            <a href="users.php?active=0" class="admin_filter_pill<?php echo $activeFilter === 'inactive' ? ' is_active' : ''; ?>">
+                                <span>Non attivi</span>
+                                <span class="admin_pill_count"><?php echo $countInactive; ?></span>
+                            </a>
+                        </div>
+
+                        <div class="admin_search_box">
+                            <i class="material-icons" aria-hidden="true">search</i>
+                            <input type="search" id="user_search" placeholder="Cerca per nome, email o ruolo..." aria-label="Cerca utenti">
+                        </div>
+                    </div>
+
+                    <?php if (count($users) === 0): ?>
+                        <div class="admin_empty_state">
+                            <i class="material-icons" aria-hidden="true">person_off</i>
+                            <h3>Nessun utente in questa vista</h3>
+                            <p>Non sono presenti account corrispondenti al filtro selezionato.</p>
+                            <a href="user.php?uid=0&amp;back=users.php" class="admin_btn_primary">
+                                <i class="material-icons" aria-hidden="true">person_add</i>
+                                <span>Aggiungi utente</span>
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <div class="admin_users_grid" id="users_grid">
+                            <?php foreach ($users as $_user):
+                                $uid = (int) $_user['uid'];
+                                $isActive = ((int) ($_user['active'] ?? 0) === 1);
+                                $fullName = trim((string) ($_user['lastname'] ?? '') . ' ' . (string) ($_user['firstname'] ?? ''));
+                                $username = (string) ($_user['username'] ?? '');
+                                $roleId = (int) ($_user['role'] ?? User::$STUDENT);
+                                $roleLabel = User::getHumanReadableRole($roleId);
+
+                                if ($roleId === User::$ADMIN) {
+                                    $roleColor = '#7b1fa2';
+                                    $roleBg = '#f3e5f5';
+                                    $roleIcon = 'admin_panel_settings';
+                                }
+                                else if ($roleId === User::$LIBRARIAN) {
+                                    $roleColor = '#1565c0';
+                                    $roleBg = '#e3f2fd';
+                                    $roleIcon = 'local_library';
+                                }
+                                else {
+                                    $roleColor = '#ef6c00';
+                                    $roleBg = '#fff3e0';
+                                    $roleIcon = 'school';
+                                }
+
+                                $searchBlob = strtolower($fullName . ' ' . $username . ' ' . $roleLabel);
+                            ?>
+                            <div
+                                class="admin_user_card<?php echo $isActive ? '' : ' is_inactive'; ?>"
+                                id="user<?php echo $uid; ?>"
+                                data-id="<?php echo $uid; ?>"
+                                data-active="<?php echo $isActive ? '1' : '0'; ?>"
+                                data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>"
+                                style="--role-color: <?php echo $roleColor; ?>; --role-bg: <?php echo $roleBg; ?>;"
+                            >
+                                <div class="admin_user_card_top">
+                                    <span class="admin_user_avatar" aria-hidden="true">
+                                        <i class="material-icons"><?php echo $roleIcon; ?></i>
+                                    </span>
+                                    <div class="admin_user_meta">
+                                        <div class="admin_user_name"><?php echo htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8'); ?></div>
+                                        <?php if ($username !== ''): ?>
+                                            <div class="admin_user_email" title="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>">
+                                                <?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <div class="admin_user_badges">
+                                            <span class="admin_role_badge"><?php echo htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+                                            <?php if ($isActive): ?>
+                                                <span class="admin_badge_active">
+                                                    <i class="material-icons" aria-hidden="true">check_circle</i>
+                                                    Attivo
+                                                </span>
+                                            <?php else: ?>
+                                                <span class="admin_badge_muted">Non attivo</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="admin_user_card_actions">
+                                    <a href="user.php?uid=<?php echo $uid; ?>&amp;back=users.php" class="admin_btn_ghost">
+                                        <i class="material-icons" aria-hidden="true">edit</i>
+                                        <span>Modifica</span>
+                                    </a>
+                                    <?php if ($isActive): ?>
+                                        <button
+                                            type="button"
+                                            class="admin_btn_warn_ghost js-deactivate-user"
+                                            data-id="<?php echo $uid; ?>"
+                                            data-name="<?php echo htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8'); ?>"
+                                        >
+                                            <i class="material-icons" aria-hidden="true">person_off</i>
+                                            <span>Disattiva</span>
+                                        </button>
+                                    <?php else: ?>
+                                        <button
+                                            type="button"
+                                            class="admin_btn_soft js-restore-user"
+                                            data-id="<?php echo $uid; ?>"
+                                        >
+                                            <i class="material-icons" aria-hidden="true">check_circle_outline</i>
+                                            <span>Attiva</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="admin_btn_danger_ghost js-destroy-user"
+                                            data-id="<?php echo $uid; ?>"
+                                            data-name="<?php echo htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8'); ?>"
+                                            title="Elimina definitivamente"
+                                        >
+                                            <i class="material-icons" aria-hidden="true">delete_outline</i>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="admin_empty_state" id="search_empty_state" style="display: none;">
+                            <i class="material-icons" aria-hidden="true">search_off</i>
+                            <h3>Nessun risultato</h3>
+                            <p>Nessun utente corrisponde alla ricerca inserita.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu.php" ?>
                 </div>
                 <div id="right_space"></div>
-                <button id="newuser" class="mdc-fab material-icons app-fab--absolute" aria-label="Nuovo utente" style="z-index: 3">
-                    <span class="mdc-fab__icon">
-                        create
-                    </span>
-                </button>
             </div>
             <?php include_once "../share/footer.php" ?>
 
-            <div id="user_context_menu" class="mdc-elevation--z2">
-                <div class="item" style="border-bottom: 1px solid rgba(0, 0, 0, .10)">
-                    <a href="#" id="open_user">
-                        <i class="material-icons">mode_edit</i>
-                        <span>Modifica</span>
-                    </a>
-                </div>
-                <div id="it_delete" class="item">
-                    <a href="#" id="deactivate_user">
-                        <i class="material-icons">sync_disabled</i>
-                        <span>Disattiva</span>
-                    </a>
-                </div>
-                <div id="it_restore" class="item">
-                    <a href="#" id="activate_user">
-                        <i class="material-icons">sync</i>
-                        <span>Attiva</span>
-                    </a>
-                </div>
-                <div id="it_destroy" class="item" style="border-top: 1px solid rgba(0, 0, 0, .10)">
-                    <a href="#" id="remove_user">
-                        <i class="material-icons">delete</i>
-                        <span>Elimina</span>
-                    </a>
-                </div>
-            </div>
             <script type="application/javascript">
-                var selected_tag = 0;
-                var is_active = 1;
-                document.addEventListener("DOMContentLoaded", function () {
-                    var btn = document.getElementById('newuser');
-                    var pos = scroll_button(btn);
-                    var top = document.getElementById('header').getBoundingClientRect().height + document.getElementById('navigation-with-mdtabs').getBoundingClientRect().height - (btn.getBoundingClientRect().height / 2);
-                    var left = document.getElementById('left_space').getBoundingClientRect().width + document.getElementById('left_col').getBoundingClientRect().width;
-                    console.log("top="+top);
-                    console.log("left="+left);
-                    btn.style.top = top+"px";
-                    btn.style.left = left+"px";
-                    btn.style.position = 'fixed';
+                (function () {
+                    var pendingAction = null;
+                    var pendingUid = 0;
 
-                    document.getElementById('left_col').addEventListener('contextmenu', function (ev) {
-                        ev.preventDefault();
-                        clear_context_menu(ev, 'user_context_menu');
-                        if (selected_tag !== 0) {
-                            console.log("Lavoro su user"+selected_tag);
-                            //document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                            document.getElementById('user'+selected_tag).classList.remove('selected_tag');
+                    document.addEventListener("DOMContentLoaded", function () {
+                        if (typeof load_jalert === 'function') {
+                            load_jalert();
                         }
-                        return false;
-                    });
-                    document.getElementById('content').addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        clear_context_menu(ev, 'user_context_menu');
-                        if (selected_tag !== 0) {
-                            //document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                            document.getElementById('user'+selected_tag).classList.remove('selected_tag');
-                        }
-                        return false;
-                    });
 
-                    var ends = document.querySelectorAll('.user-card');
-                    for (i = 0; i < ends.length; i++) {
-                        document.getElementById('open_user').addEventListener('click', function (ev) {
-                            open_in_browser();
-                        });
-                        document.getElementById('deactivate_user').addEventListener('click', function (event) {
-                            j_alert("confirm", "Disattivare l'utente?");
-                            document.getElementById('okbutton').addEventListener('click', function (event) {
-                                event.preventDefault();
-                                deactivate_item(event);
+                        var okBtn = document.getElementById('okbutton');
+                        if (okBtn) {
+                            okBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                if (pendingUid > 0 && pendingAction) {
+                                    executeUserAction(pendingUid, pendingAction);
+                                }
                             });
-                        });
-                        document.getElementById('activate_user').addEventListener('click', function (event) {
-                            event.preventDefault();
-                            restore_user(event);
-                        });
-                        document.getElementById('remove_user').addEventListener('click', function (ev) {
-                            j_alert("confirm", "Eliminare definitivamente l'utente?");
-                            document.getElementById('okbutton').addEventListener('click', function (event) {
-                                event.preventDefault();
-                                destroy_item(event);
+                        }
+
+                        var deactivateBtns = document.querySelectorAll('.js-deactivate-user');
+                        for (var i = 0; i < deactivateBtns.length; i++) {
+                            deactivateBtns[i].addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                pendingUid = parseInt(ev.currentTarget.getAttribute('data-id'), 10);
+                                pendingAction = <?php echo ACTION_DELETE; ?>;
+                                var name = ev.currentTarget.getAttribute('data-name') || '';
+                                j_alert("confirm", "Disattivare l'utente <strong>" + name + "</strong>?");
                             });
-                        });
-                        document.getElementById('nobutton').addEventListener('click', function (event) {
-                            event.preventDefault();
-                            fade('overlay', 'out', .1, 0);
-                            fade('confirm', 'out', .3, 0);
-                            return false;
-                        });
-                        ends[i].addEventListener('click', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                //document.getElementById('item'+selected_tag).classList.remove('selected_tag');
-                                document.getElementById('user'+selected_tag).classList.remove('selected_tag');
-                            }
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            is_active = event.currentTarget.getAttribute("data-active");
-                            event.currentTarget.classList.add('selected_tag');
-                            //document.getElementById('user'+selected_tag).classList.add('selected_tag_parent');
-                        });
-                        ends[i].addEventListener('contextmenu', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            if (selected_tag !== 0) {
-                                console.log("Tag="+selected_tag);
-                                //document.getElementById('item'+selected_tag).classList.remove('selected_tag_parent');
-                                document.getElementById('user'+selected_tag).classList.remove('selected_tag');
-                            }
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            console.log("Tag on contextmenu="+selected_tag);
-                            console.log("Item="+event.currentTarget.getAttribute("id"))
-                            is_active = event.currentTarget.getAttribute("data-active");
-                            event.currentTarget.classList.add('selected_tag');
-                            //document.getElementById('item'+selected_tag).classList.add('selected_tag_parent');
-                            current_target_id = event.currentTarget.getAttribute("data-id");
-                            //clear_context_menu(event);
-                            show_context_menu(event, null, 150, 'user_context_menu');
-                            if (is_active === '1') {
-                                document.getElementById('it_restore').style.display = 'none';
-                                document.getElementById('it_delete').style.display = '';
-                                document.getElementById('it_destroy').style.display = 'none';
-                            }
-                            else {
-                                document.getElementById('it_restore').style.display = '';
-                                document.getElementById('it_delete').style.display = 'none';
-                                document.getElementById('it_destroy').style.display = '';
-                            }
-                        });
-                        ends[i].addEventListener('dblclick', function (event) {
-                            event.preventDefault();
-                            event.stopImmediatePropagation();
-                            selected_tag = event.currentTarget.getAttribute("data-id");
-                            open_in_browser();
-                        });
-                    }
-
-                var open_in_browser = function () {
-                    document.location.href = 'user.php?uid='+selected_tag+'&back=users.php';
-                };
-
-                var deactivate_item = function (event) {
-                    del_user(event, false);
-                };
-
-                var destroy_item = function (event) {
-                    del_user(event, true);
-                };
-
-                var del_user = function(event, delete_from_db){
-                    fade('confirm', 'out', .1, 0);
-                    clear_context_menu(event, 'user_context_menu');
-                    var url = "user_manager.php";
-
-                    var xhr = new XMLHttpRequest();
-                    var formData = new FormData();
-
-                    xhr.open('post', 'user_manager.php');
-                    var uid = selected_tag;
-                    var action = null;
-                    if (delete_from_db) {
-                        action = <?php echo ACTION_DESTROY ?>;
-                    }
-                    else {
-                        action = <?php echo ACTION_DELETE ?>;
-                    }
-
-                    formData.append('uid', uid);
-                    formData.append('action', action);
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert('alert', xhr.response.message);
-                                <?php if(isset($_GET['active'])): ?>
-                                document.getElementById("user"+uid).style.display = 'none';
-                                <?php else: ?>
-                                var btn = document.querySelector('#user'+uid+" section button.del");
-                                btn.classList.remove('del');
-                                btn.classList.add('res');
-                                btn.innerText = "Ripristina";
-                                <?php endif; ?>
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
                         }
-                    }
-                };
 
-                var restore_user = function(event){
-                    var url = "users_manager.php";
-                    clear_context_menu(event, 'user_context_menu');
-                    var xhr = new XMLHttpRequest();
-                    var formData = new FormData();
-
-                    xhr.open('post', 'user_manager.php');
-                    var action = <?php echo ACTION_RESTORE ?>;
-
-                    formData.append('uid', selected_tag);
-                    formData.append('action', action);
-                    xhr.responseType = 'json';
-                    xhr.send(formData);
-                    xhr.onreadystatechange = function () {
-                        var DONE = 4; // readyState 4 means the request is done.
-                        var OK = 200; // status 200 is a successful return.
-                        if (xhr.readyState === DONE) {
-                            if (xhr.status === OK) {
-                                j_alert("alert", xhr.response.message);
-                                <?php if(isset($_GET['active']) && $_GET['active'] == 0): ?>
-                                window.setTimeout(function () {
-                                    window.location.href = "users.php?active=1";
-                                }, 2500);
-                                <?php else: ?>
-                                var btn = document.querySelector('#user'+uid+" section button.res");
-                                btn.classList.remove('res');
-                                btn.classList.add('del');
-                                btn.innerText = "Elimina";
-                                <?php endif; ?>
-                            }
-                        } else {
-                            console.log('Error: ' + xhr.status);
+                        var destroyBtns = document.querySelectorAll('.js-destroy-user');
+                        for (var j = 0; j < destroyBtns.length; j++) {
+                            destroyBtns[j].addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                pendingUid = parseInt(ev.currentTarget.getAttribute('data-id'), 10);
+                                pendingAction = <?php echo ACTION_DESTROY; ?>;
+                                var name = ev.currentTarget.getAttribute('data-name') || '';
+                                j_alert("confirm", "Eliminare definitivamente l'utente <strong>" + name + "</strong>?");
+                            });
                         }
-                    }
-                };
-            });
 
-            var btn = document.getElementById('newuser');
-            btn.addEventListener('click', function (event) {
-                event.preventDefault();
-                document.location.href = 'user.php?uid=0&back=users.php';
-            });
+                        var restoreBtns = document.querySelectorAll('.js-restore-user');
+                        for (var k = 0; k < restoreBtns.length; k++) {
+                            restoreBtns[k].addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                var uid = parseInt(ev.currentTarget.getAttribute('data-id'), 10);
+                                if (uid > 0) {
+                                    executeUserAction(uid, <?php echo ACTION_RESTORE; ?>);
+                                }
+                            });
+                        }
+
+                        var searchInput = document.getElementById('user_search');
+                        if (searchInput) {
+                            searchInput.addEventListener('input', function () {
+                                var term = searchInput.value.trim().toLowerCase();
+                                var cards = document.querySelectorAll('.admin_user_card');
+                                var visible = 0;
+                                for (var n = 0; n < cards.length; n++) {
+                                    var hay = cards[n].getAttribute('data-search') || '';
+                                    if (term === '' || hay.indexOf(term) !== -1) {
+                                        cards[n].style.display = '';
+                                        visible++;
+                                    } else {
+                                        cards[n].style.display = 'none';
+                                    }
+                                }
+                                var emptyBox = document.getElementById('search_empty_state');
+                                if (emptyBox) {
+                                    emptyBox.style.display = (visible === 0 && cards.length > 0) ? 'block' : 'none';
+                                }
+                            });
+                        }
+                    });
+
+                    function executeUserAction(uid, actionCode) {
+                        fade('confirm', 'out', 100, 0);
+                        fade('overlay', 'out', 100, 0);
+
+                        var xhr = new XMLHttpRequest();
+                        var formData = new FormData();
+                        xhr.open('post', 'user_manager.php');
+                        formData.append('uid', uid);
+                        formData.append('action', actionCode);
+                        xhr.responseType = 'json';
+                        xhr.send(formData);
+
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                pendingUid = 0;
+                                pendingAction = null;
+                                if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                    j_alert('alert', xhr.response.message);
+                                    window.setTimeout(function () {
+                                        window.location.reload();
+                                    }, 1100);
+                                } else {
+                                    var msg = (xhr.response && xhr.response.message) ? xhr.response.message : "Operazione non completata";
+                                    j_alert('error', msg);
+                                }
+                            }
+                        };
+                    }
+                })();
             </script>
         </div>
     </body>

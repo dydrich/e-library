@@ -12,41 +12,64 @@ check_session();
 $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
-$active = " WHERE active = 1 ";
-if (!isset($_GET['active'])) {
-	$active = " WHERE uid != 1";
-}
-else {
+$_SESSION['area'] = 'admin';
+
+$activeFilter = 'all';
+$whereSql = " WHERE uid != 1";
+if (isset($_GET['active'])) {
 	$activeFlag = (int) $_GET['active'];
-	$active = " WHERE active = {$activeFlag} AND uid != 1";
+	if ($activeFlag === 1) {
+		$activeFilter = 'active';
+		$whereSql = " WHERE active = 1 AND uid != 1";
+	}
+	else if ($activeFlag === 0) {
+		$activeFilter = 'inactive';
+		$whereSql = " WHERE active = 0 AND uid != 1";
+	}
 }
 
-$r_users = null;
+$users = [];
+$countAll = 0;
+$countActive = 0;
+$countInactive = 0;
+
 try {
-	$r_users = $db->executeQuery("SELECT * FROM rb_users $active ORDER BY lastname, firstname");
-	$users = [];
-	if ($r_users->num_rows > 0) {
+	$countAll = (int) $db->executeCount("SELECT COUNT(*) FROM rb_users WHERE uid != 1");
+	$countActive = (int) $db->executeCount("SELECT COUNT(*) FROM rb_users WHERE active = 1 AND uid != 1");
+	$countInactive = (int) $db->executeCount("SELECT COUNT(*) FROM rb_users WHERE active = 0 AND uid != 1");
+
+	$r_users = $db->executeQuery("SELECT * FROM rb_users {$whereSql} ORDER BY lastname, firstname");
+	if ($r_users && $r_users->num_rows > 0) {
+		$roleStmt = $db->prepare("SELECT rid FROM rb_user_roles WHERE uid = ?");
 		while ($row = $r_users->fetch_assoc()) {
-			$rs = $db->executeQuery("SELECT rid FROM rb_user_roles WHERE uid = ".$row['uid']);
-			$row['role'] = null;
-			$row['person_in_charge'] = null;
-			while ($r = $rs->fetch_assoc()) {
-				if ($r['rid'] != 3) {
-					$row['role'] = $r['rid'];
-				}
-				else {
-					$row['person_in_charge'] = 1;
-				}
+			$uid = (int) $row['uid'];
+			$roleStmt->bind_param("i", $uid);
+			$roleStmt->execute();
+			$rs = $roleStmt->get_result();
+
+			$roleIds = [];
+			while ($rs && ($r = $rs->fetch_assoc())) {
+				$roleIds[] = (int) $r['rid'];
 			}
+
+			// Determine primary display role (Admin > Librarian > Student)
+			if (in_array(User::$ADMIN, $roleIds, true)) {
+				$row['role'] = User::$ADMIN;
+			}
+			else if (in_array(User::$LIBRARIAN, $roleIds, true)) {
+				$row['role'] = User::$LIBRARIAN;
+			}
+			else {
+				$row['role'] = User::$STUDENT;
+			}
+			$row['roles'] = $roleIds;
 			$users[] = $row;
 		}
+		$roleStmt->close();
 	}
 } catch (MySQLException $ex) {
 	$ex->redirect();
 }
-
-$nav_link = "users.php";
-$nav_final_letter = "i";
 
 $drawer_label = "Utenti";
 
