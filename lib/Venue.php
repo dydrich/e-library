@@ -130,7 +130,7 @@ class Venue
     }
 
     public function update() {
-        $sql = "UPDATE rb_venues SET name = '{$this->venueName}', code = '{$this->venueCode}'} WHERE vid = {$this->venueId})";
+        $sql = "UPDATE rb_venues SET name = '{$this->venueName}', code = '{$this->venueCode}' WHERE vid = {$this->venueId}";
         $this->datasource->executeUpdate($sql);
     }
 
