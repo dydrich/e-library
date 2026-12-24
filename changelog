@@ -1,3 +1,7 @@
+0.9.4
+nuova area Studente (student/index.php, books.php, loans.php, menu.php, _bootstrap.php) con tema fisso teal (getTheme('student')) e layout moderno coerente con class_librarian/ e librarian/: dashboard personale con KPI (prestiti in corso, prenotazioni attive, libri disponibili, restituiti) e ricerca rapida, catalogo libri in sola consultazione con copertine, filtri a pillole, ricerca live e stato disponibilità rispettoso della privacy, e riepilogo personale di prestiti/prenotazioni/storico
+collegata l'Area Studente in welcome.php (card di accesso), share/header.php (etichetta "Area Studente") e share/footer.php (voce nel menu cambio profilo)
+
 0.9.3
 attivati i temi fissi per ruolo tramite getTheme() in lib/functions.lib.php (base: light_blue, admin: bluegray, student: teal, class_librarian: indigo, librarian: purple) con auto-rilevamento da SCRIPT_NAME e fallback a light_blue
 semplificata l'architettura CSS estraendo css/base/index.css e css/base/reg.css condivisi e riducendo ciascun tema in css/site_themes/*/theme.css (25 variabili :root); rimossi i 18 file duplicati index.css/reg.css e aggiornati tutti i 44 template PHP (base/index.css?v=8, base/reg.css?v=13, theme.css?v=1)
