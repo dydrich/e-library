@@ -39,7 +39,7 @@ switch ($action) {
 			$stmt->bind_param("ss", $name, $val);
 			$stmt->execute();
 			$stmt->close();
-			require_once "../lib/load_env.php";
+			require "../lib/load_env.php";
 			$db->executeUpdate("COMMIT");
 		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
@@ -84,7 +84,7 @@ switch ($action) {
 			$stmt->bind_param("si", $val, $sid);
 			$stmt->execute();
 			$stmt->close();
-			require_once "../lib/load_env.php";
+			require "../lib/load_env.php";
 			$db->executeUpdate("COMMIT");
 			print $val;
 			exit;
