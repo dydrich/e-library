@@ -1,3 +1,6 @@
+0.8.15
+correzione errore di sintassi SQL in lib/Venue.php (Venue::update()) rimuovendo i caratteri superflui `}` e `)` che impedivano il salvataggio delle modifiche a una sede da admin/school_complex.php
+
 0.8.14
 restyling globale delle finestre di messaggio (Successo, Errore, Conferma, Informazioni, Attendi) e del menu cambio profilo in share/footer.php e footer.php con card moderne centrate in viewport (position: fixed), badge icona colorati, overlay sfocato e pulsanti allineati
 aggiornamento cache-busting CSS (reg.css?v=11, index.css?v=7) e ritocco placeholder campo ricerca in class_students.html.php
