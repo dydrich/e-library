@@ -1,3 +1,7 @@
+0.8.17
+centralizzati i colori del tema light_blue (index.css e reg.css) in 25 variabili CSS :root (--main-50..--main-900, superfici, link scuri, ombre e focus ring), lasciando invariati colori neutri e semantici
+allineati tutti gli altri 8 temi in css/site_themes (bluegray, blue_orange, blue_red, cyan, indigo, pink, purple, teal) alla struttura aggiornata di light_blue con parità strutturale completa (solo blocco :root personalizzato per tema)
+
 0.8.16
 correzione errore di sintassi SQL in lib/Room.php (Room::update()) rimuovendo la parentesi `)` superflua che impediva il salvataggio delle modifiche a un locale da admin/room.php
 correzione doppio decremento del contatore armadi in lib/Room.php (Room::updateBookcaseData()) durante l'eliminazione di un armadio
