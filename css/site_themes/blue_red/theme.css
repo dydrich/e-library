@@ -1,0 +1,27 @@
+:root {
+    --mdc-theme-primary: #01579B !important;
+    --mdc-theme-secondary: #FF1744 !important;
+    --accent-color: #01579B !important;
+    --main-50: #ffebee;
+    --main-50-alt: #fce4ec;
+    --main-100: #ffcdd2;
+    --main-300: #e57373;
+    --main-500: #b71c1c;
+    --main-700: #9a0f0f;
+    --main-800: #8e0000;
+    --main-900: #7F0000;
+    --main-surface: #fff8f8;
+    --main-surface-alt: #fff3f3;
+    --main-surface-grad: #ffefef;
+    --main-link-dark: #01579B;
+    --main-nav-link: #003366;
+    --main-badge-text: #7F0000;
+    --main-shadow: rgba(127, 0, 0, 0.22);
+    --main-shadow-hover: rgba(127, 0, 0, 0.28);
+    --main-shadow-soft: rgba(127, 0, 0, 0.10);
+    --main-focus-ring: rgba(154, 15, 15, 0.16);
+    --main-focus-ring-sm: rgba(154, 15, 15, 0.14);
+    --main-focus-ring-xs: rgba(154, 15, 15, 0.12);
+    --main-tint-soft: rgba(154, 15, 15, 0.10);
+    --main-overlay-soft: rgba(255, 235, 238, .6);
+}

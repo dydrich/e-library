@@ -1,3 +1,8 @@
+0.9.3
+attivati i temi fissi per ruolo tramite getTheme() in lib/functions.lib.php (base: light_blue, admin: bluegray, student: teal, class_librarian: indigo, librarian: purple) con auto-rilevamento da SCRIPT_NAME e fallback a light_blue
+semplificata l'architettura CSS estraendo css/base/index.css e css/base/reg.css condivisi e riducendo ciascun tema in css/site_themes/*/theme.css (25 variabili :root); rimossi i 18 file duplicati index.css/reg.css e aggiornati tutti i 44 template PHP (base/index.css?v=8, base/reg.css?v=13, theme.css?v=1)
+applicati fix di contrasto WCAG AA (>= 4.5:1) su --mdc-theme-secondary e --accent-color dei 5 temi attivi: light_blue (#c62828, 5.62:1), bluegray (#b85600, 4.81:1), teal (#00796B, 5.32:1), indigo (#c2185b, 5.87:1), purple (#8c6d00, 4.88:1)
+
 0.9.2
 centralizzati i colori del tema light_blue (index.css e reg.css) in 25 variabili CSS :root (--main-50..--main-900, superfici, link scuri, ombre e focus ring), lasciando invariati colori neutri e semantici
 allineati tutti gli altri 8 temi in css/site_themes (bluegray, blue_orange, blue_red, cyan, indigo, pink, purple, teal) alla struttura aggiornata di light_blue con parità strutturale completa (solo blocco :root personalizzato per tema)
