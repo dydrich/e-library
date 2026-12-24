@@ -8,7 +8,7 @@
     <link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
     <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
     <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
-    <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=11" type="text/css" media="screen,projection" />
+    <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css?v=12" type="text/css" media="screen,projection" />
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
     <script type="application/javascript" src="../js/page.js"></script>
@@ -22,7 +22,7 @@
             <div class="admin_dash_welcome">
                 <div class="admin_dash_welcome_text">
                     <h1>Ciao, <?php echo htmlspecialchars($user->getFullName(), ENT_QUOTES, 'UTF-8'); ?></h1>
-                    <p>Panoramica del catalogo e accesso rapido agli strumenti della biblioteca.</p>
+                    <p>Panoramica del catalogo, prenotazioni di classe e accesso rapido agli strumenti della biblioteca.</p>
                 </div>
                 <div class="admin_header_actions">
                     <span class="admin_dash_year_pill">
@@ -37,22 +37,24 @@
             </div>
 
             <div class="admin_dash_kpis">
+                <a href="loans.php?status=reserved" class="admin_kpi_card" style="--kpi-color: #d97706; --kpi-bg: #fffbeb;">
+                    <div class="admin_kpi_top">
+                        <span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">swap_horiz</i></span>
+                        <span class="admin_kpi_label">Prestiti e prenotazioni</span>
+                    </div>
+                    <div class="admin_kpi_value"><?php echo $stats['reserved_loans'] + $stats['active_loans']; ?></div>
+                    <div class="admin_kpi_meta">
+                        <?php echo $stats['reserved_loans']; ?> prenotat<?php echo $stats['reserved_loans'] === 1 ? 'o' : 'i'; ?> · <?php echo $stats['active_loans']; ?> in corso<?php if ($stats['overdue_loans'] > 0): ?> · <strong style="color:#dc2626;"><?php echo $stats['overdue_loans']; ?> scad.</strong><?php endif; ?>
+                    </div>
+                </a>
+
                 <a href="library.php" class="admin_kpi_card" style="--kpi-color: #1565c0; --kpi-bg: #e3f2fd;">
                     <div class="admin_kpi_top">
                         <span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">menu_book</i></span>
                         <span class="admin_kpi_label">Libri in catalogo</span>
                     </div>
                     <div class="admin_kpi_value"><?php echo $stats['books']; ?></div>
-                    <div class="admin_kpi_meta">Volumi archiviati</div>
-                </a>
-
-                <a href="categories.php" class="admin_kpi_card" style="--kpi-color: #00796b; --kpi-bg: #e0f2f1;">
-                    <div class="admin_kpi_top">
-                        <span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">category</i></span>
-                        <span class="admin_kpi_label">Categorie</span>
-                    </div>
-                    <div class="admin_kpi_value"><?php echo $stats['categories']; ?></div>
-                    <div class="admin_kpi_meta">Generi e codici</div>
+                    <div class="admin_kpi_meta"><?php echo $stats['categories']; ?> <?php echo $stats['categories'] === 1 ? 'categoria' : 'categorie'; ?></div>
                 </a>
 
                 <a href="classes.php" class="admin_kpi_card" style="--kpi-color: #7b1fa2; --kpi-bg: #f3e5f5;">
@@ -66,7 +68,7 @@
                     </div>
                 </a>
 
-                <a href="library.php" class="admin_kpi_card" style="--kpi-color: #ef6c00; --kpi-bg: #fff3e0;">
+                <a href="library.php" class="admin_kpi_card" style="--kpi-color: #00796b; --kpi-bg: #e0f2f1;">
                     <div class="admin_kpi_top">
                         <span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">dashboard</i></span>
                         <span class="admin_kpi_label">Armadi</span>
@@ -83,6 +85,15 @@
             </div>
 
             <div class="admin_dash_actions">
+                <a href="loans.php" class="admin_action_card" style="--act-color: #d97706; --act-bg: #fffbeb;">
+                    <span class="admin_action_icon"><i class="material-icons" aria-hidden="true">swap_horiz</i></span>
+                    <span class="admin_action_body">
+                        <span class="admin_action_title">Prestiti e prenotazioni</span>
+                        <span class="admin_action_desc">Conferma consegne prenotate, registra restituzioni e nuovi prestiti</span>
+                    </span>
+                    <i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
+                </a>
+
                 <a href="library.php" class="admin_action_card" style="--act-color: #1565c0; --act-bg: #e3f2fd;">
                     <span class="admin_action_icon"><i class="material-icons" aria-hidden="true">local_library</i></span>
                     <span class="admin_action_body">
@@ -97,15 +108,6 @@
                     <span class="admin_action_body">
                         <span class="admin_action_title">Inserisci nuovo libro</span>
                         <span class="admin_action_desc">Registra un nuovo volume con collocazione e copertina</span>
-                    </span>
-                    <i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
-                </a>
-
-                <a href="categories.php" class="admin_action_card" style="--act-color: #00796b; --act-bg: #e0f2f1;">
-                    <span class="admin_action_icon"><i class="material-icons" aria-hidden="true">category</i></span>
-                    <span class="admin_action_body">
-                        <span class="admin_action_title">Categorie</span>
-                        <span class="admin_action_desc">Organizza i generi letterari e i codici di inventario</span>
                     </span>
                     <i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
                 </a>

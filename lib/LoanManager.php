@@ -1,0 +1,594 @@
+<?php
+
+namespace elibrary;
+
+class LoanManager {
+	const STATUS_RESERVED  = 'reserved';
+	const STATUS_ACTIVE    = 'active';
+	const STATUS_RETURNED  = 'returned';
+	const STATUS_CANCELLED = 'cancelled';
+	const STATUS_EXPIRED   = 'expired';
+
+	private $db;
+	private static $schemaChecked = false;
+
+	public function __construct($db) {
+		$this->db = $db;
+	}
+
+	/**
+	 * Ensures rb_loans table and default rb_settings keys exist.
+	 * Safe to call repeatedly; fails gracefully if DB user lacks DDL privilege.
+	 */
+	public function ensureSchema(): bool {
+		if (self::$schemaChecked) {
+			return true;
+		}
+		try {
+			$this->db->executeUpdate("
+				CREATE TABLE IF NOT EXISTS rb_loans (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					bid INT UNSIGNED NOT NULL,
+					student_uid INT UNSIGNED NOT NULL,
+					requested_by_uid INT UNSIGNED NOT NULL,
+					handled_by_uid INT UNSIGNED NULL DEFAULT NULL,
+					cid INT UNSIGNED NULL DEFAULT NULL,
+					status VARCHAR(20) NOT NULL DEFAULT 'reserved',
+					reserved_at DATETIME NULL DEFAULT NULL,
+					expires_at DATETIME NULL DEFAULT NULL,
+					loan_date DATETIME NULL DEFAULT NULL,
+					due_date DATETIME NULL DEFAULT NULL,
+					return_date DATETIME NULL DEFAULT NULL,
+					notes VARCHAR(255) NULL DEFAULT NULL,
+					PRIMARY KEY (id),
+					KEY idx_loans_bid_status (bid, status),
+					KEY idx_loans_student_status (student_uid, status),
+					KEY idx_loans_cid_status (cid, status),
+					KEY idx_loans_status_expires (status, expires_at)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
+
+			$defaults = [
+				'max_loans_per_student' => '1',
+				'reservation_days' => '5',
+				'loan_days' => '30',
+			];
+			$checkStmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_settings WHERE var = ?");
+			$insStmt = $this->db->prepare("INSERT INTO rb_settings (var, value, readonly) VALUES (?, ?, 0)");
+			foreach ($defaults as $var => $val) {
+				$checkStmt->bind_param("s", $var);
+				$checkStmt->execute();
+				$res = $checkStmt->get_result();
+				$row = $res ? $res->fetch_assoc() : null;
+				if (!$row || (int) $row['cnt'] === 0) {
+					$insStmt->bind_param("ss", $var, $val);
+					$insStmt->execute();
+					if (isset($_SESSION['__config__']) && is_array($_SESSION['__config__'])) {
+						$_SESSION['__config__'][$var] = $val;
+					}
+				}
+			}
+			$checkStmt->close();
+			$insStmt->close();
+
+			self::$schemaChecked = true;
+			return true;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Reads configurable limits from rb_settings with safe defaults.
+	 */
+	public function getConfig(): array {
+		$config = [
+			'max_loans_per_student' => 1,
+			'reservation_days' => 5,
+			'loan_days' => 30,
+		];
+		try {
+			$res = $this->db->executeQuery("
+				SELECT var, value
+				FROM rb_settings
+				WHERE var IN ('max_loans_per_student', 'reservation_days', 'loan_days')
+			");
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$key = (string) $row['var'];
+					$val = (int) trim((string) $row['value']);
+					if ($key === 'max_loans_per_student') {
+						$config[$key] = max(0, $val);
+					} else if ($val > 0) {
+						$config[$key] = $val;
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+			// Fall back to defaults
+		}
+		return $config;
+	}
+
+	/**
+	 * Marks reservations past their expires_at timestamp as expired.
+	 */
+	public function expireStaleReservations(): void {
+		try {
+			$this->db->executeUpdate("
+				UPDATE rb_loans
+				SET status = 'expired'
+				WHERE status = 'reserved'
+				  AND expires_at IS NOT NULL
+				  AND expires_at < NOW()
+			");
+		} catch (\Throwable $e) {
+			// Ignore if table not yet present
+		}
+	}
+
+	/**
+	 * Returns the active class row managed by the given user (via rb_classes.charged), or null.
+	 */
+	public function getManagedClassForUser(int $uid): ?array {
+		if ($uid <= 0) {
+			return null;
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT cid, year, section, start, active, charged
+				FROM rb_classes
+				WHERE charged = ? AND active = 1
+				ORDER BY cid ASC
+				LIMIT 1
+			");
+			$stmt->bind_param("i", $uid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+			return $row ?: null;
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Returns map [bid => loan row] for all currently reserved or active books.
+	 */
+	public function getBookAvailabilityMap(): array {
+		$this->expireStaleReservations();
+		$map = [];
+		try {
+			$res = $this->db->executeQuery("
+				SELECT l.id, l.bid, l.student_uid, l.cid, l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date,
+				       u.firstname AS student_first, u.lastname AS student_last
+				FROM rb_loans l
+				LEFT JOIN rb_users u ON u.uid = l.student_uid
+				WHERE l.status IN ('reserved', 'active')
+				ORDER BY l.id DESC
+			");
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$bid = (int) $row['bid'];
+					if (!isset($map[$bid])) {
+						$map[$bid] = $row;
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+			// Return empty availability map
+		}
+		return $map;
+	}
+
+	/**
+	 * Returns classmates of a class with their current active/reserved loan count and active book title.
+	 */
+	public function getClassStudentsWithLoanStatus(int $cid): array {
+		$this->expireStaleReservations();
+		$students = [];
+		try {
+			$stmt = $this->db->prepare("
+				SELECT u.uid, u.firstname, u.lastname, u.username, u.active
+				FROM rb_users u
+				WHERE u.class = ?
+				ORDER BY u.lastname ASC, u.firstname ASC
+			");
+			$stmt->bind_param("i", $cid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$uid = (int) $row['uid'];
+					$row['uid'] = $uid;
+					$row['reserved_count'] = 0;
+					$row['active_count'] = 0;
+					$row['total_open'] = 0;
+					$row['open_books'] = [];
+					$students[$uid] = $row;
+				}
+			}
+			$stmt->close();
+
+			if (count($students) > 0) {
+				$lStmt = $this->db->prepare("
+					SELECT l.id, l.bid, l.student_uid, l.status, l.expires_at, l.due_date, b.title
+					FROM rb_loans l
+					INNER JOIN rb_books b ON b.bid = l.bid
+					INNER JOIN rb_users u ON u.uid = l.student_uid
+					WHERE u.class = ? AND l.status IN ('reserved', 'active')
+					ORDER BY l.id DESC
+				");
+				$lStmt->bind_param("i", $cid);
+				$lStmt->execute();
+				$lRes = $lStmt->get_result();
+				if ($lRes) {
+					while ($lr = $lRes->fetch_assoc()) {
+						$suid = (int) $lr['student_uid'];
+						if (!isset($students[$suid])) {
+							continue;
+						}
+						if ($lr['status'] === self::STATUS_RESERVED) {
+							$students[$suid]['reserved_count']++;
+						} else if ($lr['status'] === self::STATUS_ACTIVE) {
+							$students[$suid]['active_count']++;
+						}
+						$students[$suid]['total_open']++;
+						$students[$suid]['open_books'][] = $lr;
+					}
+				}
+				$lStmt->close();
+			}
+		} catch (\Throwable $e) {
+			// Return whatever was loaded
+		}
+		return array_values($students);
+	}
+
+	/**
+	 * Creates a reservation on behalf of a classmate.
+	 * Returns ['ok' => bool, 'message' => string, 'loan_id' => int|null].
+	 */
+	public function createReservation(int $bid, int $studentUid, int $requestedByUid, int $cid, string $notes = ''): array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		$cfg = $this->getConfig();
+		$maxLoans = $cfg['max_loans_per_student'];
+		$reservationDays = $cfg['reservation_days'];
+		$notes = mb_substr(trim($notes), 0, 250, 'UTF-8');
+
+		if ($bid <= 0 || $studentUid <= 0 || $cid <= 0) {
+			return ['ok' => false, 'message' => 'Dati prenotazione non validi.'];
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+
+			// Verify book exists
+			$bStmt = $this->db->prepare("SELECT bid, title FROM rb_books WHERE bid = ? LIMIT 1");
+			$bStmt->bind_param("i", $bid);
+			$bStmt->execute();
+			$bRes = $bStmt->get_result();
+			$bookRow = $bRes ? $bRes->fetch_assoc() : null;
+			$bStmt->close();
+			if (!$bookRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Il libro selezionato non esiste in catalogo.'];
+			}
+
+			// Verify classmate belongs to the managed class
+			$sStmt = $this->db->prepare("SELECT uid, firstname, lastname FROM rb_users WHERE uid = ? AND class = ? LIMIT 1");
+			$sStmt->bind_param("ii", $studentUid, $cid);
+			$sStmt->execute();
+			$sRes = $sStmt->get_result();
+			$studRow = $sRes ? $sRes->fetch_assoc() : null;
+			$sStmt->close();
+			if (!$studRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Puoi prenotare libri solo per gli studenti della tua classe.'];
+			}
+
+			// Lock & check book availability
+			$availStmt = $this->db->prepare("SELECT id, status FROM rb_loans WHERE bid = ? AND status IN ('reserved', 'active') LIMIT 1 FOR UPDATE");
+			$availStmt->bind_param("i", $bid);
+			$availStmt->execute();
+			$availRes = $availStmt->get_result();
+			$existing = $availRes ? $availRes->fetch_assoc() : null;
+			$availStmt->close();
+			if ($existing) {
+				$this->db->executeUpdate("ROLLBACK");
+				$msg = ($existing['status'] === self::STATUS_ACTIVE)
+					? 'Questo libro risulta attualmente in prestito.'
+					: 'Questo libro è già stato prenotato.';
+				return ['ok' => false, 'message' => $msg];
+			}
+
+			// Check per-student active + reserved limit
+			if ($maxLoans > 0) {
+				$cntStmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_loans WHERE student_uid = ? AND status IN ('reserved', 'active')");
+				$cntStmt->bind_param("i", $studentUid);
+				$cntStmt->execute();
+				$cntRes = $cntStmt->get_result();
+				$cntRow = $cntRes ? $cntRes->fetch_assoc() : null;
+				$cntStmt->close();
+				$openCount = $cntRow ? (int) $cntRow['cnt'] : 0;
+				if ($openCount >= $maxLoans) {
+					$this->db->executeUpdate("ROLLBACK");
+					$studName = trim($studRow['firstname'] . ' ' . $studRow['lastname']);
+					$limitWord = $maxLoans === 1 ? '1 libro' : ($maxLoans . ' libri');
+					return ['ok' => false, 'message' => $studName . ' ha già raggiunto il limite massimo di ' . $limitWord . ' tra prestiti e prenotazioni.'];
+				}
+			}
+
+			$insStmt = $this->db->prepare("
+				INSERT INTO rb_loans (bid, student_uid, requested_by_uid, cid, status, reserved_at, expires_at, notes)
+				VALUES (?, ?, ?, ?, 'reserved', NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?)
+			");
+			$notesParam = ($notes !== '') ? $notes : null;
+			$insStmt->bind_param("iiiiis", $bid, $studentUid, $requestedByUid, $cid, $reservationDays, $notesParam);
+			$insStmt->execute();
+			$loanId = (int) $insStmt->insert_id;
+			$insStmt->close();
+
+			$this->db->executeUpdate("COMMIT");
+			$studName = trim($studRow['firstname'] . ' ' . $studRow['lastname']);
+			return [
+				'ok' => true,
+				'loan_id' => $loanId,
+				'message' => 'Prenotazione registrata per ' . $studName . ' (valida ' . $reservationDays . ' giorni).',
+			];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante la registrazione della prenotazione.'];
+		}
+	}
+
+	/**
+	 * Cancels a pending reservation (reserved -> cancelled).
+	 */
+	public function cancelReservation(int $loanId, int $actorUid, bool $isLibrarian = false, int $managedCid = 0): array {
+		$this->ensureSchema();
+		if ($loanId <= 0) {
+			return ['ok' => false, 'message' => 'Prenotazione non valida.'];
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+			$stmt = $this->db->prepare("SELECT id, cid, status FROM rb_loans WHERE id = ? LIMIT 1 FOR UPDATE");
+			$stmt->bind_param("i", $loanId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+
+			if (!$row) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Prenotazione non trovata.'];
+			}
+			if ($row['status'] !== self::STATUS_RESERVED) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Solo le prenotazioni in attesa possono essere annullate.'];
+			}
+			if (!$isLibrarian && (int) $row['cid'] !== $managedCid) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Non sei autorizzato ad annullare questa prenotazione.'];
+			}
+
+			$upd = $this->db->prepare("UPDATE rb_loans SET status = 'cancelled', handled_by_uid = ? WHERE id = ?");
+			$upd->bind_param("ii", $actorUid, $loanId);
+			$upd->execute();
+			$upd->close();
+
+			$this->db->executeUpdate("COMMIT");
+			return ['ok' => true, 'message' => 'Prenotazione annullata. Il libro è di nuovo disponibile.'];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => "Errore durante l'annullamento della prenotazione."];
+		}
+	}
+
+	/**
+	 * Confirms physical handover of a reserved book (reserved -> active).
+	 */
+	public function confirmLoan(int $loanId, int $librarianUid): array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		$cfg = $this->getConfig();
+		$loanDays = $cfg['loan_days'];
+
+		if ($loanId <= 0) {
+			return ['ok' => false, 'message' => 'Richiesta non valida.'];
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+			$stmt = $this->db->prepare("SELECT id, status FROM rb_loans WHERE id = ? LIMIT 1 FOR UPDATE");
+			$stmt->bind_param("i", $loanId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+
+			if (!$row) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Prenotazione non trovata.'];
+			}
+			if ($row['status'] !== self::STATUS_RESERVED) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Questa prenotazione non è più attiva o è scaduta.'];
+			}
+
+			$upd = $this->db->prepare("
+				UPDATE rb_loans
+				SET status = 'active',
+				    loan_date = NOW(),
+				    due_date = DATE_ADD(NOW(), INTERVAL ? DAY),
+				    handled_by_uid = ?
+				WHERE id = ?
+			");
+			$upd->bind_param("iii", $loanDays, $librarianUid, $loanId);
+			$upd->execute();
+			$upd->close();
+
+			$this->db->executeUpdate("COMMIT");
+			return ['ok' => true, 'message' => 'Consegna confermata: prestito avviato (' . $loanDays . ' giorni).'];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante la conferma del prestito.'];
+		}
+	}
+
+	/**
+	 * Registers book return (active -> returned).
+	 */
+	public function returnLoan(int $loanId, int $librarianUid): array {
+		$this->ensureSchema();
+		if ($loanId <= 0) {
+			return ['ok' => false, 'message' => 'Prestito non valido.'];
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+			$stmt = $this->db->prepare("SELECT id, status FROM rb_loans WHERE id = ? LIMIT 1 FOR UPDATE");
+			$stmt->bind_param("i", $loanId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+
+			if (!$row) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Prestito non trovato.'];
+			}
+			if ($row['status'] !== self::STATUS_ACTIVE) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Questo prestito non risulta in corso.'];
+			}
+
+			$upd = $this->db->prepare("
+				UPDATE rb_loans
+				SET status = 'returned',
+				    return_date = NOW(),
+				    handled_by_uid = ?
+				WHERE id = ?
+			");
+			$upd->bind_param("ii", $librarianUid, $loanId);
+			$upd->execute();
+			$upd->close();
+
+			$this->db->executeUpdate("COMMIT");
+			return ['ok' => true, 'message' => 'Restituzione registrata. Il libro è di nuovo disponibile.'];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante la registrazione della restituzione.'];
+		}
+	}
+
+	/**
+	 * Creates an immediate active loan at the librarian desk.
+	 */
+	public function createDirectLoan(int $bid, int $studentUid, int $librarianUid, string $notes = ''): array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		$cfg = $this->getConfig();
+		$maxLoans = $cfg['max_loans_per_student'];
+		$loanDays = $cfg['loan_days'];
+		$notes = mb_substr(trim($notes), 0, 250, 'UTF-8');
+
+		if ($bid <= 0 || $studentUid <= 0) {
+			return ['ok' => false, 'message' => 'Seleziona un libro e uno studente validi.'];
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+
+			$bStmt = $this->db->prepare("SELECT bid, title FROM rb_books WHERE bid = ? LIMIT 1");
+			$bStmt->bind_param("i", $bid);
+			$bStmt->execute();
+			$bRes = $bStmt->get_result();
+			$bookRow = $bRes ? $bRes->fetch_assoc() : null;
+			$bStmt->close();
+			if (!$bookRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Libro non trovato.'];
+			}
+
+			$sStmt = $this->db->prepare("SELECT uid, firstname, lastname, class FROM rb_users WHERE uid = ? LIMIT 1");
+			$sStmt->bind_param("i", $studentUid);
+			$sStmt->execute();
+			$sRes = $sStmt->get_result();
+			$studRow = $sRes ? $sRes->fetch_assoc() : null;
+			$sStmt->close();
+			if (!$studRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Studente non trovato.'];
+			}
+
+			$availStmt = $this->db->prepare("SELECT id, status FROM rb_loans WHERE bid = ? AND status IN ('reserved', 'active') LIMIT 1 FOR UPDATE");
+			$availStmt->bind_param("i", $bid);
+			$availStmt->execute();
+			$availRes = $availStmt->get_result();
+			$existing = $availRes ? $availRes->fetch_assoc() : null;
+			$availStmt->close();
+			if ($existing) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Questo libro è già prenotato o in prestito.'];
+			}
+
+			if ($maxLoans > 0) {
+				$cntStmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_loans WHERE student_uid = ? AND status IN ('reserved', 'active')");
+				$cntStmt->bind_param("i", $studentUid);
+				$cntStmt->execute();
+				$cntRes = $cntStmt->get_result();
+				$cntRow = $cntRes ? $cntRes->fetch_assoc() : null;
+				$cntStmt->close();
+				$openCount = $cntRow ? (int) $cntRow['cnt'] : 0;
+				if ($openCount >= $maxLoans) {
+					$this->db->executeUpdate("ROLLBACK");
+					$studName = trim($studRow['firstname'] . ' ' . $studRow['lastname']);
+					$limitWord = $maxLoans === 1 ? '1 libro' : ($maxLoans . ' libri');
+					return ['ok' => false, 'message' => $studName . ' ha già raggiunto il limite massimo di ' . $limitWord . '.'];
+				}
+			}
+
+			$cid = !empty($studRow['class']) ? (int) $studRow['class'] : null;
+			$notesParam = ($notes !== '') ? $notes : null;
+			$insStmt = $this->db->prepare("
+				INSERT INTO rb_loans (bid, student_uid, requested_by_uid, handled_by_uid, cid, status, loan_date, due_date, notes)
+				VALUES (?, ?, ?, ?, ?, 'active', NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?)
+			");
+			$insStmt->bind_param("iiiiiis", $bid, $studentUid, $librarianUid, $librarianUid, $cid, $loanDays, $notesParam);
+			$insStmt->execute();
+			$loanId = (int) $insStmt->insert_id;
+			$insStmt->close();
+
+			$this->db->executeUpdate("COMMIT");
+			return ['ok' => true, 'loan_id' => $loanId, 'message' => 'Prestito registrato (' . $loanDays . ' giorni).'];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante la registrazione del prestito.'];
+		}
+	}
+
+	/**
+	 * Formats a MySQL DATETIME string as Italian dd/mm/yyyy.
+	 */
+	public static function formatDate(?string $dt): string {
+		if (!$dt) {
+			return '';
+		}
+		$ts = strtotime($dt);
+		return $ts ? date('d/m/Y', $ts) : '';
+	}
+}

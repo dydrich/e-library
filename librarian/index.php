@@ -6,6 +6,7 @@
  * Time: 21.37
  */
 require_once "../lib/start.php";
+require_once "../lib/LoanManager.php";
 
 if (defined('APP_DEBUG') && APP_DEBUG) {
 	ini_set("display_errors", "1");
@@ -18,6 +19,10 @@ check_role($user, User::$LIBRARIAN);
 $_SESSION['area'] = 'librarian';
 $drawer_label = "Dashboard";
 
+$loanManager = new \elibrary\LoanManager($db);
+$loanManager->ensureSchema();
+$loanManager->expireStaleReservations();
+
 $stats = [
 	'books' => 0,
 	'categories' => 0,
@@ -26,6 +31,9 @@ $stats = [
 	'venues' => 0,
 	'rooms' => 0,
 	'bookcases' => 0,
+	'reserved_loans' => 0,
+	'active_loans' => 0,
+	'overdue_loans' => 0,
 	'current_year' => 'Non impostato',
 ];
 
@@ -50,6 +58,9 @@ $stats['students'] = (int) $safeScalar("
 $stats['venues'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_venues", 0);
 $stats['rooms'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_rooms", 0);
 $stats['bookcases'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_bookcases", 0);
+$stats['reserved_loans'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_loans WHERE status = 'reserved'", 0);
+$stats['active_loans'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_loans WHERE status = 'active'", 0);
+$stats['overdue_loans'] = (int) $safeScalar("SELECT COUNT(*) FROM rb_loans WHERE status = 'active' AND due_date IS NOT NULL AND due_date < NOW()", 0);
 $stats['current_year'] = (string) $safeScalar("SELECT year FROM rb_years WHERE current_year = 1 LIMIT 1", 'Non impostato');
 
 $recentBooks = [];
