@@ -57,4 +57,15 @@ if ($managedClass) {
 	];
 }
 
+if (in_array(User::$STUDENT, $roles, true) || count($areaCards) === 0) {
+	$areaCards[] = [
+		'link' => 'student/index.php',
+		'color' => '00796b',
+		'bg' => 'e0f2f1',
+		'label' => 'Studente',
+		'desc' => 'Consulta il catalogo libri, i tuoi prestiti e le prenotazioni',
+		'icon' => 'menu_book',
+	];
+}
+
 include "welcome.html.php";

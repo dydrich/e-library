@@ -18,6 +18,8 @@ if(count($roles) > 0) {
 			$currentArea = (string) ($_SESSION['area'] ?? '');
 			if ($currentArea === 'class_librarian') {
 				$areaLabel = "Biblioteca di classe";
+			} else if ($currentArea === 'student') {
+				$areaLabel = "Studente";
 			} else if ($currentArea === 'admin' || $user->getCurrentRole() == User::$ADMIN) {
 				$areaLabel = "Amministrazione";
 			} else {

@@ -139,6 +139,9 @@ if (isset($db) && $user && $user->getUid() > 0) {
 		];
 	}
 }
+if (in_array(User::$STUDENT, $roles, true)) {
+	$profileItems[] = ['href' => '../student/index.php', 'icon' => 'menu_book', 'label' => 'Area Studente'];
+}
 foreach ($profileItems as $pi):
 ?>
     <div class="profile_item">
