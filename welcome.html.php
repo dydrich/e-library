@@ -25,31 +25,27 @@
 				</div>
 
 				<div class="welcome_roles">
-					<?php
-					foreach ($roles as $role) {
-						$idx = (int) $role - 1;
-						$link = $links[$idx] ?? '#';
-						$color = $colors[$idx] ?? '0288d1';
-						$bgColor = $bgColors[$idx] ?? 'e1f5fe';
-						$label = $labels[$idx] ?? 'Utente';
-						$desc = $descriptions[$idx] ?? '';
-						$icon = $icons[$idx] ?? 'person';
-						?>
-						<a href="<?php echo htmlspecialchars($link, ENT_QUOTES, 'UTF-8') ?>" class="welcome_role_card" style="--role-color: #<?php echo $color ?>; --role-bg: #<?php echo $bgColor ?>;">
-							<span class="welcome_role_icon" aria-hidden="true">
-								<i class="material-icons"><?php echo htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') ?></i>
-							</span>
-							<span class="welcome_role_text">
-								<span class="welcome_role_name">Accedi come <?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
-								<?php if ($desc !== ''): ?>
-									<span class="welcome_role_desc"><?php echo htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') ?></span>
-								<?php endif; ?>
-							</span>
-							<i class="material-icons welcome_role_arrow" aria-hidden="true">chevron_right</i>
-						</a>
-						<?php
-					}
-					?>
+					<?php if (count($areaCards) > 0): ?>
+						<?php foreach ($areaCards as $card): ?>
+							<a href="<?php echo htmlspecialchars($card['link'], ENT_QUOTES, 'UTF-8') ?>" class="welcome_role_card" style="--role-color: #<?php echo $card['color'] ?>; --role-bg: #<?php echo $card['bg'] ?>;">
+								<span class="welcome_role_icon" aria-hidden="true">
+									<i class="material-icons"><?php echo htmlspecialchars($card['icon'], ENT_QUOTES, 'UTF-8') ?></i>
+								</span>
+								<span class="welcome_role_text">
+									<span class="welcome_role_name">Accedi come <?php echo htmlspecialchars($card['label'], ENT_QUOTES, 'UTF-8') ?></span>
+									<?php if ($card['desc'] !== ''): ?>
+										<span class="welcome_role_desc"><?php echo htmlspecialchars($card['desc'], ENT_QUOTES, 'UTF-8') ?></span>
+									<?php endif; ?>
+								</span>
+								<i class="material-icons welcome_role_arrow" aria-hidden="true">chevron_right</i>
+							</a>
+						<?php endforeach; ?>
+					<?php else: ?>
+						<div style="padding: 18px 20px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; font-size: 0.94rem; line-height: 1.55;">
+							<strong style="display: block; color: #0f172a; margin-bottom: 4px;">Account studente attivo</strong>
+							Per consultare la disponibilità dei volumi e richiedere una prenotazione rivolgiti al bibliotecario della tua classe o al docente bibliotecario.
+						</div>
+					<?php endif; ?>
 				</div>
 
 				<div class="welcome_footer_actions">

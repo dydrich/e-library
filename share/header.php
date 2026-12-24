@@ -14,7 +14,17 @@ if(count($roles) > 0) {
 
 	<div id="head_drawer" style="grid-area: drawer; display: flex; flex-direction: row; align-items: center">
 		<div id="head_label" style="width: 100%; text-align: center">
-			<p id="drawer_label" style="width: 100%">Area <?php if($user->getCurrentRole() == User::$ADMIN) echo "Amministrazione"; else echo "Biblioteca"; ?> :: <?php echo $drawer_label ?></p>
+			<?php
+			$currentArea = (string) ($_SESSION['area'] ?? '');
+			if ($currentArea === 'class_librarian') {
+				$areaLabel = "Biblioteca di classe";
+			} else if ($currentArea === 'admin' || $user->getCurrentRole() == User::$ADMIN) {
+				$areaLabel = "Amministrazione";
+			} else {
+				$areaLabel = "Biblioteca";
+			}
+			?>
+			<p id="drawer_label" style="width: 100%">Area <?php echo $areaLabel; ?> :: <?php echo htmlspecialchars((string) ($drawer_label ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
 		</div>
 	</div>
 

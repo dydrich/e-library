@@ -1,3 +1,9 @@
+0.9.0
+nuova area Bibliotecario di classe (class_librarian/index.php, catalog.php, reservations.php, students.php, reservation_manager.php) riservata allo studente responsabile di classe (rb_classes.charged): dashboard KPI, ricerca rapida catalogo con stato disponibilità in tempo reale e privacy tra classi, prenotazione per conto di un compagno della propria classe, elenco compagni e annullamento prenotazioni in attesa
+nuova gestione Prestiti e prenotazioni per il docente bibliotecario (librarian/loans.php, librarian/loan_manager.php) con filtri (Prenotazioni in attesa, Prestiti in corso, In ritardo, Storico), conferma consegna (prenotato -> in prestito), registrazione restituzione, annullamento e creazione prestiti diretti; aggiornati menu e dashboard Area Biblioteca
+motore prestiti/prenotazioni in lib/LoanManager.php con transazioni e lock FOR UPDATE, scadenza automatica prenotazioni, creazione automatica tabella rb_loans (e script manuale sql/001_create_rb_loans.sql) e variabili configurabili da Impostazioni admin in rb_settings: max_loans_per_student (default 1, 0 = illimitato), reservation_days (default 5 giorni), loan_days (default 30 giorni)
+correzione routing ruoli in welcome.php / welcome.html.php e aggiornamento share/header.php e share/footer.php per mostrare dinamicamente la card e il cambio profilo "Bibliotecario di classe" agli studenti incaricati; nuovi stili in reg.css?v=12
+
 0.8.15
 correzione errore di sintassi SQL in lib/Venue.php (Venue::update()) rimuovendo i caratteri superflui `}` e `)` che impedivano il salvataggio delle modifiche a una sede da admin/school_complex.php
 
