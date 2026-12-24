@@ -349,17 +349,40 @@ function formatBytes($bytes, $precision = 2) {
 /**
  * getTheme
  *
- * @desc restituisce il tema selezionato dall'utente, se presente, altrimenti quello di default
+ * @desc restituisce il tema fisso per il ruolo/area corrente, con fallback a light_blue
+ * @param string|null $role ('base'|'admin'|'student'|'class_librarian'|'librarian')
  * @return string (directory tema selezionato)
  *
  */
-function getTheme() {
-	if (isset($_SESSION['__user_theme__'])) {
-		return $_SESSION['__user_theme__'];
+function getTheme($role = null) {
+	$themes = array(
+		'base'            => 'light_blue',
+		'admin'           => 'bluegray',
+		'student'         => 'teal',
+		'class_librarian' => 'indigo',
+		'librarian'       => 'purple',
+	);
+
+	if ($role === null) {
+		$script = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '';
+		if (strpos($script, '/admin/') !== false) {
+			$role = 'admin';
+		}
+		else if (strpos($script, '/class_librarian/') !== false) {
+			$role = 'class_librarian';
+		}
+		else if (strpos($script, '/librarian/') !== false) {
+			$role = 'librarian';
+		}
+		else if (strpos($script, '/student/') !== false) {
+			$role = 'student';
+		}
+		else {
+			$role = 'base';
+		}
 	}
-	else {
-		return $_SESSION['default_theme'];
-	}
+
+	return isset($themes[$role]) ? $themes[$role] : $themes['base'];
 }
 
 /*

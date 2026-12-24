@@ -14,7 +14,8 @@ check_role($user, [User::$ADMIN, User::$LIBRARIAN]);
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
         <title>File uploader</title>
         <link rel="stylesheet" href="../css/general.css" type="text/css" />
-        <link rel="stylesheet" href="../css/site_themes/light_blue/reg.css" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('admin') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/base/reg.css?v=13" type="text/css" media="screen,projection" />
     <script type="text/javascript"></script>
     </head>
 <body style="background-color: #FFF !important; background: none">

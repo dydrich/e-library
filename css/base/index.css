@@ -182,34 +182,6 @@ div.menu {
     width: 270px;
 }
 
-:root {
-    --mdc-theme-primary: #455A64 !important;
-    --mdc-theme-secondary: #FF9100 !important;
-    --accent-color: #FF9100 !important;
-    --main-50: #eceff1;
-    --main-50-alt: #e2e8ec;
-    --main-100: #cfd8dc;
-    --main-300: #90a4ae;
-    --main-500: #607D8B;
-    --main-700: #455A64;
-    --main-800: #37474F;
-    --main-900: #263238;
-    --main-surface: #f8fafb;
-    --main-surface-alt: #f3f6f8;
-    --main-surface-grad: #eff3f5;
-    --main-link-dark: #263238;
-    --main-nav-link: #1c262b;
-    --main-badge-text: #37474F;
-    --main-shadow: rgba(38, 50, 56, 0.22);
-    --main-shadow-hover: rgba(38, 50, 56, 0.28);
-    --main-shadow-soft: rgba(38, 50, 56, 0.10);
-    --main-focus-ring: rgba(69, 90, 100, 0.16);
-    --main-focus-ring-sm: rgba(69, 90, 100, 0.14);
-    --main-focus-ring-xs: rgba(69, 90, 100, 0.12);
-    --main-tint-soft: rgba(69, 90, 100, 0.10);
-    --main-overlay-soft: rgba(236, 239, 241, .6);
-}
-
 html {
     height: 100%
 }
