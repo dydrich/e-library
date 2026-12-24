@@ -6,6 +6,7 @@
  * Time: 18.19
  */
 require_once "lib/start.php";
+require_once "lib/LoanManager.php";
 check_session();
 
 $drawer_label = "Welcome";
@@ -15,17 +16,45 @@ $roles = $user->getRoles();
 if (!is_array($roles)) {
 	$roles = $roles ? [$roles] : [];
 }
+$roles = array_map('intval', $roles);
 
-$colors = array("7b1fa2", "1565c0", "00796b", "ef6c00", "2e7d32", "c62828");
-$bgColors = array("f3e5f5", "e3f2fd", "e0f2f1", "fff3e0", "e8f5e9", "ffebee");
-$links = array("admin/index.php", "librarian/index.php", "class_librarian/index.php", "student/index.php");
-$labels = array("Amministratore", "Bibliotecario", "Bibliotecario di classe", "Studente");
-$descriptions = array(
-	"Gestione utenti, classi, plessi e impostazioni",
-	"Catalogo libri, categorie e gestione biblioteca",
-	"Gestione prestiti e libri della classe",
-	"Consultazione catalogo e prestiti personali"
-);
-$icons = array('admin_panel_settings', 'local_library', 'groups', 'school');
+$loanManager = new \elibrary\LoanManager($db);
+$managedClass = $loanManager->getManagedClassForUser((int) $user->getUid());
+
+$areaCards = [];
+
+if (in_array(User::$ADMIN, $roles, true)) {
+	$areaCards[] = [
+		'link' => 'admin/index.php',
+		'color' => '7b1fa2',
+		'bg' => 'f3e5f5',
+		'label' => 'Amministratore',
+		'desc' => 'Gestione utenti, classi, plessi e impostazioni',
+		'icon' => 'admin_panel_settings',
+	];
+}
+
+if (in_array(User::$LIBRARIAN, $roles, true)) {
+	$areaCards[] = [
+		'link' => 'librarian/index.php',
+		'color' => '1565c0',
+		'bg' => 'e3f2fd',
+		'label' => 'Bibliotecario',
+		'desc' => 'Catalogo libri, prestiti, prenotazioni e classi',
+		'icon' => 'local_library',
+	];
+}
+
+if ($managedClass) {
+	$managedCode = trim((string) ($managedClass['year'] ?? '') . (string) ($managedClass['section'] ?? ''));
+	$areaCards[] = [
+		'link' => 'class_librarian/index.php',
+		'color' => '00796b',
+		'bg' => 'e0f2f1',
+		'label' => 'Bibliotecario di classe' . ($managedCode !== '' ? (' (' . $managedCode . ')') : ''),
+		'desc' => 'Verifica la disponibilità dei volumi e prenota per i compagni di classe',
+		'icon' => 'groups',
+	];
+}
 
 include "welcome.html.php";

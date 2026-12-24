@@ -140,6 +140,28 @@
                         pendingAction = null;
                     };
 
+                    var updateHeaderSoftwareInfo = function (varName, newValue) {
+                        var headerEl = document.getElementById('header_software_info');
+                        if (!headerEl) return;
+                        if (varName === 'software_name') {
+                            headerEl.setAttribute('data-software-name', newValue);
+                        } else if (varName === 'software_version') {
+                            headerEl.setAttribute('data-software-version', newValue);
+                        } else if (varName === 'school_name') {
+                            headerEl.setAttribute('data-school-name', newValue);
+                        } else {
+                            return;
+                        }
+                        var name = headerEl.getAttribute('data-software-name') || '';
+                        var version = headerEl.getAttribute('data-software-version') || '';
+                        var school = headerEl.getAttribute('data-school-name');
+                        var text = name + ' ' + version;
+                        if (school !== null) {
+                            text += ' - ' + school;
+                        }
+                        headerEl.textContent = text;
+                    };
+
                     var saveSetting = function (sid, varName, inputEl, btnEl) {
                         var newValue = inputEl.value;
                         if (btnEl) btnEl.disabled = true;
@@ -163,6 +185,7 @@
                                     if (tr) {
                                         tr.setAttribute('data-search', (varName + ' ' + newValue).toLowerCase());
                                     }
+                                    updateHeaderSoftwareInfo(varName, newValue);
                                     j_alert("alert", "Variabile \"" + varName + "\" aggiornata");
                                 } else {
                                     j_alert("error", "Errore durante il salvataggio (" + xhr.status + ")");

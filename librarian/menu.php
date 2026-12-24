@@ -2,6 +2,7 @@
 $currentLibPage = basename($_SERVER['PHP_SELF'] ?? '');
 $libMenuItems = [
 	['file' => 'index.php', 'href' => ROOT_SITE . '/librarian/index.php', 'icon' => 'home', 'label' => 'Home', 'match' => ['index.php']],
+	['file' => 'loans.php', 'href' => ROOT_SITE . '/librarian/loans.php', 'icon' => 'swap_horiz', 'label' => 'Prestiti e prenotazioni', 'match' => ['loans.php']],
 	['file' => 'library.php', 'href' => ROOT_SITE . '/librarian/library.php', 'icon' => 'local_library', 'label' => 'Catalogo libri', 'match' => ['library.php', 'book.php']],
 	['file' => 'categories.php', 'href' => ROOT_SITE . '/librarian/categories.php', 'icon' => 'category', 'label' => 'Categorie', 'match' => ['categories.php', 'category.php']],
 	['file' => 'tags.php', 'href' => ROOT_SITE . '/librarian/tags.php', 'icon' => 'label', 'label' => 'Tag', 'match' => ['tags.php']],

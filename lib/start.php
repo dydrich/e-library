@@ -14,6 +14,7 @@ require_once "csrf.php";
 csrf_token();
 
 require_once 'conn.php';
+require_once __DIR__ . '/load_env.php';
 
 $page = $_SERVER['SCRIPT_FILENAME'];
 $ip = $_SERVER['REMOTE_ADDR'];

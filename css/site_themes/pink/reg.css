@@ -2491,3 +2491,354 @@ div#information.modern_modal {
 #profile_menu .profile_item a:hover i.material-icons {
     color: var(--main-900);
 }
+
+/* Class Librarian & Loans Workflow */
+.cl_quick_search_form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.loan_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.loan_badge--available {
+    background-color: #e8f5e9;
+    color: #1b5e20;
+}
+
+.loan_badge--reserved {
+    background-color: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.loan_badge--active {
+    background-color: #e3f2fd;
+    color: #0d47a1;
+}
+
+.loan_badge--overdue {
+    background-color: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.loan_badge--muted {
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+.loan_badge--class {
+    background-color: #f3e5f5;
+    color: #6a1b9a;
+}
+
+.loan_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.loan_card_row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.loan_card_row:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+
+.loan_card_cover {
+    width: 48px;
+    height: 66px;
+    border-radius: 6px;
+    object-fit: cover;
+    background-color: #e2e8f0;
+    border: 1px solid #e2e8f0;
+    flex-shrink: 0;
+}
+
+.loan_card_main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.loan_card_top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.loan_card_title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.loan_card_meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 0.86rem;
+    color: #475569;
+}
+
+.loan_card_meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.loan_card_meta i.material-icons {
+    font-size: 16px;
+    color: #94a3b8;
+}
+
+.loan_card_notes {
+    font-size: 0.83rem;
+    color: #64748b;
+    background-color: #f8fafc;
+    border-left: 3px solid #cbd5e1;
+    padding: 5px 10px;
+    border-radius: 0 6px 6px 0;
+}
+
+.loan_card_actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* Booking & Direct Loan Modals */
+.cl_modal_backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(2px);
+    z-index: 960;
+}
+
+.cl_booking_modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(500px, calc(100vw - 32px));
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.24);
+    z-index: 970;
+    box-sizing: border-box;
+}
+
+.cl_modal_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.cl_modal_title_wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.cl_modal_icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: #e0f2f1;
+    color: #00796b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cl_modal_header h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+.cl_modal_header p {
+    margin: 2px 0 0;
+    font-size: 0.83rem;
+    color: #64748b;
+}
+
+.cl_modal_close {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cl_modal_close:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+.cl_modal_body {
+    padding: 18px 22px 20px;
+}
+
+.cl_modal_book_preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.cl_modal_book_cover {
+    width: 42px;
+    height: 58px;
+    border-radius: 5px;
+    object-fit: cover;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    flex-shrink: 0;
+}
+
+.cl_modal_book_info {
+    min-width: 0;
+    flex: 1;
+}
+
+.cl_modal_book_title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.cl_modal_book_meta {
+    font-size: 0.82rem;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.cl_booking_modal .admin_form_field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cl_booking_modal .admin_form_field label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.cl_booking_modal .admin_form_field input[type="text"],
+.cl_booking_modal .admin_form_field select {
+    width: 100%;
+    padding: 10px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.94rem;
+    color: #0f172a;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cl_booking_modal .admin_form_field input[type="text"]:focus,
+.cl_booking_modal .admin_form_field select:focus {
+    border-color: var(--main-700);
+    box-shadow: 0 0 0 3px var(--main-focus-ring-sm);
+    outline: none;
+}
+
+.cl_modal_hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.cl_modal_hint i.material-icons {
+    font-size: 18px;
+    color: var(--main-700);
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.cl_modal_footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+
+@media (max-width: 720px) {
+    .loan_card_row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .loan_card_actions {
+        width: 100%;
+        justify-content: flex-start;
+        padding-top: 8px;
+        border-top: 1px solid #f1f5f9;
+    }
+}
