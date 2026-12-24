@@ -53,7 +53,7 @@ class Archive
 
         $sel = "SELECT rid FROM rb_rooms WHERE vid = {$venue->getID()}";
         $rids = $this->datasource->executeQuery($sel);
-        $rooms = count($rids);
+        $rooms = is_array($rids) ? count($rids) : 0;
         $prog = $venue->getProgRooms();
         if($operation == "add") {
             $prog++;

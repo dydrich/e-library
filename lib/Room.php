@@ -139,7 +139,7 @@ class Room
     }
 
     public function update() {
-        $sql = "UPDATE rb_rooms SET name = '{$this->roomName}' WHERE rid = {$this->roomId})";
+        $sql = "UPDATE rb_rooms SET name = '{$this->roomName}' WHERE rid = {$this->roomId}";
         $this->datasource->executeUpdate($sql);
     }
 
@@ -191,7 +191,6 @@ class Room
         else {
             array_shift($this->bookcases);
             $bookcases = count($this->bookcases);
-            $bookcases--;
         }
         
         $upd = "UPDATE rb_rooms SET bookcases = {$bookcases} WHERE rid = {$this->roomId}";

@@ -1,3 +1,8 @@
+0.8.16
+correzione errore di sintassi SQL in lib/Room.php (Room::update()) rimuovendo la parentesi `)` superflua che impediva il salvataggio delle modifiche a un locale da admin/room.php
+correzione doppio decremento del contatore armadi in lib/Room.php (Room::updateBookcaseData()) durante l'eliminazione di un armadio
+correzione potenziale TypeError su PHP 8 in lib/Archive.php (Archive::updateRooms()) quando una sede resta senza locali (executeQuery restituisce false)
+
 0.8.15
 correzione errore di sintassi SQL in lib/Venue.php (Venue::update()) rimuovendo i caratteri superflui `}` e `)` che impedivano il salvataggio delle modifiche a una sede da admin/school_complex.php
 
