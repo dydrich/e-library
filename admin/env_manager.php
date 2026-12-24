@@ -16,7 +16,7 @@ $stmt->close();
 
 $_SESSION['__config__'][$field] = $value;
 
-require_once "../lib/load_env.php";
+require "../lib/load_env.php";
 
 header("Content-type: text/plain; charset=utf-8");
 print $value;
