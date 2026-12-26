@@ -36,3 +36,39 @@ Piattaforma web in PHP/MySQL per la gestione di biblioteche scolastiche (plessi,
 * Password cifrate lato server con `password_hash()` / `password_verify()` e upgrade trasparente da MD5.
 * Protezione CSRF di sessione (`lib/csrf.php`) con iniezione automatica dell'header `X-CSRF-Token` sulle chiamate AJAX e campo nascosto `_csrf_token` sui form `POST`.
 * Query critiche parametrizzate con prepared statements e controlli di ruolo (`check_role`) su pagine ed endpoint `admin/` e `librarian/`.
+
+## API esterne (`/api/v1`)
+
+La piattaforma espone endpoint REST JSON **stateless** (senza sessione né CSRF) per la consultazione del catalogo in sola lettura e senza dati personali degli studenti:
+
+* `GET /api/v1/health` — stato del servizio (sempre pubblico)
+* `GET /api/v1/books` — ricerca paginata (`q`, `category_id`, `venue`, `room`, `tag_id`, `available`, `sort`, `page`, `per_page`)
+* `GET /api/v1/books/{bid}` — dettaglio libro per ID
+* `GET /api/v1/books/by-inventory/{code}` — dettaglio libro per codice inventario / QR
+* `GET /api/v1/categories` — categorie con conteggio libri totali e disponibili
+* `GET /api/v1/venues` — plessi, locali e armadi
+* `GET /api/v1/stats/summary` — statistiche aggregate del catalogo
+
+Gestione chiavi, permessi (`catalog:read`), domini CORS, IP consentiti, rate limit e log dal pannello **Admin → API esterne** (`admin/api_clients.php` e `admin/api_logs.php`). Lo schema è in `sql/004_create_api_tables.sql` (creato automaticamente da `lib/ApiManager.php` se l'utente DB ha permessi DDL).
+
+Variabili `.env`:
+* `API_ENABLED=true` — abilita/disabilita globalmente le API
+* `API_PUBLIC_CATALOG=false` — di default richiede API Key anche per il catalogo (`true` per accesso libero con rate limit per IP)
+* `API_DEFAULT_RATE_LIMIT=60` — limite predefinito di richieste al minuto
+* `API_LOG_RETENTION_DAYS=90` — giorni di conservazione consigliati per i log
+
+Esempio con `curl`:
+
+```bash
+curl -H "Authorization: Bearer elib_TUA_CHIAVE" \
+  "https://e-library.tuascuola.edu.it/api/v1/books?q=calvino&available=true"
+```
+
+Esempio rewrite Nginx (per Apache è già incluso `api/.htaccess`):
+
+```nginx
+location /api/ {
+    try_files $uri $uri/ /api/index.php?route=$uri&$args;
+}
+```
+
