@@ -1,3 +1,8 @@
+0.9.8.3
+bloccata l'eliminazione dei libri con prestiti o prenotazioni aperte (reserved/active) in lib/Book.php::delete() con gestione esplicita dell'errore in librarian/book_manager.php (messaggio JSON chiaro al bibliotecario ed evita prestiti orfani)
+ottimizzata la verifica disponibilità catalogo in lib/LoanManager.php (nuovo metodo getBookAvailabilityByIds($bids, $includeStudent = false)) e lib/CatalogService.php (searchBooks() e fetchSingleBook()): interroga solo gli ID necessari senza caricare tutti i prestiti del DB e senza JOIN su rb_users nelle letture API privacy-safe
+fissata la versione CDN di material-components-web a 14.0.0 in 54 template PHP al posto di @latest e aggiunta workflow GitHub Actions (.github/workflows/php-lint.yml) per controllo sintassi php -l automatico su push e pull request
+
 0.9.8.2
 nuovo form e riepilogo richieste di acquisto per l'Area Studente (student/book_requests.php, book_requests.html.php, book_request_manager.php, voce "Suggerisci un libro" in student/menu.php): invio titolo/autore/ISBN/email/note con compilazione automatica di nome e classe, stato in tempo reale delle proprie richieste e annullamento delle richieste in attesa
 nuovo form e riepilogo richieste di acquisto per l'Area Bibliotecario di classe (class_librarian/book_requests.php, book_requests.html.php, book_request_manager.php, voce "Richieste acquisto" in class_librarian/menu.php): invio per sé o per un compagno della propria classe (con controllo class scope lato server), elenco di tutte le richieste della classe e annullamento di quelle in attesa

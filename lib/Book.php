@@ -290,6 +290,26 @@ class Book
 	
 	public function delete() {
 		$bid = (int) $this->bookID;
+
+		// Prevent deleting a book that currently has an active loan or pending reservation
+		try {
+			$loanCheck = $this->datasource->prepare("SELECT COUNT(*) AS cnt FROM rb_loans WHERE bid = ? AND status IN ('reserved', 'active')");
+			if ($loanCheck) {
+				$loanCheck->bind_param("i", $bid);
+				$loanCheck->execute();
+				$loanRes = $loanCheck->get_result();
+				$loanRow = $loanRes ? $loanRes->fetch_assoc() : null;
+				$loanCheck->close();
+				if ($loanRow && (int) $loanRow['cnt'] > 0) {
+					throw new \RuntimeException('Impossibile eliminare il libro: risulta attualmente prenotato o in prestito.');
+				}
+			}
+		} catch (\RuntimeException $ex) {
+			throw $ex;
+		} catch (\Throwable $ignore) {
+			// If rb_loans does not exist yet, proceed safely
+		}
+
 		$stmt = $this->datasource->prepare("DELETE FROM rb_books WHERE bid = ?");
 		$stmt->bind_param("i", $bid);
 		$stmt->execute();

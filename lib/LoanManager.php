@@ -183,6 +183,66 @@ class LoanManager {
 	}
 
 	/**
+	 * Returns map [bid => loan row] only for the specified book IDs.
+	 * When $includeStudent is false, skips JOIN rb_users and omits personal data.
+	 */
+	public function getBookAvailabilityByIds(array $bids, bool $includeStudent = false): array {
+		$cleanIds = [];
+		foreach ($bids as $bid) {
+			$id = (int) $bid;
+			if ($id > 0) {
+				$cleanIds[$id] = $id;
+			}
+		}
+		if (count($cleanIds) === 0) {
+			return [];
+		}
+
+		$this->expireStaleReservations();
+		$ids = array_values($cleanIds);
+		$placeholders = implode(',', array_fill(0, count($ids), '?'));
+		$types = str_repeat('i', count($ids));
+
+		$map = [];
+		try {
+			if ($includeStudent) {
+				$sql = "
+					SELECT l.id, l.bid, l.student_uid, l.cid, l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date,
+					       u.firstname AS student_first, u.lastname AS student_last
+					FROM rb_loans l
+					LEFT JOIN rb_users u ON u.uid = l.student_uid
+					WHERE l.bid IN ({$placeholders}) AND l.status IN ('reserved', 'active')
+					ORDER BY l.id DESC
+				";
+			} else {
+				$sql = "
+					SELECT l.id, l.bid, l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date
+					FROM rb_loans l
+					WHERE l.bid IN ({$placeholders}) AND l.status IN ('reserved', 'active')
+					ORDER BY l.id DESC
+				";
+			}
+
+			$stmt = $this->db->prepare($sql);
+			$stmt->bind_param($types, ...$ids);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$bid = (int) $row['bid'];
+					if (!isset($map[$bid])) {
+						$map[$bid] = $row;
+					}
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		return $map;
+	}
+
+	/**
 	 * Returns classmates of a class with their current active/reserved loan count and active book title.
 	 */
 	public function getClassStudentsWithLoanStatus(int $cid): array {

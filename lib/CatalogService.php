@@ -25,7 +25,7 @@ class CatalogService {
 		$perPage = max(1, min(100, $perPage));
 		$offset = ($page - 1) * $perPage;
 
-		$availability = $this->loanManager->getBookAvailabilityMap();
+		$this->loanManager->expireStaleReservations();
 		$where = [];
 		$types = '';
 		$params = [];
@@ -221,7 +221,7 @@ class CatalogService {
 		}
 
 		$bid = (int) $row['bid'];
-		$availability = $this->loanManager->getBookAvailabilityMap();
+		$availability = $this->loanManager->getBookAvailabilityByIds([$bid], false);
 		$tags = [];
 		if ($this->tagManager !== null) {
 			try {

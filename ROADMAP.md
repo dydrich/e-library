@@ -77,7 +77,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 
 - **Schema base mancante in `sql/`**: la cartella contiene solo le migrazioni incrementali (`001`–`004`), ma manca un `000_base_schema.sql` completo per installazioni pulite da zero.
 - **Nessuna CI né test automatici**: in `.github/` ci sono solo i template per issue/bug. Aggiungere una workflow minima con `php -l` su tutti i file e test unitari per `LoanManager`, `TagManager`, `Archive` e `ApiManager`.
-- **Dipendenza CDN non fissata**: i template caricano `material-components-web@latest` da `unpkg.com` (es. `admin/utilities.html.php`). Fissare una versione esatta o hostarla localmente.
+- **Dipendenza CDN non fissata**: i template caricano `material-components-web@14.0.0` da `unpkg.com` (es. `admin/utilities.html.php`). Fissare una versione esatta o hostarla localmente.
 - **Specifiche API OpenAPI (`openapi.yaml`)**: documentare ufficialmente `/api/v1` per semplificare l'integrazione con app esterne o siti scolastici.
 - **Pulizia file duplicati/legacy**: verificare file potenzialmente ridondanti in `lib/` (`env_loader.php` vs `load_env.php`) e nella root (`login.php` vs `index.php`, `activation_page.php` vs `activate.php`).
 
@@ -86,10 +86,10 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 ## 4. Roadmap consigliata
 
 ### Fase 1 — Quick Wins (subito)
-- [x] UI in `librarian/` per gestire `rb_book_requests` + conversione rapida in libro a catalogo (v0.9.8.1)
-- [ ] Fix `Book::delete()` (blocco se prestito attivo o soft delete)
-- [ ] Ottimizzare `CatalogService` con `getBookAvailabilityByIds(..., false)` senza `JOIN rb_users`
-- [ ] Fissare la versione di `material-components-web` e aggiungere una GitHub Action con `php -l`
+- [x] UI in `librarian/` per gestire `rb_book_requests` + conversione rapida in libro a catalogo (v0.9.8.1; form studente e bibliotecario di classe in v0.9.8.2)
+- [x] Fix `Book::delete()` (blocco se prestito attivo o prenotato) (v0.9.8.3)
+- [x] Ottimizzare `CatalogService` con `getBookAvailabilityByIds(..., false)` senza `JOIN rb_users` (v0.9.8.3)
+- [x] Fissare la versione di `material-components-web` (`14.0.0`) e aggiungere una GitHub Action con `php -l` (v0.9.8.3)
 
 ### Fase 2 — Esperienza d'uso
 - [ ] Metadati libro (`isbn`, `pages`, `publication_year`, `synopsis`, `condition`) + lookup ISBN

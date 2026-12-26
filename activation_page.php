@@ -29,12 +29,12 @@ $drawer_label = 'Pagina di attivazione account';
 <head>
 	<meta http-equiv="content-type" content="text/html; charset=utf-8" />
 	<title>Attivazione account</title>
-    <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
     <link rel="stylesheet" href="css/general.css" type="text/css" media="screen,projection" />
     <link rel="stylesheet" href="css/site_themes/<?php echo getTheme('base') ?>/theme.css?v=1">
     <link rel="stylesheet" href="css/base/index.css?v=8">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
 	<script type="text/javascript" src="js/page.js"></script>
 	<script type="text/javascript">
 
@@ -128,7 +128,7 @@ $drawer_label = 'Pagina di attivazione account';
     </section>
 </div>
 <?php include "footer.php" ?>
-<script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
+<script src="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.js"></script>
 <script src="front.js" type="application/javascript"></script>
 </body>
 </html>

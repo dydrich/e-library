@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>E-Library — Accedi</title>
-    <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
     <link rel="stylesheet" href="css/general.css">
     <link rel="stylesheet" href="css/site_themes/<?php echo getTheme('base') ?>/theme.css?v=1">
     <link rel="stylesheet" href="css/base/index.css?v=8">
@@ -74,7 +74,7 @@
     </section>
     <?php include "footer.php" ?>
 </div>
-<script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
+<script src="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.js"></script>
 <script src="front.js?v=2" type="application/javascript"></script>
 <script type="application/javascript">
     var is_mobile = <?php echo $detect->isMobile() ? 1 : 0; ?>;

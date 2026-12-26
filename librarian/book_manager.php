@@ -76,6 +76,12 @@ switch ($action) {
 			$begin = $db->executeUpdate("BEGIN");
 			$book->delete();
 			$commit = $db->executeUpdate("COMMIT");
+		} catch (RuntimeException $ex) {
+			$db->executeUpdate("ROLLBACK");
+			$response['status'] = "ko";
+			$response['message'] = $ex->getMessage();
+			echo json_encode($response);
+			exit;
 		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
 			$response['status'] = "kosql";

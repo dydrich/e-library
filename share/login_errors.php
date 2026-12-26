@@ -15,7 +15,7 @@ require_once "../lib/CustomException.php";
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>Login</title>
-	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
+	<link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
 	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('base') ?>/theme.css?v=1">
 	<link rel="stylesheet" href="../css/base/index.css?v=8">
 	<link rel="stylesheet" href="../css/general.css">

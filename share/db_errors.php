@@ -30,7 +30,7 @@ $envMissing = (env_value('DB_USER', '') === '' || env_value('DB_NAME', '') === '
 	<title>Errore di connessione al database</title>
 	<link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
+	<link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
 </head>
 <body>
 <main style="max-width: 720px; margin: 60px auto; padding: 24px; font-family: sans-serif;">
