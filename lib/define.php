@@ -48,6 +48,11 @@ require_once __DIR__ . '/env_loader.php';
 define("ROOT_SITE", rtrim(env_value("ROOT_SITE", "https://e-library.rbachis.net"), "/"));
 define("APP_DEBUG", filter_var(env_value("APP_DEBUG", "false"), FILTER_VALIDATE_BOOLEAN));
 
+define("API_ENABLED", filter_var(env_value("API_ENABLED", "true"), FILTER_VALIDATE_BOOLEAN));
+define("API_PUBLIC_CATALOG", filter_var(env_value("API_PUBLIC_CATALOG", "false"), FILTER_VALIDATE_BOOLEAN));
+define("API_DEFAULT_RATE_LIMIT", max(1, (int) env_value("API_DEFAULT_RATE_LIMIT", 60)));
+define("API_LOG_RETENTION_DAYS", max(1, (int) env_value("API_LOG_RETENTION_DAYS", 90)));
+
 /**
  * Archive
 

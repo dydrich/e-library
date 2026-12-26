@@ -8,6 +8,7 @@ $adminMenuItems = [
 	['file' => 'libraries.php', 'href' => ROOT_SITE . '/admin/libraries.php', 'icon' => 'local_library', 'label' => 'Librerie', 'match' => ['libraries.php', 'school_complexes.php', 'school_complex.php', 'rooms.php', 'room.php', 'bookcases.php', 'bookcase.php']],
 	['file' => 'utilities.php', 'href' => ROOT_SITE . '/admin/utilities.php', 'icon' => 'build', 'label' => 'Utility', 'match' => ['utilities.php', 'insert_users.php']],
 	['file' => 'settings.php', 'href' => ROOT_SITE . '/admin/settings.php', 'icon' => 'settings', 'label' => 'Impostazioni', 'match' => ['settings.php', 'setting.php']],
+	['file' => 'api_clients.php', 'href' => ROOT_SITE . '/admin/api_clients.php', 'icon' => 'vpn_key', 'label' => 'API esterne', 'match' => ['api_clients.php', 'api_logs.php']],
 ];
 ?>
 <div class="menu admin_menu">
