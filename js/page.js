@@ -309,21 +309,33 @@ codice per la visualizzazione dei processi in background
 var exec_code;
 var bckg_timer;
 var background_process = function(msg, tm, show_progress) {
-    //document.querySelector('#background .alert_title i').removeClass("fa-thumbs-up").addClass("fa-circle-o-notch fa-spin");
-    document.querySelector('#background .alert_title span').innerText = "Attendi";
-    document.querySelector('#background_msg').innerText = msg;
+    var bg = document.getElementById('background');
+    if (!bg) return;
+    var titleEl = bg.querySelector('.modern_modal_title') || bg.querySelector('.alert_title span');
+    var iconEl = bg.querySelector('.modern_modal_badge i') || bg.querySelector('.alert_title i');
+    var msgEl = document.getElementById('background_msg');
+    if (iconEl) iconEl.innerText = 'hourglass_empty';
+    if (titleEl) titleEl.innerText = "Attendi";
+    if (msgEl) msgEl.innerText = (msg !== undefined && msg !== null) ? String(msg) : '';
 
-    var mtop = mleft = 0;
-    mtop = screen.height / 3;
-    mleft = (screen.width - 300) / 2;
-    document.getElementById('background').style.top = mtop+"px";
-    document.getElementById('background').style.left = mleft+"px";
-    fade('overlay', 'in', 500, 1);
-    fade('background', 'in', 500, 1);
+    if (!bg.classList.contains('modern_modal')) {
+        var mtop = screen.height / 3;
+        var mleft = (screen.width - 300) / 2;
+        bg.style.top = mtop + "px";
+        bg.style.left = mleft + "px";
+    }
+    var overlay = document.getElementById('overlay');
+    if (overlay) {
+        overlay.style.display = 'block';
+        fade('overlay', 'in', 300, 0.35);
+    }
+    bg.style.display = 'block';
+    fade('background', 'in', 300, 1);
 
-    timeout = tm;
+    timeout = (typeof tm === 'number' && tm > 0) ? tm : 30;
+    clearTimeout(bckg_timer);
     bckg_timer = setTimeout(function() {
-        background_progress(msg, show_progress);
+        background_progress(String(msg || ''), show_progress);
     }, 1000);
 };
 
@@ -336,11 +348,13 @@ var background_progress = function(msg, show_progress) {
             if(tm > 5){
                 tm = 0;
                 msg = msg.substr(0, msg.length - 5);
-                document.getElementById('background_msg').innerText = msg;
+                var msgEl = document.getElementById('background_msg');
+                if (msgEl) msgEl.innerText = msg;
             }
             else {
                 msg += ".";
-                document.getElementById('background_msg').innerText = msg;
+                var msgEl = document.getElementById('background_msg');
+                if (msgEl) msgEl.innerText = msg;
             }
         }
         bckg_timer = setTimeout(
@@ -357,18 +371,27 @@ var background_progress = function(msg, show_progress) {
 
 var loaded = function(txt) {
     clearTimeout(bckg_timer);
-    document.querySelector('#background .alert_title i').innerText = 'thumb_up';
-    document.querySelector('#background .alert_title span').innerText = "Successo";
-    document.getElementById('background_msg').innerText = txt;
+    var bg = document.getElementById('background');
+    if (bg) {
+        var iconEl = bg.querySelector('.modern_modal_badge i') || bg.querySelector('.alert_title i');
+        var titleEl = bg.querySelector('.modern_modal_title') || bg.querySelector('.alert_title span');
+        var msgEl = document.getElementById('background_msg');
+        if (iconEl) iconEl.innerText = 'thumb_up';
+        if (titleEl) titleEl.innerText = "Successo";
+        if (msgEl) msgEl.innerText = txt;
+    }
     window.setTimeout(function() {
-        fade('overlay', 'out', 50, 1);
-        fade('background', 'out', 50, 1);
-    }, 2000);
+        fade('overlay', 'out', 50, 0);
+        fade('background', 'out', 50, 0);
+    }, 1200);
 };
 
 var loaded_with_error = function(txt) {
     clearTimeout(bckg_timer);
-    document.getElementById('background').style.display = 'none';
+    var bg = document.getElementById('background');
+    if (bg) bg.style.display = 'none';
+    var overlay = document.getElementById('overlay');
+    if (overlay) overlay.style.display = 'none';
     j_alert("error", txt);
 };
 

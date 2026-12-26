@@ -1,3 +1,7 @@
+0.9.8.3-2
+correzione upload copertina in modifica/inserimento libro (js/page.js, admin/upload_manager.php): aggiornati background_process(), loaded() e loaded_with_error() ai selettori .modern_modal_title / .modern_modal_badge i con fallback legacy e controlli null-safe (evita il TypeError che bloccava document.forms[0].submit()), passati messaggio/timeout validi a parent.loading() e chiusa correttamente la finestra di attesa a fine upload
+resa case-insensitive la verifica delle estensioni immagine in lib/UploadManager.php (strtolower(pathinfo(...))) per accettare anche file .JPG/.JPEG/.PNG/.GIF
+
 0.9.8.3-1
 aggiunta colonna nullable book_id con indice idx_book_requests_book su rb_book_requests (sql/004_create_api_tables.sql e migrazione automatica ALTER TABLE in lib/ApiManager.php::ensureSchema()) per collegare la richiesta di acquisto al libro creato a catalogo
 abilitata la conversione diretta in libro anche per le richieste già segnate come "acquired" purché non ancora collegate a un libro (librarian/book.php, librarian/book_requests.html.php); al salvataggio (librarian/book_manager.php) viene salvato book_id tramite updateBookRequestStatus() e la UI sostituisce il pulsante "Converti in libro" con "Vedi libro (LIB-NNNNN)" evitando duplicati accidentali

@@ -33,7 +33,7 @@ check_role($user, [User::$ADMIN, User::$LIBRARIAN]);
         }
         else{
         ?>
-            <input class="file" type="file" name="fname" id="fname" style="width: 90%; border: 1px solid lightgray;" onchange="parent.loading(300); document.forms[0].submit()" />
+            <input class="file" type="file" name="fname" id="fname" style="width: 90%; border: 1px solid lightgray;" onchange="if (parent && typeof parent.loading === 'function') { parent.loading('Caricamento copertina...', 30); } document.forms[0].submit();" />
         <?php
         }
         ?>
@@ -57,7 +57,7 @@ if (isset($_REQUEST['action']) && $_REQUEST['action'] == "upload" && isset($_FIL
     $path = $dir.$ret;
     if(!$ret) {
         $html = "error;Il file caricato non è una immagine valida per il web";
-	    print("<script>parent.reload_iframe(" . json_encode($html) . "); </script>");
+	    print("<script>if (parent && typeof parent.loaded_with_error === 'function') { parent.loaded_with_error(" . json_encode("Il file caricato non è una immagine valida per il web") . "); } if (parent && typeof parent.reload_iframe === 'function') { parent.reload_iframe(''); }</script>");
         exit;
     }
 
@@ -77,5 +77,5 @@ if (isset($_REQUEST['action']) && $_REQUEST['action'] == "upload" && isset($_FIL
 	$safeSize = htmlspecialchars((string) $dati_file['size'], ENT_QUOTES, 'UTF-8');
 	$safeRet = htmlspecialchars((string) $ret, ENT_QUOTES, 'UTF-8');
 	$html = "Nome file: {$safeName}<br />Tipo: {$safeType}<br />Size: {$safeSize}<br />Nome in archivio: {$safeRet}";
-	print('<script>document.getElementById("_span").innerHTML = ' . json_encode($html) . '; parent.document.getElementById("server_file").value = ' . json_encode((string) $ret) . '; </script>');
+	print('<script>document.getElementById("_span").innerHTML = ' . json_encode($html) . '; parent.document.getElementById("server_file").value = ' . json_encode((string) $ret) . '; if (parent && typeof parent.loaded === "function") { parent.loaded("Copertina caricata"); }</script>');
 }

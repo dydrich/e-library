@@ -62,7 +62,7 @@ class UploadManager {
 	
 	public function upload($ext = null){
 		if($ext != null) {
-			$file_ext = pathinfo($this->file['name'], PATHINFO_EXTENSION);
+			$file_ext = strtolower(pathinfo($this->file['name'], PATHINFO_EXTENSION));
 			if (!in_array($file_ext, $ext)) {
 				return false;
 			}
