@@ -89,20 +89,44 @@ class Archive
         return $book;
     }
 
-    public function getBookCode($bookId, $category) {
-        $bookId = (int) $bookId;
-        $category = (int) $category;
-        if ($category <= 0) {
+    public const INVENTORY_PREFIX = 'LIB';
+    public const INVENTORY_DIGITS = 5;
+
+    public static function formatInventoryCode(int $bookId): string {
+        if ($bookId <= 0) {
             return '';
         }
-        $cat_code = (string) $this->datasource->executeCount("SELECT code FROM rb_categories WHERE cid = {$category}");
-        if ($bookId > 0) {
-            $num = $bookId;
-        } else {
-            $max = (int) $this->datasource->executeCount("SELECT COALESCE(MAX(bid), 0) FROM rb_books");
-            $num = $max + 1;
+        return self::INVENTORY_PREFIX . '-' . str_pad((string) $bookId, self::INVENTORY_DIGITS, '0', STR_PAD_LEFT);
+    }
+
+    public static function formatShelfmark(?string $venueCode, ?string $roomCode, ?string $bookcaseCode, int $shelf = 0): string {
+        $venueCode = trim((string) $venueCode);
+        $roomCode = trim((string) $roomCode);
+        $bookcaseCode = trim((string) $bookcaseCode);
+
+        $base = '';
+        if ($bookcaseCode !== '') {
+            $base = $bookcaseCode;
+        } else if ($roomCode !== '') {
+            $base = $roomCode;
+        } else if ($venueCode !== '') {
+            $base = $venueCode;
         }
-        return $cat_code . "-" . nmb_format($num, 6, "0");
+
+        if ($shelf > 0) {
+            return $base !== '' ? ($base . '-S' . $shelf) : ('S' . $shelf);
+        }
+
+        return $base;
+    }
+
+    public function getBookCode($bookId, $category = 0) {
+        $bookId = (int) $bookId;
+        if ($bookId > 0) {
+            return self::formatInventoryCode($bookId);
+        }
+        $max = (int) $this->datasource->executeCount("SELECT COALESCE(MAX(bid), 0) FROM rb_books");
+        return self::formatInventoryCode($max + 1);
     }
 
 }

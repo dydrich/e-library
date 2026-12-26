@@ -105,6 +105,12 @@
 						if ($shelf > 0) {
 							$locParts[] = 'Sc. ' . $shelf;
 						}
+						$shelfmark = \elibrary\Archive::formatShelfmark(
+							$row['venue_code'] ?? '',
+							$row['room_code'] ?? '',
+							$row['bookcase_code'] ?? '',
+							$shelf
+						);
 						$locationText = implode(' · ', $locParts);
 
 						$loanInfo = $availability[$bid] ?? null;
@@ -131,7 +137,7 @@
 							}
 						}
 
-						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
+						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $shelfmark . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
 					?>
 						<div
 							class="lib_book_card"
@@ -177,10 +183,10 @@
 											<span><?php echo htmlspecialchars($locationText, ENT_QUOTES, 'UTF-8'); ?></span>
 										</div>
 									<?php endif; ?>
-									<?php if ($inventory !== ''): ?>
+									<?php if ($inventory !== '' || $shelfmark !== ''): ?>
 										<div class="lib_book_meta_row">
 											<i class="material-icons" aria-hidden="true">qr_code_2</i>
-											<span><?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?></span>
+											<span><?php echo htmlspecialchars(implode(' · ', array_filter([$inventory, $shelfmark])), ENT_QUOTES, 'UTF-8'); ?></span>
 										</div>
 									<?php endif; ?>
 								</div>

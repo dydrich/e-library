@@ -29,7 +29,7 @@
                             </div>
                             <h1><?php echo htmlspecialchars($drawer_label, ENT_QUOTES, 'UTF-8'); ?></h1>
                             <p>
-                                <?php echo $res ? "Aggiorna la denominazione della categoria." : "Inserisci il nome e un codice di 3 caratteri usato come prefisso nell'inventario."; ?>
+                                <?php echo $res ? "Aggiorna la denominazione della categoria." : "Inserisci il nome e un codice breve (max 3 caratteri) per identificare la categoria."; ?>
                             </p>
                         </div>
                         <a href="categories.php" class="admin_btn_ghost">
@@ -66,7 +66,7 @@
                                         value="<?php echo $res ? htmlspecialchars((string) $res['code'], ENT_QUOTES, 'UTF-8') : ''; ?>"
                                     >
                                     <?php if ($res): ?>
-                                        <span class="admin_field_hint">Il codice non è modificabile dopo la creazione perché compone i codici inventario dei volumi.</span>
+                                        <span class="admin_field_hint">Il codice identifica la categoria e non è modificabile dopo la creazione.</span>
                                     <?php endif; ?>
                                 </div>
                             </div>

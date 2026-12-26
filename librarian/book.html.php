@@ -117,16 +117,24 @@
                                 </div>
 
                                 <div class="admin_field">
-                                    <label for="code">Codice inventario *</label>
+                                    <label for="code">Codice inventario</label>
                                     <input
                                         type="text"
-                                        required
                                         readonly
                                         id="code"
                                         name="code"
-                                        placeholder="Generato dalla categoria"
+                                        placeholder="Generato automaticamente (es. LIB-00001)"
                                         value="<?php echo $current_doc ? htmlspecialchars((string) $book->getCode(), ENT_QUOTES, 'UTF-8') : ''; ?>"
                                     />
+                                    <span class="admin_field_hint">
+                                        <?php if ($current_doc && $shelfmark !== ''): ?>
+                                            Collocazione attuale: <strong><?php echo htmlspecialchars($shelfmark, ENT_QUOTES, 'UTF-8'); ?></strong>.
+                                        <?php elseif ($current_doc): ?>
+                                            Codice inventario fisso e non modificabile.
+                                        <?php else: ?>
+                                            Assegnato automaticamente al salvataggio nel formato <strong>LIB-NNNNN</strong>.
+                                        <?php endif; ?>
+                                    </span>
                                 </div>
                             </div>
 
@@ -266,25 +274,6 @@
                     xhr.send(formData);
                 };
 
-                var get_code = function (category) {
-                    if (!category || category === '0') {
-                        return;
-                    }
-                    var xhr = new XMLHttpRequest();
-                    var formData = new FormData();
-                    xhr.open('post', 'book_manager.php');
-                    formData.append('cat', category);
-                    formData.append('action', <?php echo (int) ACTION_GET_BOOK_CODE; ?>);
-                    formData.append('book_id', book_id);
-                    xhr.responseType = 'json';
-                    xhr.onreadystatechange = function () {
-                        if (xhr.readyState === 4 && xhr.status === 200 && xhr.response && xhr.response.code) {
-                            document.getElementById('code').value = xhr.response.code;
-                        }
-                    };
-                    xhr.send(formData);
-                };
-
                 var validate_form = function () {
                     var errors = [];
                     if (document.getElementById('room').value === '0') {
@@ -298,9 +287,6 @@
                     }
                     if (document.getElementById('category').value === '0') {
                         errors.push("Seleziona la categoria.");
-                    }
-                    if (document.getElementById('code').value.trim() === '') {
-                        errors.push("Codice inventario mancante.");
                     }
                     if (document.getElementById('title').value.trim() === '') {
                         errors.push("Inserisci il titolo del libro.");
@@ -380,13 +366,6 @@
                     if (roomSel) {
                         roomSel.addEventListener('change', function () {
                             get_bookcases(this.value);
-                        });
-                    }
-
-                    var catSel = document.getElementById('category');
-                    if (catSel) {
-                        catSel.addEventListener('change', function () {
-                            get_code(this.value);
                         });
                     }
 

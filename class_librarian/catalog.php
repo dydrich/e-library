@@ -1,5 +1,6 @@
 <?php
 require_once "_bootstrap.php";
+require_once "../lib/Archive.php";
 
 $filterCid = isset($_GET['cid']) ? (int) $_GET['cid'] : 0;
 $onlyAvailable = isset($_GET['only']) && $_GET['only'] === 'available';
@@ -43,15 +44,17 @@ try {
 		SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf,
 		       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
 		       MIN(c.cid) AS category_id, MIN(c.category) AS category_name,
+		       v.code AS venue_code, r.code AS room_code, bc.code AS bookcase_code,
 		       r.name AS room_name, bc.description AS bookcase_name
 		FROM rb_books b
 		LEFT JOIN rb_categories_book cb ON cb.bid = b.bid
 		LEFT JOIN rb_categories c ON c.cid = cb.cid
 		LEFT JOIN rb_rooms r ON r.rid = b.room
+		LEFT JOIN rb_venues v ON v.vid = r.vid
 		LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 	";
 
-	$groupBy = " GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover, r.name, bc.description ORDER BY b.title ASC";
+	$groupBy = " GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover, v.code, r.code, bc.code, r.name, bc.description ORDER BY b.title ASC";
 
 	if ($filterCid > 0) {
 		$stmt = $db->prepare($baseSql . " WHERE cb.cid = ?" . $groupBy);

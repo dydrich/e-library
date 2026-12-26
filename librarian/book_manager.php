@@ -49,7 +49,9 @@ switch ($action) {
 			echo json_encode($response);
 			exit;
 		}
-		$msg = "Libro inserito";
+		$response['code'] = $book->getCode();
+		$response['book_id'] = (int) $book->getBookID();
+		$msg = "Libro inserito (" . $book->getCode() . ")";
 		break;
 	case ACTION_DELETE:
 		try {
@@ -112,9 +114,13 @@ switch ($action) {
 		break;
 	case ACTION_GET_BOOK_CODE:
 		$id = (int) ($_REQUEST['book_id'] ?? 0);
-		$cat = (int) ($_REQUEST['cat'] ?? 0);
 		$archive = \elibrary\Archive::getInstance(new MySQLDataLoader($db));
-		$code = $archive->getBookCode($id, $cat);
+		if ($id > 0) {
+			$existing = trim((string) $db->executeCount("SELECT inventory FROM rb_books WHERE bid = {$id}"));
+			$code = $existing !== '' ? $existing : $archive->getBookCode($id);
+		} else {
+			$code = $archive->getBookCode(0);
+		}
 		$response['code'] = $code;
 		$msg = "";
 		break;
