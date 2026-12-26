@@ -26,7 +26,13 @@ if ($action == ACTION_INSERT || $action == ACTION_UPDATE) {
 	$code = trim((string) ($_POST['code'] ?? ''));
 	$cover = basename(trim((string) ($_POST['server_file'] ?? '')));
 	$category = (int) ($_POST['category'] ?? 0);
-	$book = new \elibrary\Book($book_id, $title, $author, $publisher, $category, $cover, null, $location, new MySQLDataLoader($db), $code);
+	$pages = (isset($_POST['pages']) && trim((string) $_POST['pages']) !== '' && (int) $_POST['pages'] > 0) ? (int) $_POST['pages'] : null;
+	$book = new \elibrary\Book($book_id, $title, $author, $publisher, $category, $cover, $pages, $location, new MySQLDataLoader($db), $code);
+	$book->setIsbn($_POST['isbn'] ?? null);
+	$book->setPublicationYear($_POST['publication_year'] ?? null);
+	$book->setLanguage($_POST['language'] ?? null);
+	$book->setSynopsis($_POST['synopsis'] ?? null);
+	$book->setCondition($_POST['book_condition'] ?? 'good');
 }
 else if ($action == ACTION_DELETE) {
 	$book = new \elibrary\Book($book_id, null, null, null, null, null, null, [], new MySQLDataLoader($db), null);

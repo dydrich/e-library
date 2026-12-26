@@ -92,7 +92,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Fissare la versione di `material-components-web` (`14.0.0`) e aggiungere una GitHub Action con `php -l` (v0.9.8.3)
 
 ### Fase 2 — Esperienza d'uso
-- [ ] Metadati libro (`isbn`, `pages`, `publication_year`, `synopsis`, `condition`) + lookup ISBN
+- [x] Metadati libro (`isbn`, `pages`, `publication_year`, `language`, `synopsis`, `book_condition`) + lookup ISBN via Open Library (v0.9.8.4)
 - [ ] Rinnovo prestiti (`renewLoan()` + impostazioni `rb_settings`)
 - [ ] Stampa etichette QR/barcode (`LIB-NNNNN` + segnatura) e scansione rapida al banco
 - [ ] Paginazione server-side su cataloghi e storico prestiti

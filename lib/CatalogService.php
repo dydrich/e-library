@@ -25,6 +25,11 @@ class CatalogService {
 		$perPage = max(1, min(100, $perPage));
 		$offset = ($page - 1) * $perPage;
 
+		if (!class_exists(__NAMESPACE__ . '\\Book')) {
+			require_once __DIR__ . '/Book.php';
+		}
+		Book::ensureSchema($this->db);
+
 		$this->loanManager->expireStaleReservations();
 		$where = [];
 		$types = '';
@@ -32,9 +37,10 @@ class CatalogService {
 
 		$q = trim((string) ($filters['q'] ?? ''));
 		if ($q !== '') {
-			$where[] = '(b.title LIKE ? OR b.author LIKE ? OR b.publisher LIKE ? OR b.inventory LIKE ?)';
+			$where[] = '(b.title LIKE ? OR b.author LIKE ? OR b.publisher LIKE ? OR b.inventory LIKE ? OR b.isbn LIKE ?)';
 			$like = '%' . $q . '%';
-			$types .= 'ssss';
+			$types .= 'sssss';
+			$params[] = $like;
 			$params[] = $like;
 			$params[] = $like;
 			$params[] = $like;
@@ -191,8 +197,14 @@ class CatalogService {
 	}
 
 	private function fetchSingleBook(string $condition, string $types, array $params): ?array {
+		if (!class_exists(__NAMESPACE__ . '\\Book')) {
+			require_once __DIR__ . '/Book.php';
+		}
+		Book::ensureSchema($this->db);
+
 		$sql = "
-			SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf,
+			SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
+			       b.publication_year, b.language, b.synopsis, b.book_condition, b.shelf,
 			       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
 			       MIN(c.cid) AS category_id, MIN(c.category) AS category_name,
 			       v.vid AS venue_id, v.code AS venue_code, v.name AS venue_name,
@@ -205,7 +217,8 @@ class CatalogService {
 			LEFT JOIN rb_venues v ON v.vid = r.vid
 			LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 			WHERE {$condition}
-			GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover,
+			GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
+			         b.publication_year, b.language, b.synopsis, b.book_condition, b.shelf, b.cover,
 			         v.vid, v.code, v.name, r.rid, r.code, r.name, bc.bid, bc.code, bc.description
 			LIMIT 1
 		";
@@ -264,9 +277,15 @@ class CatalogService {
 		return [
 			'id' => (int) $row['bid'],
 			'inventory' => (string) ($row['inventory'] ?? ''),
+			'isbn' => isset($row['isbn']) && $row['isbn'] !== '' ? (string) $row['isbn'] : null,
 			'title' => (string) ($row['title'] ?? ''),
 			'author' => (string) ($row['author'] ?? ''),
 			'publisher' => (string) ($row['publisher'] ?? ''),
+			'pages' => isset($row['pages']) && $row['pages'] !== null ? (int) $row['pages'] : null,
+			'publication_year' => isset($row['publication_year']) && $row['publication_year'] !== null ? (int) $row['publication_year'] : null,
+			'language' => isset($row['language']) && $row['language'] !== '' ? (string) $row['language'] : null,
+			'synopsis' => isset($row['synopsis']) && $row['synopsis'] !== '' ? (string) $row['synopsis'] : null,
+			'condition' => (string) ($row['book_condition'] ?? 'good'),
 			'cover_url' => $coverUrl,
 			'category' => $row['category_id'] ? [
 				'id' => (int) $row['category_id'],

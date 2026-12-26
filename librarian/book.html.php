@@ -162,6 +162,25 @@
                                 <span>Dati del libro</span>
                             </h2>
 
+                            <div class="admin_field">
+                                <label for="isbn">ISBN (con ricerca automatica)</label>
+                                <div class="lib_tag_quick_add" style="margin-top: 0;">
+                                    <input
+                                        type="text"
+                                        id="isbn"
+                                        name="isbn"
+                                        maxlength="32"
+                                        placeholder="es. 9788804668237"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) ($book->getIsbn() ?? ''), ENT_QUOTES, 'UTF-8') : (!empty($sourceRequest['isbn']) ? htmlspecialchars((string) $sourceRequest['isbn'], ENT_QUOTES, 'UTF-8') : ''); ?>"
+                                    />
+                                    <button type="button" id="isbn_lookup_btn" class="admin_btn_soft">
+                                        <i class="material-icons" aria-hidden="true">search</i>
+                                        <span>Cerca da ISBN</span>
+                                    </button>
+                                </div>
+                                <span id="isbn_lookup_hint" class="admin_field_hint">Inserisci un ISBN-10 o ISBN-13 e premi <strong>Cerca da ISBN</strong> per precompilare automaticamente i metadati da Open Library.</span>
+                            </div>
+
                             <div class="admin_form_row_2col">
                                 <div class="admin_field">
                                     <label for="title">Titolo *</label>
@@ -211,6 +230,57 @@
                                         value="<?php echo ($current_doc && $book->getPages() !== null) ? htmlspecialchars((string) $book->getPages(), ENT_QUOTES, 'UTF-8') : ''; ?>"
                                     />
                                 </div>
+                            </div>
+
+                            <div class="admin_form_row_3col">
+                                <div class="admin_field">
+                                    <label for="publication_year">Anno di edizione</label>
+                                    <input
+                                        type="number"
+                                        min="1000"
+                                        max="2100"
+                                        id="publication_year"
+                                        name="publication_year"
+                                        placeholder="es. 2016"
+                                        value="<?php echo ($current_doc && $book->getPublicationYear() !== null) ? (int) $book->getPublicationYear() : ''; ?>"
+                                    />
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="language">Lingua</label>
+                                    <input
+                                        type="text"
+                                        maxlength="32"
+                                        id="language"
+                                        name="language"
+                                        placeholder="es. Italiano"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) ($book->getLanguage() ?? ''), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                    />
+                                </div>
+
+                                <div class="admin_field">
+                                    <label for="book_condition">Stato di conservazione</label>
+                                    <select id="book_condition" name="book_condition">
+                                        <?php
+                                        $currentCond = $current_doc ? $book->getCondition() : 'good';
+                                        foreach (($bookConditions ?? \elibrary\Book::getConditions()) as $condKey => $condLabel):
+                                        ?>
+                                            <option value="<?php echo htmlspecialchars($condKey, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $currentCond === $condKey ? ' selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($condLabel, ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="admin_field">
+                                <label for="synopsis">Sinossi / descrizione</label>
+                                <textarea
+                                    id="synopsis"
+                                    name="synopsis"
+                                    rows="3"
+                                    placeholder="Breve trama o note bibliografiche del volume..."
+                                ><?php echo $current_doc ? htmlspecialchars((string) ($book->getSynopsis() ?? ''), ENT_QUOTES, 'UTF-8') : ''; ?></textarea>
                             </div>
 
                             <div class="admin_field">
@@ -514,6 +584,83 @@
                             if (ev.key === 'Enter') {
                                 ev.preventDefault();
                                 addQuickTag();
+                            }
+                        });
+                    }
+
+                    var isbnInput = document.getElementById('isbn');
+                    var isbnBtn = document.getElementById('isbn_lookup_btn');
+                    var isbnHint = document.getElementById('isbn_lookup_hint');
+                    var runIsbnLookup = function () {
+                        if (!isbnInput || !isbnBtn) {
+                            return;
+                        }
+                        var rawVal = (isbnInput.value || '').trim();
+                        if (rawVal === '') {
+                            j_alert("error", "Inserisci un codice ISBN prima di avviare la ricerca.");
+                            isbnInput.focus();
+                            return;
+                        }
+
+                        var span = isbnBtn.querySelector('span');
+                        var origText = span ? span.textContent : 'Cerca da ISBN';
+                        isbnBtn.disabled = true;
+                        if (span) span.textContent = 'Ricerca...';
+                        if (isbnHint) isbnHint.textContent = 'Ricerca metadati su Open Library in corso...';
+
+                        var xhr = new XMLHttpRequest();
+                        xhr.open('get', 'isbn_lookup.php?isbn=' + encodeURIComponent(rawVal));
+                        xhr.responseType = 'json';
+                        xhr.onerror = function () {
+                            isbnBtn.disabled = false;
+                            if (span) span.textContent = origText;
+                            if (isbnHint) isbnHint.textContent = 'Errore di rete durante la ricerca ISBN.';
+                            j_alert("error", "Errore di rete durante la ricerca ISBN.");
+                        };
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                isbnBtn.disabled = false;
+                                if (span) span.textContent = origText;
+                                var res = xhr.response;
+                                if (xhr.status === 200 && res && res.status === 'ok' && res.data) {
+                                    var d = res.data;
+                                    var setIfPresent = function (elId, val) {
+                                        var el = document.getElementById(elId);
+                                        if (el && val !== null && val !== undefined && String(val).trim() !== '') {
+                                            el.value = String(val);
+                                        }
+                                    };
+                                    setIfPresent('isbn', d.isbn);
+                                    setIfPresent('title', d.title);
+                                    setIfPresent('author', d.author);
+                                    setIfPresent('publisher', d.publisher);
+                                    setIfPresent('pages', d.pages);
+                                    setIfPresent('publication_year', d.publication_year);
+                                    setIfPresent('language', d.language);
+                                    setIfPresent('synopsis', d.synopsis);
+                                    if (isbnHint) {
+                                        isbnHint.textContent = 'Dati precompilati da Open Library. Verifica i campi prima di salvare.';
+                                    }
+                                    j_alert("alert", res.message || "Dati recuperati da Open Library.");
+                                } else {
+                                    var msg = (res && res.message)
+                                        ? res.message
+                                        : ("Impossibile recuperare i dati ISBN (" + xhr.status + ").");
+                                    if (isbnHint) isbnHint.textContent = msg;
+                                    j_alert("error", msg);
+                                }
+                            }
+                        };
+                        xhr.send();
+                    };
+                    if (isbnBtn) {
+                        isbnBtn.addEventListener('click', runIsbnLookup);
+                    }
+                    if (isbnInput) {
+                        isbnInput.addEventListener('keydown', function (ev) {
+                            if (ev.key === 'Enter') {
+                                ev.preventDefault();
+                                runIsbnLookup();
                             }
                         });
                     }

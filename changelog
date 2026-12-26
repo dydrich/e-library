@@ -1,3 +1,8 @@
+0.9.8.4
+estesi metadati del catalogo libri (sql/005_add_book_metadata.sql e migrazione automatica Book::ensureSchema() in lib/Book.php): aggiunte e persistite le colonne isbn (con indice idx_books_isbn), pages, publication_year, language, synopsis e book_condition (good/worn/damaged/lost); aggiornati lib/Archive.php, librarian/book.php e librarian/book_manager.php
+nuovo endpoint server-side di lookup ISBN (librarian/isbn_lookup.php) basato su Open Library Books API e nuova barra ISBN con pulsante "Cerca da ISBN" in librarian/book.html.php (precompilazione automatica di titolo, autore, editore, anno, pagine, lingua e sinossi; precompilazione ISBN anche dalla conversione di una richiesta di acquisto)
+aggiornato lib/CatalogService.php per includere isbn nella ricerca API ed esporre isbn, pages, publication_year, language, synopsis e condition nei risultati catalogo
+
 0.9.8.3-2
 correzione upload copertina in modifica/inserimento libro (js/page.js, admin/upload_manager.php): aggiornati background_process(), loaded() e loaded_with_error() ai selettori .modern_modal_title / .modern_modal_badge i con fallback legacy e controlli null-safe (evita il TypeError che bloccava document.forms[0].submit()), passati messaggio/timeout validi a parent.loading() e chiusa correttamente la finestra di attesa a fine upload
 resa case-insensitive la verifica delle estensioni immagine in lib/UploadManager.php (strtolower(pathinfo(...))) per accettare anche file .JPG/.JPEG/.PNG/.GIF

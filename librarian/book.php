@@ -15,6 +15,8 @@ $user->setCurrentRole(User::$LIBRARIAN);
 check_role($user, User::$LIBRARIAN);
 
 $_SESSION['area'] = 'librarian';
+\elibrary\Book::ensureSchema($db);
+$bookConditions = \elibrary\Book::getConditions();
 
 $bookId = isset($_REQUEST['book_id']) ? (int) $_REQUEST['book_id'] : 0;
 $preselectRid = isset($_GET['rid']) ? (int) $_GET['rid'] : 0;

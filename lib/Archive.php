@@ -86,6 +86,11 @@ class Archive
             'shelf' => $res['shelf'] ?? '',
         ];
         $book = new Book($bookId, $res['title'], $res['author'], $res['publisher'], $catId, $res['cover'], $res['pages'] ?? null, $location, $this->datasource, $res['inventory']);
+        $book->setIsbn($res['isbn'] ?? null);
+        $book->setPublicationYear(isset($res['publication_year']) && $res['publication_year'] !== null ? (int) $res['publication_year'] : null);
+        $book->setLanguage($res['language'] ?? null);
+        $book->setSynopsis($res['synopsis'] ?? null);
+        $book->setCondition($res['book_condition'] ?? 'good');
         return $book;
     }
 
