@@ -9,7 +9,7 @@
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
         <link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('librarian') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
-        <link rel="stylesheet" href="../css/base/reg.css?v=13" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
@@ -195,6 +195,48 @@
                             </div>
 
                             <div class="admin_field">
+                                <label>Tag tematici</label>
+                                <div id="book_tags_picker" class="lib_tag_picker">
+                                    <?php if (count($allTags) === 0): ?>
+                                        <span id="book_tags_empty_hint" class="admin_field_hint">Nessun tag ancora disponibile. Creane uno qui sotto.</span>
+                                    <?php endif; ?>
+                                    <?php foreach ($allTags as $tagItem):
+                                        $tId = (int) $tagItem['tid'];
+                                        $tName = (string) $tagItem['name'];
+                                        $tColor = (string) $tagItem['color'];
+                                        $isChecked = in_array($tId, $bookTagIds, true);
+                                    ?>
+                                        <label class="lib_tag_option" style="--tag-color: <?php echo htmlspecialchars($tColor, ENT_QUOTES, 'UTF-8'); ?>;">
+                                            <input
+                                                type="checkbox"
+                                                name="tags[]"
+                                                value="<?php echo $tId; ?>"
+                                                <?php echo $isChecked ? 'checked' : ''; ?>
+                                            />
+                                            <span class="lib_tag_option_chip">
+                                                <i class="material-icons" aria-hidden="true">label</i>
+                                                <span><?php echo htmlspecialchars($tName, ENT_QUOTES, 'UTF-8'); ?></span>
+                                            </span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                                <div class="lib_tag_quick_add">
+                                    <input
+                                        type="text"
+                                        id="quick_tag_name"
+                                        maxlength="60"
+                                        placeholder="Nuovo tag rapido (es. Avventura)..."
+                                        aria-label="Nome nuovo tag rapido"
+                                    />
+                                    <button type="button" id="quick_tag_add_btn" class="admin_btn_soft">
+                                        <i class="material-icons" aria-hidden="true">add</i>
+                                        <span>Aggiungi tag</span>
+                                    </button>
+                                </div>
+                                <span class="admin_field_hint">Puoi assegnare più tag allo stesso libro oppure gestirli dalla sezione <a href="tags.php">Tag</a>.</span>
+                            </div>
+
+                            <div class="admin_field">
                                 <label>Copertina</label>
                                 <?php
                                 $coverVal = $current_doc ? trim((string) $book->getCover()) : '';
@@ -373,6 +415,87 @@
                     if (changeCoverBtn) {
                         changeCoverBtn.addEventListener('click', function () {
                             load_iframe();
+                        });
+                    }
+
+                    var quickTagInput = document.getElementById('quick_tag_name');
+                    var quickTagBtn = document.getElementById('quick_tag_add_btn');
+                    var tagsPicker = document.getElementById('book_tags_picker');
+                    var addQuickTag = function () {
+                        if (!quickTagInput || !tagsPicker) return;
+                        var tagName = quickTagInput.value.trim();
+                        if (tagName === '') {
+                            j_alert("error", "Inserisci il nome del tag da aggiungere.");
+                            return;
+                        }
+                        if (quickTagBtn) quickTagBtn.disabled = true;
+                        var xhr = new XMLHttpRequest();
+                        var formData = new FormData();
+                        xhr.open('post', 'tag_manager.php');
+                        formData.append('action', <?php echo (int) ACTION_INSERT; ?>);
+                        formData.append('name', tagName);
+                        xhr.responseType = 'json';
+                        xhr.onerror = function () {
+                            if (quickTagBtn) quickTagBtn.disabled = false;
+                            j_alert("error", "Errore di rete durante la creazione del tag.");
+                        };
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                if (quickTagBtn) quickTagBtn.disabled = false;
+                                if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok' && xhr.response.tag) {
+                                    var t = xhr.response.tag;
+                                    var emptyHint = document.getElementById('book_tags_empty_hint');
+                                    if (emptyHint && emptyHint.parentNode) {
+                                        emptyHint.parentNode.removeChild(emptyHint);
+                                    }
+                                    var label = document.createElement('label');
+                                    label.className = 'lib_tag_option';
+                                    label.style.setProperty('--tag-color', t.color || '#5e35b1');
+
+                                    var cb = document.createElement('input');
+                                    cb.type = 'checkbox';
+                                    cb.name = 'tags[]';
+                                    cb.value = String(t.tid);
+                                    cb.checked = true;
+
+                                    var chip = document.createElement('span');
+                                    chip.className = 'lib_tag_option_chip';
+
+                                    var icon = document.createElement('i');
+                                    icon.className = 'material-icons';
+                                    icon.setAttribute('aria-hidden', 'true');
+                                    icon.textContent = 'label';
+
+                                    var text = document.createElement('span');
+                                    text.textContent = t.name;
+
+                                    chip.appendChild(icon);
+                                    chip.appendChild(text);
+                                    label.appendChild(cb);
+                                    label.appendChild(chip);
+                                    tagsPicker.appendChild(label);
+
+                                    quickTagInput.value = '';
+                                    quickTagInput.focus();
+                                } else {
+                                    var msg = (xhr.response && xhr.response.message)
+                                        ? xhr.response.message
+                                        : ("Impossibile creare il tag (" + xhr.status + ")");
+                                    j_alert("error", msg);
+                                }
+                            }
+                        };
+                        xhr.send(formData);
+                    };
+                    if (quickTagBtn) {
+                        quickTagBtn.addEventListener('click', addQuickTag);
+                    }
+                    if (quickTagInput) {
+                        quickTagInput.addEventListener('keydown', function (ev) {
+                            if (ev.key === 'Enter') {
+                                ev.preventDefault();
+                                addQuickTag();
+                            }
                         });
                     }
 

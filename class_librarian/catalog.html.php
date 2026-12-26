@@ -9,7 +9,7 @@
 	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
 	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
 	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('class_librarian') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
-	<link rel="stylesheet" href="../css/base/reg.css?v=13" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 	<script type="application/javascript" src="../js/page.js"></script>
@@ -145,7 +145,9 @@
 							}
 						}
 
-						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $shelfmark . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
+						$rowTags = $bookTagsMap[$bid] ?? [];
+						$tagNamesText = implode(' ', array_column($rowTags, 'name'));
+						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $shelfmark . ' ' . $catName . ' ' . $tagNamesText . ' ' . $roomName . ' ' . $bookcaseName);
 					?>
 						<div
 							class="lib_book_card"
@@ -186,6 +188,15 @@
 											<span class="admin_code_pill" title="Collocazione"><?php echo htmlspecialchars($shelfmark, ENT_QUOTES, 'UTF-8'); ?></span>
 										<?php endif; ?>
 									</div>
+									<?php if (!empty($rowTags)): ?>
+										<div class="lib_book_tags_row">
+											<?php foreach ($rowTags as $t): ?>
+												<span class="lib_tag_chip lib_tag_chip_sm" style="--tag-color: <?php echo htmlspecialchars($t['color'], ENT_QUOTES, 'UTF-8'); ?>;">
+													<?php echo htmlspecialchars($t['name'], ENT_QUOTES, 'UTF-8'); ?>
+												</span>
+											<?php endforeach; ?>
+										</div>
+									<?php endif; ?>
 									<?php if ($statusDetail !== ''): ?>
 										<div class="lib_book_detail_row" title="<?php echo htmlspecialchars($statusDetail, ENT_QUOTES, 'UTF-8'); ?>">
 											<i class="material-icons" aria-hidden="true">info_outline</i>

@@ -9,7 +9,7 @@
 	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
 	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
 	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('librarian') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
-	<link rel="stylesheet" href="../css/base/reg.css?v=13" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
 	<script type="application/javascript" src="../js/page.js"></script>
@@ -29,7 +29,11 @@
 						echo $shownCount === 1 ? '1 volume' : $shownCount . ' volumi';
 						if ($filterCid > 0 && isset($categories[$filterCid])) {
 							echo ' nella categoria <strong>' . htmlspecialchars($categories[$filterCid]['category'], ENT_QUOTES, 'UTF-8') . '</strong>';
-						} else {
+						}
+						if ($activeTag) {
+							echo ' con tag <strong>' . htmlspecialchars($activeTag['name'], ENT_QUOTES, 'UTF-8') . '</strong>';
+						}
+						if (!($filterCid > 0 && isset($categories[$filterCid])) && !$activeTag) {
 							echo ' in archivio';
 						}
 						?>
@@ -41,14 +45,33 @@
 				</a>
 			</div>
 
+			<?php if ($activeTag): ?>
+				<div class="lib_tag_filter_banner">
+					<div class="lib_tag_filter_banner_info">
+						<i class="material-icons" aria-hidden="true">filter_alt</i>
+						<span>Filtro tag attivo:</span>
+						<span class="lib_tag_chip" style="--tag-color: <?php echo htmlspecialchars($activeTag['color'], ENT_QUOTES, 'UTF-8'); ?>;">
+							<?php echo htmlspecialchars($activeTag['name'], ENT_QUOTES, 'UTF-8'); ?>
+						</span>
+					</div>
+					<a href="library.php<?php echo $filterCid > 0 ? '?cid=' . (int) $filterCid : ''; ?>" class="admin_btn_ghost">
+						<i class="material-icons" aria-hidden="true">close</i>
+						<span>Rimuovi filtro</span>
+					</a>
+				</div>
+			<?php endif; ?>
+
 			<div class="admin_filter_bar">
 				<div class="admin_filter_pills" role="tablist" aria-label="Filtra libri per categoria">
-					<a href="library.php" class="admin_filter_pill<?php echo $filterCid === 0 ? ' is_active' : ''; ?>">
+					<a href="library.php<?php echo $filterTid > 0 ? '?tid=' . (int) $filterTid : ''; ?>" class="admin_filter_pill<?php echo $filterCid === 0 ? ' is_active' : ''; ?>">
 						<span>Tutti</span>
 						<span class="admin_pill_count"><?php echo $totalBooksAll; ?></span>
 					</a>
-					<?php foreach ($categories as $cat): ?>
-						<a href="library.php?cid=<?php echo (int) $cat['cid']; ?>" class="admin_filter_pill<?php echo $filterCid === (int) $cat['cid'] ? ' is_active' : ''; ?>">
+					<?php foreach ($categories as $cat):
+						$catParams = ['cid' => (int) $cat['cid']];
+						if ($filterTid > 0) $catParams['tid'] = (int) $filterTid;
+					?>
+						<a href="library.php?<?php echo htmlspecialchars(http_build_query($catParams), ENT_QUOTES, 'UTF-8'); ?>" class="admin_filter_pill<?php echo $filterCid === (int) $cat['cid'] ? ' is_active' : ''; ?>">
 							<span><?php echo htmlspecialchars($cat['category'], ENT_QUOTES, 'UTF-8'); ?></span>
 							<span class="admin_pill_count"><?php echo (int) $cat['count']; ?></span>
 						</a>
@@ -57,7 +80,7 @@
 
 				<div class="admin_search_box">
 					<i class="material-icons" aria-hidden="true">search</i>
-					<input type="search" id="book_search" placeholder="Cerca per titolo, autore, editore o codice..." aria-label="Cerca libri">
+					<input type="search" id="book_search" placeholder="Cerca per titolo, autore, tag, editore o codice..." aria-label="Cerca libri">
 				</div>
 			</div>
 
@@ -65,11 +88,18 @@
 				<div class="admin_empty_state">
 					<i class="material-icons" aria-hidden="true">menu_book</i>
 					<h3>Nessun libro in questa vista</h3>
-					<p>Aggiungi il primo volume al catalogo della biblioteca.</p>
-					<a href="book.php?book_id=0&amp;back=library.php" class="admin_btn_primary">
-						<i class="material-icons" aria-hidden="true">add</i>
-						<span>Nuovo libro</span>
-					</a>
+					<p><?php echo $activeTag ? 'Nessun volume è associato al tag selezionato.' : 'Aggiungi il primo volume al catalogo della biblioteca.'; ?></p>
+					<?php if ($activeTag): ?>
+						<a href="library.php" class="admin_btn_ghost">
+							<i class="material-icons" aria-hidden="true">close</i>
+							<span>Mostra tutto il catalogo</span>
+						</a>
+					<?php else: ?>
+						<a href="book.php?book_id=0&amp;back=library.php" class="admin_btn_primary">
+							<i class="material-icons" aria-hidden="true">add</i>
+							<span>Nuovo libro</span>
+						</a>
+					<?php endif; ?>
 				</div>
 			<?php else: ?>
 				<div class="lib_books_grid" id="books_grid">
@@ -84,6 +114,8 @@
 						$bookcaseName = trim((string) ($row['bookcase_name'] ?? ''));
 						$shelf = (int) ($row['shelf'] ?? 0);
 						$coverFile = basename((string) ($row['cover'] ?? 'blankbook_th.jpg'));
+						$rowTags = $bookTagsMap[$bid] ?? [];
+						$tagNamesText = implode(' ', array_column($rowTags, 'name'));
 
 						$locParts = [];
 						if ($bookcaseName !== '') {
@@ -101,7 +133,7 @@
 							$shelf
 						);
 						$locationText = implode(' · ', $locParts);
-						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $shelfmark . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
+						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $shelfmark . ' ' . $catName . ' ' . $tagNamesText . ' ' . $roomName . ' ' . $bookcaseName);
 					?>
 						<div
 							class="lib_book_card"
@@ -147,6 +179,15 @@
 											<?php if ($shelfmark !== ''): ?>
 												<span class="admin_code_pill" title="Collocazione"><?php echo htmlspecialchars($shelfmark, ENT_QUOTES, 'UTF-8'); ?></span>
 											<?php endif; ?>
+										</div>
+									<?php endif; ?>
+									<?php if (!empty($rowTags)): ?>
+										<div class="lib_book_tags_row">
+											<?php foreach ($rowTags as $t): ?>
+												<a href="library.php?tid=<?php echo (int) $t['tid']; ?>" class="lib_tag_chip lib_tag_chip_sm" style="--tag-color: <?php echo htmlspecialchars($t['color'], ENT_QUOTES, 'UTF-8'); ?>;" title="Filtra per tag <?php echo htmlspecialchars($t['name'], ENT_QUOTES, 'UTF-8'); ?>">
+													<?php echo htmlspecialchars($t['name'], ENT_QUOTES, 'UTF-8'); ?>
+												</a>
+											<?php endforeach; ?>
 										</div>
 									<?php endif; ?>
 								</div>

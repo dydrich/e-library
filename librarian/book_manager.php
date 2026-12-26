@@ -3,6 +3,7 @@
 require_once "../lib/start.php";
 require_once "../lib/Book.php";
 require_once "../lib/Archive.php";
+require_once "../lib/TagManager.php";
 
 check_session(AJAX_CALL);
 check_role($user, [User::$LIBRARIAN, User::$ADMIN], AJAX_CALL);
@@ -38,6 +39,9 @@ switch ($action) {
 		try {
 			$begin = $db->executeUpdate("BEGIN");
 			$book->insert();
+			$tagManager = new \elibrary\TagManager($db);
+			$selectedTags = isset($_POST['tags']) && is_array($_POST['tags']) ? $_POST['tags'] : [];
+			$tagManager->setBookTags((int) $book->getBookID(), $selectedTags);
 			$commit = $db->executeUpdate("COMMIT");
 		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");
@@ -74,6 +78,9 @@ switch ($action) {
 		try {
 			$begin = $db->executeUpdate("BEGIN");
 			$book->update();
+			$tagManager = new \elibrary\TagManager($db);
+			$selectedTags = isset($_POST['tags']) && is_array($_POST['tags']) ? $_POST['tags'] : [];
+			$tagManager->setBookTags((int) $book->getBookID(), $selectedTags);
 			$commit = $db->executeUpdate("COMMIT");
 		} catch (MySQLException $ex) {
 			$db->executeUpdate("ROLLBACK");

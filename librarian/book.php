@@ -3,6 +3,7 @@
 require_once "../lib/start.php";
 require_once "../lib/Book.php";
 require_once "../lib/Archive.php";
+require_once "../lib/TagManager.php";
 
 if (defined('APP_DEBUG') && APP_DEBUG) {
 	ini_set('display_errors', '1');
@@ -111,6 +112,15 @@ if ($current_doc) {
 		$smStmt->close();
 	} catch (MySQLException $ex) {
 
+	}
+}
+
+$tagManager = new \elibrary\TagManager($db);
+$allTags = $tagManager->getAllTagsWithCounts();
+$bookTagIds = [];
+if ($bookId > 0 && $current_doc) {
+	foreach ($tagManager->getTagsForBook($bookId) as $t) {
+		$bookTagIds[] = (int) $t['tid'];
 	}
 }
 

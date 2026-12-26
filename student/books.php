@@ -1,6 +1,7 @@
 <?php
 require_once "_bootstrap.php";
 require_once "../lib/Archive.php";
+require_once "../lib/TagManager.php";
 
 $filterCid = isset($_GET['cid']) ? (int) $_GET['cid'] : 0;
 $onlyAvailable = isset($_GET['only']) && $_GET['only'] === 'available';
@@ -8,6 +9,7 @@ $initialQuery = trim((string) ($_GET['q'] ?? ''));
 
 $books = [];
 $categories = [];
+$bookTagsMap = [];
 $totalBooksAll = 0;
 $availableBooksAll = 0;
 
@@ -81,6 +83,11 @@ if ($onlyAvailable) {
 	$books = array_values(array_filter($books, function ($row) use ($availability) {
 		return !isset($availability[(int) $row['bid']]);
 	}));
+}
+
+if (!empty($books)) {
+	$tagManager = new \elibrary\TagManager($db);
+	$bookTagsMap = $tagManager->getTagsMapForBooks(array_column($books, 'bid'));
 }
 
 $covers_home = "../images/covers/";

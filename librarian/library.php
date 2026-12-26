@@ -7,6 +7,7 @@
  */
 require_once "../lib/start.php";
 require_once "../lib/Archive.php";
+require_once "../lib/TagManager.php";
 
 check_session();
 $user->setCurrentRole(User::$LIBRARIAN);
@@ -15,9 +16,20 @@ check_role($user, User::$LIBRARIAN);
 $_SESSION['area'] = 'librarian';
 
 $filterCid = isset($_GET['cid']) ? (int) $_GET['cid'] : 0;
+$filterTid = isset($_GET['tid']) ? (int) $_GET['tid'] : 0;
 $books = [];
 $categories = [];
+$activeTag = null;
+$bookTagsMap = [];
 $totalBooksAll = 0;
+
+$tagManager = new \elibrary\TagManager($db);
+if ($filterTid > 0) {
+	$activeTag = $tagManager->getTagById($filterTid);
+	if (!$activeTag) {
+		$filterTid = 0;
+	}
+}
 
 try {
 	$resCats = $db->executeQuery("
@@ -57,11 +69,29 @@ try {
 		LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 	";
 
-	$groupBy = " GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover, v.code, r.code, bc.code, r.name, bc.description ORDER BY b.title ASC";
+	$joins = "";
+	$wheres = [];
+	$params = [];
+	$types = "";
 
 	if ($filterCid > 0) {
-		$stmt = $db->prepare($baseSql . " WHERE cb.cid = ?" . $groupBy);
-		$stmt->bind_param("i", $filterCid);
+		$wheres[] = "cb.cid = ?";
+		$params[] = $filterCid;
+		$types .= "i";
+	}
+	if ($filterTid > 0) {
+		$joins .= " INNER JOIN rb_books_tags bt_filter ON bt_filter.bid = b.bid ";
+		$wheres[] = "bt_filter.tid = ?";
+		$params[] = $filterTid;
+		$types .= "i";
+	}
+
+	$whereSql = !empty($wheres) ? (" WHERE " . implode(" AND ", $wheres)) : "";
+	$groupBy = " GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover, v.code, r.code, bc.code, r.name, bc.description ORDER BY b.title ASC";
+
+	if (!empty($params)) {
+		$stmt = $db->prepare($baseSql . $joins . $whereSql . $groupBy);
+		$stmt->bind_param($types, ...$params);
 		$stmt->execute();
 		$res_books = $stmt->get_result();
 		if ($res_books) {
@@ -77,6 +107,11 @@ try {
 				$books[] = $row;
 			}
 		}
+	}
+
+	if (!empty($books)) {
+		$bids = array_column($books, 'bid');
+		$bookTagsMap = $tagManager->getTagsMapForBooks($bids);
 	}
 } catch (MySQLException $ex) {
 
