@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS `rb_book_requests` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `client_id` INT UNSIGNED NULL DEFAULT NULL,
     `requester_uid` INT UNSIGNED NULL DEFAULT NULL,
+    `book_id` INT UNSIGNED NULL DEFAULT NULL,
     `title` VARCHAR(200) NOT NULL,
     `author` VARCHAR(160) NULL DEFAULT NULL,
     `isbn` VARCHAR(32) NULL DEFAULT NULL,
@@ -67,9 +68,13 @@ CREATE TABLE IF NOT EXISTS `rb_book_requests` (
     PRIMARY KEY (`id`),
     KEY `idx_book_requests_status_date` (`status`, `created_at`),
     KEY `idx_book_requests_client` (`client_id`),
-    KEY `idx_book_requests_requester` (`requester_uid`)
+    KEY `idx_book_requests_requester` (`requester_uid`),
+    KEY `idx_book_requests_book` (`book_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Migrazione per installazioni esistenti (v0.9.8.2):
 -- ALTER TABLE `rb_book_requests` ADD COLUMN `requester_uid` INT UNSIGNED NULL DEFAULT NULL AFTER `client_id`;
 -- ALTER TABLE `rb_book_requests` ADD KEY `idx_book_requests_requester` (`requester_uid`);
+-- Migrazione per installazioni esistenti (v0.9.8.3-1):
+-- ALTER TABLE `rb_book_requests` ADD COLUMN `book_id` INT UNSIGNED NULL DEFAULT NULL AFTER `requester_uid`;
+-- ALTER TABLE `rb_book_requests` ADD KEY `idx_book_requests_book` (`book_id`);

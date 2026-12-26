@@ -63,7 +63,8 @@ switch ($action) {
 			$reqUpdate = $apiManager->updateBookRequestStatus(
 				$request_id,
 				\elibrary\ApiManager::REQUEST_STATUS_ACQUIRED,
-				(int) $user->getUid()
+				(int) $user->getUid(),
+				(int) $book->getBookID()
 			);
 			if (!empty($reqUpdate['ok'])) {
 				$response['request_acquired'] = true;

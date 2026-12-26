@@ -104,6 +104,7 @@ class ApiManager {
 					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
 					client_id INT UNSIGNED NULL DEFAULT NULL,
 					requester_uid INT UNSIGNED NULL DEFAULT NULL,
+					book_id INT UNSIGNED NULL DEFAULT NULL,
 					title VARCHAR(200) NOT NULL,
 					author VARCHAR(160) NULL DEFAULT NULL,
 					isbn VARCHAR(32) NULL DEFAULT NULL,
@@ -117,11 +118,12 @@ class ApiManager {
 					PRIMARY KEY (id),
 					KEY idx_book_requests_status_date (status, created_at),
 					KEY idx_book_requests_client (client_id),
-					KEY idx_book_requests_requester (requester_uid)
+					KEY idx_book_requests_requester (requester_uid),
+					KEY idx_book_requests_book (book_id)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
 
-			// Migrazione automatica se rb_book_requests esisteva senza requester_uid
+			// Migrazione automatica se rb_book_requests esisteva senza requester_uid o book_id
 			try {
 				$reqCols = [];
 				$rcRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_book_requests");
@@ -134,6 +136,14 @@ class ApiManager {
 					$this->db->executeUpdate("ALTER TABLE rb_book_requests ADD COLUMN requester_uid INT UNSIGNED NULL DEFAULT NULL AFTER client_id");
 					try {
 						$this->db->executeUpdate("ALTER TABLE rb_book_requests ADD KEY idx_book_requests_requester (requester_uid)");
+					} catch (\Throwable $idxEx) {
+						// Ignora se indice già presente
+					}
+				}
+				if (!empty($reqCols) && !isset($reqCols['book_id'])) {
+					$this->db->executeUpdate("ALTER TABLE rb_book_requests ADD COLUMN book_id INT UNSIGNED NULL DEFAULT NULL AFTER requester_uid");
+					try {
+						$this->db->executeUpdate("ALTER TABLE rb_book_requests ADD KEY idx_book_requests_book (book_id)");
 					} catch (\Throwable $idxEx) {
 						// Ignora se indice già presente
 					}
@@ -1067,14 +1077,16 @@ class ApiManager {
 		}
 		try {
 			$stmt = $this->db->prepare("
-				SELECT r.id, r.client_id, r.title, r.author, r.isbn,
+				SELECT r.id, r.client_id, r.book_id, r.title, r.author, r.isbn,
 				       r.requester_name, r.requester_email, r.notes,
 				       r.status, r.handled_by_uid, r.handled_at, r.created_at,
 				       c.name AS client_name,
-				       u.firstname AS handled_first, u.lastname AS handled_last
+				       u.firstname AS handled_first, u.lastname AS handled_last,
+				       b.inventory AS book_inventory
 				FROM rb_book_requests r
 				LEFT JOIN rb_api_clients c ON c.id = r.client_id
 				LEFT JOIN rb_users u ON u.uid = r.handled_by_uid
+				LEFT JOIN rb_books b ON b.bid = r.book_id
 				WHERE r.id = ?
 				LIMIT 1
 			");
@@ -1088,6 +1100,7 @@ class ApiManager {
 			}
 			$row['id'] = (int) $row['id'];
 			$row['client_id'] = $row['client_id'] !== null ? (int) $row['client_id'] : null;
+			$row['book_id'] = $row['book_id'] !== null ? (int) $row['book_id'] : null;
 			$row['handled_by_uid'] = $row['handled_by_uid'] !== null ? (int) $row['handled_by_uid'] : null;
 			return $row;
 		} catch (\Throwable $e) {
@@ -1096,7 +1109,7 @@ class ApiManager {
 	}
 
 	/**
-	 * Lists book requests for the internal librarian UI (includes API client name and handler name).
+	 * Lists book requests for the internal librarian UI (includes API client name, handler name and linked book).
 	 */
 	public function listBookRequestsForAdmin(string $status = 'pending', int $limit = 300): array {
 		$this->ensureSchema();
@@ -1108,14 +1121,16 @@ class ApiManager {
 		$rows = [];
 		try {
 			$sql = "
-				SELECT r.id, r.client_id, r.title, r.author, r.isbn,
+				SELECT r.id, r.client_id, r.book_id, r.title, r.author, r.isbn,
 				       r.requester_name, r.requester_email, r.notes,
 				       r.status, r.handled_by_uid, r.handled_at, r.created_at,
 				       c.name AS client_name,
-				       u.firstname AS handled_first, u.lastname AS handled_last
+				       u.firstname AS handled_first, u.lastname AS handled_last,
+				       b.inventory AS book_inventory
 				FROM rb_book_requests r
 				LEFT JOIN rb_api_clients c ON c.id = r.client_id
 				LEFT JOIN rb_users u ON u.uid = r.handled_by_uid
+				LEFT JOIN rb_books b ON b.bid = r.book_id
 			";
 			if ($filterByStatus) {
 				$sql .= " WHERE r.status = ? ORDER BY r.id DESC LIMIT ?";
@@ -1132,6 +1147,7 @@ class ApiManager {
 				while ($row = $res->fetch_assoc()) {
 					$row['id'] = (int) $row['id'];
 					$row['client_id'] = $row['client_id'] !== null ? (int) $row['client_id'] : null;
+					$row['book_id'] = $row['book_id'] !== null ? (int) $row['book_id'] : null;
 					$row['handled_by_uid'] = $row['handled_by_uid'] !== null ? (int) $row['handled_by_uid'] : null;
 					$rows[] = $row;
 				}
@@ -1144,9 +1160,9 @@ class ApiManager {
 	}
 
 	/**
-	 * Updates the workflow status of a book request.
+	 * Updates the workflow status of a book request (optionally linking the created catalog book_id).
 	 */
-	public function updateBookRequestStatus(int $id, string $status, int $handledByUid): array {
+	public function updateBookRequestStatus(int $id, string $status, int $handledByUid, ?int $bookId = null): array {
 		$this->ensureSchema();
 		$status = strtolower(trim($status));
 		$labels = self::getBookRequestStatuses();
@@ -1166,12 +1182,21 @@ class ApiManager {
 			}
 
 			$handlerParam = $handledByUid > 0 ? $handledByUid : null;
-			$stmt = $this->db->prepare("
-				UPDATE rb_book_requests
-				SET status = ?, handled_by_uid = ?, handled_at = NOW()
-				WHERE id = ?
-			");
-			$stmt->bind_param("sii", $status, $handlerParam, $id);
+			if ($bookId !== null && $bookId > 0) {
+				$stmt = $this->db->prepare("
+					UPDATE rb_book_requests
+					SET status = ?, handled_by_uid = ?, handled_at = NOW(), book_id = ?
+					WHERE id = ?
+				");
+				$stmt->bind_param("siii", $status, $handlerParam, $bookId, $id);
+			} else {
+				$stmt = $this->db->prepare("
+					UPDATE rb_book_requests
+					SET status = ?, handled_by_uid = ?, handled_at = NOW()
+					WHERE id = ?
+				");
+				$stmt->bind_param("sii", $status, $handlerParam, $id);
+			}
 			$stmt->execute();
 			$stmt->close();
 

@@ -199,7 +199,13 @@
 							</div>
 
 							<div class="req_card_actions">
-								<?php if ($status === 'pending' || $status === 'approved'): ?>
+								<?php $linkedBookId = (int) ($req['book_id'] ?? 0); ?>
+								<?php if ($linkedBookId > 0): ?>
+									<a href="book.php?book_id=<?php echo $linkedBookId; ?>" class="admin_btn_soft" title="Apri la scheda del libro in catalogo">
+										<i class="material-icons" aria-hidden="true">menu_book</i>
+										<span>Vedi libro<?php echo !empty($req['book_inventory']) ? ' (' . htmlspecialchars((string) $req['book_inventory'], ENT_QUOTES, 'UTF-8') . ')' : ''; ?></span>
+									</a>
+								<?php elseif ($status === 'pending' || $status === 'approved' || $status === 'acquired'): ?>
 									<a href="book.php?book_id=0&amp;request_id=<?php echo $reqId; ?>" class="admin_btn_primary" title="Apri la scheda nuovo libro precompilata">
 										<i class="material-icons" aria-hidden="true">library_add</i>
 										<span>Converti in libro</span>

@@ -1,3 +1,7 @@
+0.9.8.3-1
+aggiunta colonna nullable book_id con indice idx_book_requests_book su rb_book_requests (sql/004_create_api_tables.sql e migrazione automatica ALTER TABLE in lib/ApiManager.php::ensureSchema()) per collegare la richiesta di acquisto al libro creato a catalogo
+abilitata la conversione diretta in libro anche per le richieste già segnate come "acquired" purché non ancora collegate a un libro (librarian/book.php, librarian/book_requests.html.php); al salvataggio (librarian/book_manager.php) viene salvato book_id tramite updateBookRequestStatus() e la UI sostituisce il pulsante "Converti in libro" con "Vedi libro (LIB-NNNNN)" evitando duplicati accidentali
+
 0.9.8.3
 bloccata l'eliminazione dei libri con prestiti o prenotazioni aperte (reserved/active) in lib/Book.php::delete() con gestione esplicita dell'errore in librarian/book_manager.php (messaggio JSON chiaro al bibliotecario ed evita prestiti orfani)
 ottimizzata la verifica disponibilità catalogo in lib/LoanManager.php (nuovo metodo getBookAvailabilityByIds($bids, $includeStudent = false)) e lib/CatalogService.php (searchBooks() e fetchSingleBook()): interroga solo gli ID necessari senza caricare tutti i prestiti del DB e senza JOIN su rb_users nelle letture API privacy-safe

@@ -23,7 +23,12 @@ $sourceRequest = null;
 if ($requestId > 0) {
 	$apiManager = new \elibrary\ApiManager($db);
 	$reqRow = $apiManager->getBookRequestById($requestId);
-	if ($reqRow && in_array($reqRow['status'], [\elibrary\ApiManager::REQUEST_STATUS_PENDING, \elibrary\ApiManager::REQUEST_STATUS_APPROVED], true)) {
+	$allowedConvertStatuses = [
+		\elibrary\ApiManager::REQUEST_STATUS_PENDING,
+		\elibrary\ApiManager::REQUEST_STATUS_APPROVED,
+		\elibrary\ApiManager::REQUEST_STATUS_ACQUIRED,
+	];
+	if ($reqRow && in_array($reqRow['status'], $allowedConvertStatuses, true) && empty($reqRow['book_id'])) {
 		$sourceRequest = $reqRow;
 	} else {
 		$requestId = 0;
