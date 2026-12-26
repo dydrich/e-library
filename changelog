@@ -1,3 +1,8 @@
+0.9.5
+nuovo sistema di codifica inventario immutabile LIB-NNNNN (5 cifre) indipendente dalla categoria, con generazione atomica dopo INSERT in lib/Book.php tramite insert_id (risolto il rischio collisione su MAX(bid)+1), immutabilità del campo inventory in update() e aggiornamento corretto della colonna bookcase
+aggiunto il calcolo dinamico della collocazione (segnatura) tramite Archive::formatShelfmark() in lib/Archive.php a partire dai codici esistenti di sede, locale, armadio e scaffale (es. NIV-R01-A03-S2), esposta e ricercabile nei cataloghi bibliotecario (librarian/library.php), studente (student/books.php) e bibliotecario di classe (class_librarian/catalog.php) oltre che nella scheda libro (librarian/book.php)
+rimosso il trigger JS sul cambio categoria e la validazione client-side del codice in librarian/book.html.php, aggiornati i testi informativi in librarian/category.html.php e aggiunto lo script SQL opzionale sql/002_migrate_inventory_codes.sql per la conversione dei vecchi codici
+
 0.9.4
 nuova area Studente (student/index.php, books.php, loans.php, menu.php, _bootstrap.php) con tema fisso teal (getTheme('student')) e layout moderno coerente con class_librarian/ e librarian/: dashboard personale con KPI (prestiti in corso, prenotazioni attive, libri disponibili, restituiti) e ricerca rapida, catalogo libri in sola consultazione con copertine, filtri a pillole, ricerca live e stato disponibilità rispettoso della privacy, e riepilogo personale di prestiti/prenotazioni/storico
 collegata l'Area Studente in welcome.php (card di accesso), share/header.php (etichetta "Area Studente") e share/footer.php (voce nel menu cambio profilo)
