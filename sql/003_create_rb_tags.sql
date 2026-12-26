@@ -19,8 +19,9 @@ CREATE TABLE IF NOT EXISTS `rb_books_tags` (
     KEY `idx_books_tags_tid` (`tid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Se la tabella `rb_tags` esisteva già senza le colonne `slug` o `color`,
+-- Se la tabella `rb_tags` esisteva già senza le colonne `name`, `slug` o `color`,
 -- eseguire manualmente queste istruzioni (eseguite anche automaticamente da lib/TagManager.php):
+-- ALTER TABLE `rb_tags` ADD COLUMN `name` VARCHAR(60) NOT NULL DEFAULT '';
 -- ALTER TABLE `rb_tags` ADD COLUMN `slug` VARCHAR(60) NOT NULL DEFAULT '';
 -- ALTER TABLE `rb_tags` ADD COLUMN `color` VARCHAR(7) NOT NULL DEFAULT '#5e35b1';
 -- UPDATE `rb_tags` SET `slug` = LOWER(REPLACE(TRIM(`name`), ' ', '-')) WHERE `slug` = '';

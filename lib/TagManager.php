@@ -95,7 +95,7 @@ class TagManager {
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
 
-			// Migrazione automatica se rb_tags esisteva già senza le colonne slug o color
+			// Migrazione automatica se rb_tags esisteva già senza le colonne name, slug o color
 			$columns = [];
 			$colRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_tags");
 			if ($colRes) {
@@ -104,13 +104,30 @@ class TagManager {
 				}
 			}
 
+			if (!empty($columns) && !isset($columns['name'])) {
+				$this->db->executeUpdate("ALTER TABLE rb_tags ADD COLUMN name VARCHAR(60) NOT NULL DEFAULT ''");
+				foreach (['tag', 'tag_name', 'label', 'title', 'description'] as $legacyCol) {
+					if (isset($columns[$legacyCol])) {
+						try {
+							$this->db->executeUpdate("UPDATE rb_tags SET name = LEFT(TRIM(`{$legacyCol}`), 60) WHERE name = '' AND `{$legacyCol}` IS NOT NULL");
+						} catch (\Throwable $copyEx) {
+							// Ignora se la colonna legacy non è copiabile
+						}
+						break;
+					}
+				}
+				$columns['name'] = true;
+			}
+
 			$addedSlug = false;
 			if (!empty($columns) && !isset($columns['slug'])) {
 				$this->db->executeUpdate("ALTER TABLE rb_tags ADD COLUMN slug VARCHAR(60) NOT NULL DEFAULT ''");
+				$columns['slug'] = true;
 				$addedSlug = true;
 			}
 			if (!empty($columns) && !isset($columns['color'])) {
 				$this->db->executeUpdate("ALTER TABLE rb_tags ADD COLUMN color VARCHAR(7) NOT NULL DEFAULT '#5e35b1'");
+				$columns['color'] = true;
 			}
 
 			if ($addedSlug || (!empty($columns) && isset($columns['slug']))) {
