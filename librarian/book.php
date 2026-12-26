@@ -85,6 +85,35 @@ try {
 
 }
 
+$shelfmark = '';
+if ($current_doc) {
+	try {
+		$smStmt = $db->prepare("
+			SELECT v.code AS venue_code, r.code AS room_code, bc.code AS bookcase_code, b.shelf
+			FROM rb_books b
+			LEFT JOIN rb_rooms r ON r.rid = b.room
+			LEFT JOIN rb_venues v ON v.vid = r.vid
+			LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
+			WHERE b.bid = ?
+			LIMIT 1
+		");
+		$smStmt->bind_param("i", $bookId);
+		$smStmt->execute();
+		$smRes = $smStmt->get_result();
+		if ($smRes && ($smRow = $smRes->fetch_assoc())) {
+			$shelfmark = \elibrary\Archive::formatShelfmark(
+				$smRow['venue_code'] ?? '',
+				$smRow['room_code'] ?? '',
+				$smRow['bookcase_code'] ?? '',
+				(int) ($smRow['shelf'] ?? 0)
+			);
+		}
+		$smStmt->close();
+	} catch (MySQLException $ex) {
+
+	}
+}
+
 $drawer_label = ($bookId > 0 && $current_doc) ? "Modifica libro" : "Nuovo libro";
 $covers_home = "../images/covers/";
 

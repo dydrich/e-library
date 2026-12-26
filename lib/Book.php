@@ -249,14 +249,24 @@ class Book
 		$room = (int) ($this->location['room'] ?? 0);
 		$bookcase = (int) ($this->location['bookcase'] ?? 0);
 		$shelf = (int) ($this->location['shelf'] ?? 0);
-		$stmt->bind_param("sssiiiiss", $this->author, $this->title, $this->publisher, $sc, $room, $bookcase, $shelf, $this->code, $this->cover);
+		$placeholderCode = '';
+		$stmt->bind_param("sssiiiiss", $this->author, $this->title, $this->publisher, $sc, $room, $bookcase, $shelf, $placeholderCode, $this->cover);
 		$stmt->execute();
 		$this->bookID = $stmt->insert_id;
 		$stmt->close();
 
+		if (!class_exists(__NAMESPACE__ . '\\Archive')) {
+			require_once __DIR__ . '/Archive.php';
+		}
+		$this->code = Archive::formatInventoryCode((int) $this->bookID);
+		$invStmt = $this->datasource->prepare("UPDATE rb_books SET inventory = ? WHERE bid = ?");
+		$bid = (int) $this->bookID;
+		$invStmt->bind_param("si", $this->code, $bid);
+		$invStmt->execute();
+		$invStmt->close();
+
 		$catStmt = $this->datasource->prepare("INSERT INTO rb_categories_book (cid, bid) VALUES (?, ?)");
 		$cid = (int) $this->category;
-		$bid = (int) $this->bookID;
 		$catStmt->bind_param("ii", $cid, $bid);
 		$catStmt->execute();
 		$catStmt->close();
@@ -265,14 +275,15 @@ class Book
 	public function update() {
 		$stmt = $this->datasource->prepare(
 			"UPDATE rb_books SET author = ?, title = ?, publisher = ?, school_complex = ?,
-			 room = ?, shelf = ?, inventory = ?, cover = ?
+			 room = ?, bookcase = ?, shelf = ?, cover = ?
 			 WHERE bid = ?"
 		);
 		$sc = (int) ($this->location['school_complex'] ?? 0);
 		$room = (int) ($this->location['room'] ?? 0);
+		$bookcase = (int) ($this->location['bookcase'] ?? 0);
 		$shelf = (int) ($this->location['shelf'] ?? 0);
 		$bid = (int) $this->bookID;
-		$stmt->bind_param("sssiiissi", $this->author, $this->title, $this->publisher, $sc, $room, $shelf, $this->code, $this->cover, $bid);
+		$stmt->bind_param("sssiiiisi", $this->author, $this->title, $this->publisher, $sc, $room, $bookcase, $shelf, $this->cover, $bid);
 		$stmt->execute();
 		$stmt->close();
 	}

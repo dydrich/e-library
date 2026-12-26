@@ -112,6 +112,12 @@
 						if ($shelf > 0) {
 							$locParts[] = 'Sc. ' . $shelf;
 						}
+						$shelfmark = \elibrary\Archive::formatShelfmark(
+							$row['venue_code'] ?? '',
+							$row['room_code'] ?? '',
+							$row['bookcase_code'] ?? '',
+							$shelf
+						);
 						$locationText = implode(' · ', $locParts);
 
 						$loanInfo = $availability[$bid] ?? null;
@@ -139,7 +145,7 @@
 							}
 						}
 
-						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
+						$searchBlob = strtolower($title . ' ' . $author . ' ' . $publisher . ' ' . $inventory . ' ' . $shelfmark . ' ' . $catName . ' ' . $roomName . ' ' . $bookcaseName);
 					?>
 						<div
 							class="lib_book_card"
@@ -174,7 +180,10 @@
 											<span class="loan_badge loan_badge--active">In prestito</span>
 										<?php endif; ?>
 										<?php if ($inventory !== ''): ?>
-											<span class="admin_code_pill"><?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?></span>
+											<span class="admin_code_pill" title="Codice inventario"><?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php endif; ?>
+										<?php if ($shelfmark !== ''): ?>
+											<span class="admin_code_pill" title="Collocazione"><?php echo htmlspecialchars($shelfmark, ENT_QUOTES, 'UTF-8'); ?></span>
 										<?php endif; ?>
 									</div>
 									<?php if ($statusDetail !== ''): ?>
