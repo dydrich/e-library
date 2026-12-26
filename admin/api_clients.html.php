@@ -244,7 +244,7 @@
                             <label>Permessi (scope) *</label>
                             <?php foreach ($availableScopes as $scopeKey => $scopeLabel): ?>
                                 <label class="api_scope_item" style="font-weight:400; margin-top:4px;">
-                                    <input type="checkbox" name="scopes[]" value="<?php echo htmlspecialchars($scopeKey, ENT_QUOTES, 'UTF-8'); ?>" class="js-scope-cb" checked>
+                                    <input type="checkbox" name="scopes[]" value="<?php echo htmlspecialchars($scopeKey, ENT_QUOTES, 'UTF-8'); ?>" class="js-scope-cb" <?php echo ($scopeKey === \elibrary\ApiManager::SCOPE_CATALOG_READ) ? 'checked' : ''; ?>>
                                     <span><code><?php echo htmlspecialchars($scopeKey, ENT_QUOTES, 'UTF-8'); ?></code> — <?php echo htmlspecialchars($scopeLabel, ENT_QUOTES, 'UTF-8'); ?></span>
                                 </label>
                             <?php endforeach; ?>
@@ -324,7 +324,7 @@
                         document.getElementById('client_rate_limit').value = <?php echo (int) API_DEFAULT_RATE_LIMIT; ?>;
                         var cbsNew = form.querySelectorAll('.js-scope-cb');
                         for (var j = 0; j < cbsNew.length; j++) {
-                            cbsNew[j].checked = true;
+                            cbsNew[j].checked = (cbsNew[j].value === 'catalog:read');
                         }
                     }
                     backdrop.classList.add('is_open');

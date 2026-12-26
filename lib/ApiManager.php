@@ -8,6 +8,10 @@ namespace elibrary;
  */
 class ApiManager {
 	const SCOPE_CATALOG_READ = 'catalog:read';
+	const SCOPE_LOANS_READ = 'loans:read';
+	const SCOPE_RESERVATIONS_WRITE = 'reservations:write';
+	const SCOPE_REQUESTS_READ = 'requests:read';
+	const SCOPE_REQUESTS_WRITE = 'requests:write';
 
 	private $db;
 	private static $schemaChecked = false;
@@ -22,6 +26,10 @@ class ApiManager {
 	public static function getAvailableScopes(): array {
 		return [
 			self::SCOPE_CATALOG_READ => 'Lettura catalogo (libri, categorie, plessi, statistiche)',
+			self::SCOPE_LOANS_READ => 'Consultazione prestiti e prenotazioni (singolo prestito, studente, classe)',
+			self::SCOPE_RESERVATIONS_WRITE => 'Creazione e annullamento prenotazioni',
+			self::SCOPE_REQUESTS_READ => 'Consultazione richieste di acquisto libri',
+			self::SCOPE_REQUESTS_WRITE => 'Invio richieste di acquisto / suggerimenti titolo',
 		];
 	}
 
@@ -83,6 +91,26 @@ class ApiManager {
 					request_count INT UNSIGNED NOT NULL DEFAULT 1,
 					PRIMARY KEY (bucket_key, window_start),
 					KEY idx_api_rate_limits_window (window_start)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
+
+			$this->db->executeUpdate("
+				CREATE TABLE IF NOT EXISTS rb_book_requests (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					client_id INT UNSIGNED NULL DEFAULT NULL,
+					title VARCHAR(200) NOT NULL,
+					author VARCHAR(160) NULL DEFAULT NULL,
+					isbn VARCHAR(32) NULL DEFAULT NULL,
+					requester_name VARCHAR(120) NULL DEFAULT NULL,
+					requester_email VARCHAR(160) NULL DEFAULT NULL,
+					notes VARCHAR(500) NULL DEFAULT NULL,
+					status VARCHAR(20) NOT NULL DEFAULT 'pending',
+					handled_by_uid INT UNSIGNED NULL DEFAULT NULL,
+					handled_at DATETIME NULL DEFAULT NULL,
+					created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+					PRIMARY KEY (id),
+					KEY idx_book_requests_status_date (status, created_at),
+					KEY idx_book_requests_client (client_id)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
 
@@ -237,7 +265,7 @@ class ApiManager {
 		if ($allowOrigin !== null) {
 			header('Access-Control-Allow-Origin: ' . $allowOrigin);
 			header('Vary: Origin');
-			header('Access-Control-Allow-Methods: GET, OPTIONS');
+			header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
 			header('Access-Control-Allow-Headers: Authorization, X-API-Key, Content-Type');
 			header('Access-Control-Max-Age: 600');
 		}
@@ -815,5 +843,144 @@ class ApiManager {
 		} catch (\Throwable $e) {
 			return 0;
 		}
+	}
+
+	/**
+	 * Creates a purchase/title suggestion request (Group D).
+	 */
+	public function createBookRequest(array $data, ?int $clientId = null): array {
+		$this->ensureSchema();
+
+		$title = trim((string) ($data['title'] ?? ''));
+		$author = trim((string) ($data['author'] ?? ''));
+		$isbn = trim((string) ($data['isbn'] ?? ''));
+		$requesterName = trim((string) ($data['requester_name'] ?? ''));
+		$requesterEmail = trim((string) ($data['requester_email'] ?? ''));
+		$notes = trim((string) ($data['notes'] ?? ''));
+
+		if ($title === '') {
+			return ['ok' => false, 'code' => 'INVALID_TITLE', 'message' => 'Il campo title è obbligatorio.'];
+		}
+		if ($requesterEmail !== '' && !filter_var($requesterEmail, FILTER_VALIDATE_EMAIL)) {
+			return ['ok' => false, 'code' => 'INVALID_EMAIL', 'message' => 'L\'indirizzo requester_email non è valido.'];
+		}
+
+		$title = mb_substr($title, 0, 200, 'UTF-8');
+		$authorParam = $author !== '' ? mb_substr($author, 0, 160, 'UTF-8') : null;
+		$isbnParam = $isbn !== '' ? mb_substr($isbn, 0, 32, 'UTF-8') : null;
+		$nameParam = $requesterName !== '' ? mb_substr($requesterName, 0, 120, 'UTF-8') : null;
+		$emailParam = $requesterEmail !== '' ? mb_substr($requesterEmail, 0, 160, 'UTF-8') : null;
+		$notesParam = $notes !== '' ? mb_substr($notes, 0, 500, 'UTF-8') : null;
+
+		try {
+			$stmt = $this->db->prepare("
+				INSERT INTO rb_book_requests (client_id, title, author, isbn, requester_name, requester_email, notes, status)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+			");
+			$stmt->bind_param("issssss", $clientId, $title, $authorParam, $isbnParam, $nameParam, $emailParam, $notesParam);
+			$stmt->execute();
+			$id = (int) $stmt->insert_id;
+			$stmt->close();
+
+			return [
+				'ok' => true,
+				'data' => [
+					'id' => $id,
+					'title' => $title,
+					'author' => $authorParam,
+					'isbn' => $isbnParam,
+					'requester_name' => $nameParam,
+					'requester_email' => $emailParam,
+					'notes' => $notesParam,
+					'status' => 'pending',
+				],
+				'message' => 'Richiesta registrata correttamente.',
+			];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'code' => 'BOOK_REQUEST_ERROR', 'message' => 'Errore durante la registrazione della richiesta.'];
+		}
+	}
+
+	/**
+	 * Lists purchase/title suggestion requests with optional status filter and pagination.
+	 */
+	public function listBookRequests(array $filters = [], int $page = 1, int $perPage = 20): array {
+		$this->ensureSchema();
+		$page = max(1, $page);
+		$perPage = max(1, min(100, $perPage));
+		$offset = ($page - 1) * $perPage;
+
+		$allowedStatuses = ['pending', 'approved', 'rejected', 'acquired'];
+		$where = [];
+		$types = '';
+		$params = [];
+
+		$status = strtolower(trim((string) ($filters['status'] ?? '')));
+		if ($status !== '' && in_array($status, $allowedStatuses, true)) {
+			$where[] = 'r.status = ?';
+			$types .= 's';
+			$params[] = $status;
+		}
+		if (!empty($filters['client_id'])) {
+			$where[] = 'r.client_id = ?';
+			$types .= 'i';
+			$params[] = (int) $filters['client_id'];
+		}
+
+		$whereSql = count($where) > 0 ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+		$total = 0;
+		$items = [];
+		try {
+			$cStmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_book_requests r{$whereSql}");
+			if ($types !== '') {
+				$cStmt->bind_param($types, ...$params);
+			}
+			$cStmt->execute();
+			$cRes = $cStmt->get_result();
+			if ($cRes && ($cRow = $cRes->fetch_assoc())) {
+				$total = (int) $cRow['cnt'];
+			}
+			$cStmt->close();
+
+			$sql = "
+				SELECT r.id, r.client_id, r.title, r.author, r.isbn,
+				       r.requester_name, r.requester_email, r.notes,
+				       r.status, r.handled_at, r.created_at
+				FROM rb_book_requests r
+				{$whereSql}
+				ORDER BY r.id DESC
+				LIMIT ? OFFSET ?
+			";
+			$stmt = $this->db->prepare($sql);
+			$qTypes = $types . 'ii';
+			$qParams = array_merge($params, [$perPage, $offset]);
+			$stmt->bind_param($qTypes, ...$qParams);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$row['id'] = (int) $row['id'];
+					$row['client_id'] = $row['client_id'] !== null ? (int) $row['client_id'] : null;
+					$items[] = $row;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [
+				'items' => [],
+				'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => 0, 'total_pages' => 0],
+			];
+		}
+
+		return [
+			'items' => $items,
+			'meta' => [
+				'page' => $page,
+				'per_page' => $perPage,
+				'total' => $total,
+				'total_pages' => (int) ceil($total / $perPage),
+			],
+		];
 	}
 }

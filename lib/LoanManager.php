@@ -250,7 +250,7 @@ class LoanManager {
 	 * Creates a reservation on behalf of a classmate.
 	 * Returns ['ok' => bool, 'message' => string, 'loan_id' => int|null].
 	 */
-	public function createReservation(int $bid, int $studentUid, int $requestedByUid, int $cid, string $notes = ''): array {
+	public function createReservation(int $bid, int $studentUid, int $requestedByUid, int $cid, string $notes = '', bool $enforceClassScope = true): array {
 		$this->ensureSchema();
 		$this->expireStaleReservations();
 		$cfg = $this->getConfig();
@@ -258,7 +258,7 @@ class LoanManager {
 		$reservationDays = $cfg['reservation_days'];
 		$notes = mb_substr(trim($notes), 0, 250, 'UTF-8');
 
-		if ($bid <= 0 || $studentUid <= 0 || $cid <= 0) {
+		if ($bid <= 0 || $studentUid <= 0 || ($enforceClassScope && $cid <= 0)) {
 			return ['ok' => false, 'message' => 'Dati prenotazione non validi.'];
 		}
 
@@ -277,16 +277,27 @@ class LoanManager {
 				return ['ok' => false, 'message' => 'Il libro selezionato non esiste in catalogo.'];
 			}
 
-			// Verify classmate belongs to the managed class
-			$sStmt = $this->db->prepare("SELECT uid, firstname, lastname FROM rb_users WHERE uid = ? AND class = ? LIMIT 1");
-			$sStmt->bind_param("ii", $studentUid, $cid);
+			// Verify student exists (and belongs to the managed class when enforceClassScope is true)
+			if ($enforceClassScope) {
+				$sStmt = $this->db->prepare("SELECT uid, firstname, lastname, class FROM rb_users WHERE uid = ? AND class = ? LIMIT 1");
+				$sStmt->bind_param("ii", $studentUid, $cid);
+			} else {
+				$sStmt = $this->db->prepare("SELECT uid, firstname, lastname, class FROM rb_users WHERE uid = ? LIMIT 1");
+				$sStmt->bind_param("i", $studentUid);
+			}
 			$sStmt->execute();
 			$sRes = $sStmt->get_result();
 			$studRow = $sRes ? $sRes->fetch_assoc() : null;
 			$sStmt->close();
 			if (!$studRow) {
 				$this->db->executeUpdate("ROLLBACK");
-				return ['ok' => false, 'message' => 'Puoi prenotare libri solo per gli studenti della tua classe.'];
+				$msg = $enforceClassScope
+					? 'Puoi prenotare libri solo per gli studenti della tua classe.'
+					: 'Studente non trovato.';
+				return ['ok' => false, 'message' => $msg];
+			}
+			if (!$enforceClassScope && $cid <= 0) {
+				$cid = !empty($studRow['class']) ? (int) $studRow['class'] : 0;
 			}
 
 			// Lock & check book availability
@@ -579,6 +590,108 @@ class LoanManager {
 			} catch (\Throwable $ignore) {}
 			return ['ok' => false, 'message' => 'Errore durante la registrazione del prestito.'];
 		}
+	}
+
+	/**
+	 * Returns a single loan/reservation row with basic book details, or null.
+	 */
+	public function getLoanById(int $loanId): ?array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		if ($loanId <= 0) {
+			return null;
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT l.id, l.bid, l.student_uid, l.requested_by_uid, l.handled_by_uid, l.cid,
+				       l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.notes,
+				       b.title AS book_title, b.author AS book_author, b.inventory AS book_inventory
+				FROM rb_loans l
+				LEFT JOIN rb_books b ON b.bid = l.bid
+				WHERE l.id = ?
+				LIMIT 1
+			");
+			$stmt->bind_param("i", $loanId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+			if (!$row) {
+				return null;
+			}
+			$row['id'] = (int) $row['id'];
+			$row['bid'] = (int) $row['bid'];
+			$row['student_uid'] = (int) $row['student_uid'];
+			$row['cid'] = $row['cid'] !== null ? (int) $row['cid'] : null;
+			return $row;
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Returns loans and reservations for a student, optionally filtered by status.
+	 */
+	public function getStudentLoans(int $studentUid, ?string $status = null): array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		if ($studentUid <= 0) {
+			return [];
+		}
+
+		$allowedStatuses = [
+			self::STATUS_RESERVED,
+			self::STATUS_ACTIVE,
+			self::STATUS_RETURNED,
+			self::STATUS_CANCELLED,
+			self::STATUS_EXPIRED,
+		];
+		$filterStatus = ($status !== null && trim($status) !== '') ? strtolower(trim($status)) : null;
+		if ($filterStatus !== null && !in_array($filterStatus, $allowedStatuses, true)) {
+			return [];
+		}
+
+		$rows = [];
+		try {
+			if ($filterStatus !== null) {
+				$stmt = $this->db->prepare("
+					SELECT l.id, l.bid, l.student_uid, l.cid, l.status,
+					       l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.notes,
+					       b.title AS book_title, b.author AS book_author, b.inventory AS book_inventory
+					FROM rb_loans l
+					LEFT JOIN rb_books b ON b.bid = l.bid
+					WHERE l.student_uid = ? AND l.status = ?
+					ORDER BY l.id DESC
+				");
+				$stmt->bind_param("is", $studentUid, $filterStatus);
+			} else {
+				$stmt = $this->db->prepare("
+					SELECT l.id, l.bid, l.student_uid, l.cid, l.status,
+					       l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.notes,
+					       b.title AS book_title, b.author AS book_author, b.inventory AS book_inventory
+					FROM rb_loans l
+					LEFT JOIN rb_books b ON b.bid = l.bid
+					WHERE l.student_uid = ?
+					ORDER BY l.id DESC
+				");
+				$stmt->bind_param("i", $studentUid);
+			}
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$row['id'] = (int) $row['id'];
+					$row['bid'] = (int) $row['bid'];
+					$row['student_uid'] = (int) $row['student_uid'];
+					$row['cid'] = $row['cid'] !== null ? (int) $row['cid'] : null;
+					$rows[] = $row;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		return $rows;
 	}
 
 	/**

@@ -60,3 +60,14 @@ function api_error_response(int $status, string $errorCode, string $message, ?\e
 		$shouldLog
 	);
 }
+
+function api_read_json_body(): array {
+	$raw = file_get_contents('php://input');
+	if ($raw !== false && trim($raw) !== '') {
+		$decoded = json_decode($raw, true);
+		if (is_array($decoded)) {
+			return $decoded;
+		}
+	}
+	return is_array($_POST) ? $_POST : [];
+}
