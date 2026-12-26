@@ -13,6 +13,7 @@ $name = trim((string) ($_POST['name'] ?? ''));
 $color = trim((string) ($_POST['color'] ?? ''));
 
 $tagManager = new \elibrary\TagManager($db);
+$tagManager->ensureSchema();
 
 header("Content-type: application/json");
 $response = ["status" => "ok", "message" => "Operazione completata"];
