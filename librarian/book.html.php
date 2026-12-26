@@ -12,7 +12,7 @@
         <link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
-        <script type="application/javascript" src="../js/page.js"></script>
+        <script type="application/javascript" src="../js/page.js?v=2"></script>
     </head>
     <body class="admin_dash_body">
         <div id="page" class="page admin_dash_page">

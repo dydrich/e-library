@@ -22,39 +22,49 @@ class UploadManager {
 	}
 	
 	public function moveFile(){
+		if (!isset($this->file['tmp_name']) || !isset($this->file['name'])) {
+			return false;
+		}
+		if (isset($this->file['error']) && (int) $this->file['error'] !== UPLOAD_ERR_OK) {
+			error_log("UploadManager: errore upload PHP codice " . (int) $this->file['error']);
+			return false;
+		}
+
 		/**
 		 * gestione del filesystem
 		 */
-		$file = basename($this->file['name']);
-		$file = preg_replace("/ /", "_", basename($this->file['name']));
+		$file = basename((string) $this->file['name']);
+		$file = preg_replace("/ /", "_", $file);
 		$file = preg_replace("/'/", "", $file);
 		$file = preg_replace("/\\\/", "", $file);
+		if ($file === '' || $file === '.' || $file === '..') {
+			return false;
+		}
 
 		/**
 		 * gestione file nel filesystem
-		*/
-		$dir = $_SESSION['__config__']['document_root']."/images/covers/";
-		/*
-		if(!file_exists($dir)){
-			echo $dir. 'non esiste???';
-			if (!mkdir($dir, 0775, true)) {
-				return self::UPL_ERROR;
+		 */
+		$docRoot = trim((string) ($_SESSION['__config__']['document_root'] ?? ''));
+		if ($docRoot === '') {
+			$docRoot = dirname(__DIR__);
+		}
+		$dir = rtrim($docRoot, '/') . "/images/covers/";
+		if (!is_dir($dir)) {
+			if (!mkdir($dir, 0775, true) && !is_dir($dir)) {
+				error_log("UploadManager: impossibile creare la directory {$dir}");
+				return false;
 			}
 		}
-		*/
-		
+
 		$target_path = $dir . $file;
 
-		if(file_exists($target_path)){
-
-		}
-		else{
-			if(move_uploaded_file($this->file['tmp_name'], $target_path)) {
-				chdir($dir);
-				chmod($file, 0644);
+		if (!file_exists($target_path)) {
+			if (move_uploaded_file($this->file['tmp_name'], $target_path)) {
+				@chmod($target_path, 0644);
 			}
 			else {
-				echo "<br>error moving to $target_path";
+				error_log("UploadManager: errore nello spostamento in {$target_path}");
+				return false;
 			}
 		}
 		return $file;

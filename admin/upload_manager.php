@@ -52,12 +52,16 @@ if (isset($_REQUEST['action']) && $_REQUEST['action'] == "upload" && isset($_FIL
 	$upload_manager = new UploadManager($_FILES['fname'], $db, null);
 
     $ext = ['jpg', 'jpeg', 'gif', 'png'];
-    $dir = ($_SESSION['__config__']['document_root'] ?? dirname(__DIR__))."/images/covers/";
+    $docRoot = trim((string) ($_SESSION['__config__']['document_root'] ?? ''));
+    if ($docRoot === '') {
+        $docRoot = dirname(__DIR__);
+    }
+    $dir = rtrim($docRoot, '/') . "/images/covers/";
 	$ret = $upload_manager->upload($ext);
     $path = $dir.$ret;
     if(!$ret) {
-        $html = "error;Il file caricato non è una immagine valida per il web";
-	    print("<script>if (parent && typeof parent.loaded_with_error === 'function') { parent.loaded_with_error(" . json_encode("Il file caricato non è una immagine valida per il web") . "); } if (parent && typeof parent.reload_iframe === 'function') { parent.reload_iframe(''); }</script>");
+        $errMsg = "Impossibile caricare la copertina: verifica che il file sia un'immagine valida (JPG, PNG, GIF) e che la cartella images/covers sia scrivibile.";
+	    print("<script>if (parent && typeof parent.loaded_with_error === 'function') { parent.loaded_with_error(" . json_encode($errMsg) . "); } if (parent && typeof parent.reload_iframe === 'function') { parent.reload_iframe(''); }</script>");
         exit;
     }
 
