@@ -1,3 +1,7 @@
+0.9.7
+migrazione automatica di tabelle rb_tags preesistenti in lib/TagManager.php (ensureSchema()): aggiunge automaticamente le colonne mancanti name, slug e color (copiando eventuali valori legacy da tag/tag_name/label/title/description e popolando gli slug univoci) ed esegue ensureSchema() prima di BEGIN in librarian/tag_manager.php
+aggiornato sql/003_create_rb_tags.sql con i comandi ALTER TABLE manuali per name, slug e color
+
 0.9.6
 implementata la gestione completa dei tag per i libri (lib/TagManager.php, sql/003_create_rb_tags.sql) con creazione automatica delle tabelle rb_tags e rb_books_tags se l'utente DB ha permessi DDL, slug univoco normalizzato, palette colori accessibile e caricamento batch getTagsMapForBooks()
 nuove pagine e API per il docente bibliotecario (librarian/tags.php, tag.php, tag_manager.php): ricerca live, badge colorati, conteggio libri associati, creazione/modifica/eliminazione con conferma e pulizia automatica delle associazioni alla cancellazione del libro (lib/Book.php)
