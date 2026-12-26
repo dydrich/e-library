@@ -67,7 +67,7 @@ class TagManager {
 	}
 
 	/**
-	 * Crea automaticamente le tabelle rb_tags e rb_books_tags se non esistono.
+	 * Crea o aggiorna automaticamente le tabelle rb_tags e rb_books_tags se necessario.
 	 * Sicuro da richiamare più volte; fallisce senza errori fatali se mancano privilegi DDL.
 	 */
 	public function ensureSchema(): bool {
@@ -95,10 +95,92 @@ class TagManager {
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
 
+			// Migrazione automatica se rb_tags esisteva già senza le colonne slug o color
+			$columns = [];
+			$colRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_tags");
+			if ($colRes) {
+				while ($col = $colRes->fetch_assoc()) {
+					$columns[strtolower((string) $col['Field'])] = true;
+				}
+			}
+
+			$addedSlug = false;
+			if (!empty($columns) && !isset($columns['slug'])) {
+				$this->db->executeUpdate("ALTER TABLE rb_tags ADD COLUMN slug VARCHAR(60) NOT NULL DEFAULT ''");
+				$addedSlug = true;
+			}
+			if (!empty($columns) && !isset($columns['color'])) {
+				$this->db->executeUpdate("ALTER TABLE rb_tags ADD COLUMN color VARCHAR(7) NOT NULL DEFAULT '#5e35b1'");
+			}
+
+			if ($addedSlug || (!empty($columns) && isset($columns['slug']))) {
+				$this->backfillEmptySlugs($columns);
+			}
+			if ($addedSlug) {
+				try {
+					$this->db->executeUpdate("ALTER TABLE rb_tags ADD UNIQUE KEY uq_tags_slug (slug)");
+				} catch (\Throwable $idxEx) {
+					// Indice già presente o permessi insufficienti
+				}
+			}
+
 			self::$schemaChecked = true;
 			return true;
 		} catch (\Throwable $e) {
 			return false;
+		}
+	}
+
+	/**
+	 * Popola eventuali slug vuoti su record preesistenti di rb_tags garantendo l'univocità.
+	 */
+	private function backfillEmptySlugs(array $columns): void {
+		if (!isset($columns['tid']) || !isset($columns['name'])) {
+			return;
+		}
+		try {
+			$res = $this->db->executeQuery("SELECT tid, name, slug FROM rb_tags ORDER BY tid ASC");
+			if (!$res) {
+				return;
+			}
+			$used = [];
+			$toUpdate = [];
+			while ($row = $res->fetch_assoc()) {
+				$tid = (int) $row['tid'];
+				$existingSlug = trim((string) ($row['slug'] ?? ''));
+				if ($existingSlug !== '') {
+					$used[$existingSlug] = true;
+				} else {
+					$toUpdate[] = [
+						'tid' => $tid,
+						'name' => (string) ($row['name'] ?? ''),
+					];
+				}
+			}
+			if (empty($toUpdate)) {
+				return;
+			}
+			$upd = $this->db->prepare("UPDATE rb_tags SET slug = ? WHERE tid = ?");
+			foreach ($toUpdate as $item) {
+				$base = self::slugify($item['name']);
+				if ($base === '') {
+					$base = 'tag-' . $item['tid'];
+				}
+				$candidate = $base;
+				$suffix = 2;
+				while (isset($used[$candidate])) {
+					$tail = '-' . $suffix;
+					$candidate = rtrim(substr($base, 0, 60 - strlen($tail)), '-') . $tail;
+					$suffix++;
+				}
+				$used[$candidate] = true;
+				$tid = $item['tid'];
+				$upd->bind_param("si", $candidate, $tid);
+				$upd->execute();
+			}
+			$upd->close();
+		} catch (\Throwable $e) {
+			// Ignora eventuali errori di backfill
 		}
 	}
 
