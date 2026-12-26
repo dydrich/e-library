@@ -4,6 +4,7 @@ require_once "../lib/start.php";
 require_once "../lib/Book.php";
 require_once "../lib/Archive.php";
 require_once "../lib/TagManager.php";
+require_once "../lib/ApiManager.php";
 
 if (defined('APP_DEBUG') && APP_DEBUG) {
 	ini_set('display_errors', '1');
@@ -17,6 +18,17 @@ $_SESSION['area'] = 'librarian';
 
 $bookId = isset($_REQUEST['book_id']) ? (int) $_REQUEST['book_id'] : 0;
 $preselectRid = isset($_GET['rid']) ? (int) $_GET['rid'] : 0;
+$requestId = ($bookId === 0 && isset($_GET['request_id'])) ? (int) $_GET['request_id'] : 0;
+$sourceRequest = null;
+if ($requestId > 0) {
+	$apiManager = new \elibrary\ApiManager($db);
+	$reqRow = $apiManager->getBookRequestById($requestId);
+	if ($reqRow && in_array($reqRow['status'], [\elibrary\ApiManager::REQUEST_STATUS_PENDING, \elibrary\ApiManager::REQUEST_STATUS_APPROVED], true)) {
+		$sourceRequest = $reqRow;
+	} else {
+		$requestId = 0;
+	}
+}
 
 $rooms = [];
 $bookcases = [];

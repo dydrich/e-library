@@ -4,6 +4,7 @@ require_once "../lib/start.php";
 require_once "../lib/Book.php";
 require_once "../lib/Archive.php";
 require_once "../lib/TagManager.php";
+require_once "../lib/ApiManager.php";
 
 check_session(AJAX_CALL);
 check_role($user, [User::$LIBRARIAN, User::$ADMIN], AJAX_CALL);
@@ -12,6 +13,7 @@ verify_csrf_token(AJAX_CALL);
 $action = $_POST['action'] ?? ($_REQUEST['action'] ?? null);
 $room = $bookcase = $shelf = $author = $title = $publisher = null;
 $book_id = (int) ($_POST['book_id'] ?? ($_REQUEST['book_id'] ?? 0));
+$request_id = (int) ($_POST['request_id'] ?? 0);
 if ($action == ACTION_INSERT || $action == ACTION_UPDATE) {
 	$title = trim((string) ($_POST['title'] ?? ''));
 	$author = trim((string) ($_POST['author'] ?? ''));
@@ -56,6 +58,18 @@ switch ($action) {
 		$response['code'] = $book->getCode();
 		$response['book_id'] = (int) $book->getBookID();
 		$msg = "Libro inserito (" . $book->getCode() . ")";
+		if ($request_id > 0) {
+			$apiManager = new \elibrary\ApiManager($db);
+			$reqUpdate = $apiManager->updateBookRequestStatus(
+				$request_id,
+				\elibrary\ApiManager::REQUEST_STATUS_ACQUIRED,
+				(int) $user->getUid()
+			);
+			if (!empty($reqUpdate['ok'])) {
+				$response['request_acquired'] = true;
+				$msg .= " · Richiesta #" . $request_id . " segnata come acquisita";
+			}
+		}
 		break;
 	case ACTION_DELETE:
 		try {

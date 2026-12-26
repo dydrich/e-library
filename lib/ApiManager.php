@@ -13,6 +13,11 @@ class ApiManager {
 	const SCOPE_REQUESTS_READ = 'requests:read';
 	const SCOPE_REQUESTS_WRITE = 'requests:write';
 
+	const REQUEST_STATUS_PENDING = 'pending';
+	const REQUEST_STATUS_APPROVED = 'approved';
+	const REQUEST_STATUS_REJECTED = 'rejected';
+	const REQUEST_STATUS_ACQUIRED = 'acquired';
+
 	private $db;
 	private static $schemaChecked = false;
 
@@ -982,5 +987,199 @@ class ApiManager {
 				'total_pages' => (int) ceil($total / $perPage),
 			],
 		];
+	}
+
+	/**
+	 * Returns supported book request statuses with Italian labels.
+	 */
+	public static function getBookRequestStatuses(): array {
+		return [
+			self::REQUEST_STATUS_PENDING => 'In attesa',
+			self::REQUEST_STATUS_APPROVED => 'Approvata',
+			self::REQUEST_STATUS_ACQUIRED => 'Acquisita',
+			self::REQUEST_STATUS_REJECTED => 'Rifiutata',
+		];
+	}
+
+	/**
+	 * Returns counts per status for rb_book_requests.
+	 */
+	public function getBookRequestCounts(): array {
+		$this->ensureSchema();
+		$counts = [
+			'all' => 0,
+			self::REQUEST_STATUS_PENDING => 0,
+			self::REQUEST_STATUS_APPROVED => 0,
+			self::REQUEST_STATUS_ACQUIRED => 0,
+			self::REQUEST_STATUS_REJECTED => 0,
+		];
+		try {
+			$res = $this->db->executeQuery("SELECT status, COUNT(*) AS cnt FROM rb_book_requests GROUP BY status");
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$st = strtolower(trim((string) ($row['status'] ?? '')));
+					$cnt = (int) ($row['cnt'] ?? 0);
+					$counts['all'] += $cnt;
+					if (array_key_exists($st, $counts)) {
+						$counts[$st] += $cnt;
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+			return $counts;
+		}
+		return $counts;
+	}
+
+	/**
+	 * Returns a single book request by ID, or null if not found.
+	 */
+	public function getBookRequestById(int $id): ?array {
+		$this->ensureSchema();
+		if ($id <= 0) {
+			return null;
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT r.id, r.client_id, r.title, r.author, r.isbn,
+				       r.requester_name, r.requester_email, r.notes,
+				       r.status, r.handled_by_uid, r.handled_at, r.created_at,
+				       c.name AS client_name,
+				       u.firstname AS handled_first, u.lastname AS handled_last
+				FROM rb_book_requests r
+				LEFT JOIN rb_api_clients c ON c.id = r.client_id
+				LEFT JOIN rb_users u ON u.uid = r.handled_by_uid
+				WHERE r.id = ?
+				LIMIT 1
+			");
+			$stmt->bind_param("i", $id);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+			if (!$row) {
+				return null;
+			}
+			$row['id'] = (int) $row['id'];
+			$row['client_id'] = $row['client_id'] !== null ? (int) $row['client_id'] : null;
+			$row['handled_by_uid'] = $row['handled_by_uid'] !== null ? (int) $row['handled_by_uid'] : null;
+			return $row;
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Lists book requests for the internal librarian UI (includes API client name and handler name).
+	 */
+	public function listBookRequestsForAdmin(string $status = 'pending', int $limit = 300): array {
+		$this->ensureSchema();
+		$limit = max(1, min(1000, $limit));
+		$allowed = array_keys(self::getBookRequestStatuses());
+		$status = strtolower(trim($status));
+		$filterByStatus = in_array($status, $allowed, true);
+
+		$rows = [];
+		try {
+			$sql = "
+				SELECT r.id, r.client_id, r.title, r.author, r.isbn,
+				       r.requester_name, r.requester_email, r.notes,
+				       r.status, r.handled_by_uid, r.handled_at, r.created_at,
+				       c.name AS client_name,
+				       u.firstname AS handled_first, u.lastname AS handled_last
+				FROM rb_book_requests r
+				LEFT JOIN rb_api_clients c ON c.id = r.client_id
+				LEFT JOIN rb_users u ON u.uid = r.handled_by_uid
+			";
+			if ($filterByStatus) {
+				$sql .= " WHERE r.status = ? ORDER BY r.id DESC LIMIT ?";
+				$stmt = $this->db->prepare($sql);
+				$stmt->bind_param("si", $status, $limit);
+			} else {
+				$sql .= " ORDER BY FIELD(r.status, 'pending', 'approved', 'acquired', 'rejected'), r.id DESC LIMIT ?";
+				$stmt = $this->db->prepare($sql);
+				$stmt->bind_param("i", $limit);
+			}
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$row['id'] = (int) $row['id'];
+					$row['client_id'] = $row['client_id'] !== null ? (int) $row['client_id'] : null;
+					$row['handled_by_uid'] = $row['handled_by_uid'] !== null ? (int) $row['handled_by_uid'] : null;
+					$rows[] = $row;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		return $rows;
+	}
+
+	/**
+	 * Updates the workflow status of a book request.
+	 */
+	public function updateBookRequestStatus(int $id, string $status, int $handledByUid): array {
+		$this->ensureSchema();
+		$status = strtolower(trim($status));
+		$labels = self::getBookRequestStatuses();
+		if ($id <= 0 || !array_key_exists($status, $labels)) {
+			return ['ok' => false, 'status' => 'ko', 'message' => 'Parametri richiesta non validi.'];
+		}
+
+		try {
+			$check = $this->db->prepare("SELECT id, status FROM rb_book_requests WHERE id = ? LIMIT 1");
+			$check->bind_param("i", $id);
+			$check->execute();
+			$res = $check->get_result();
+			$existing = $res ? $res->fetch_assoc() : null;
+			$check->close();
+			if (!$existing) {
+				return ['ok' => false, 'status' => 'ko', 'message' => 'Richiesta non trovata.'];
+			}
+
+			$handlerParam = $handledByUid > 0 ? $handledByUid : null;
+			$stmt = $this->db->prepare("
+				UPDATE rb_book_requests
+				SET status = ?, handled_by_uid = ?, handled_at = NOW()
+				WHERE id = ?
+			");
+			$stmt->bind_param("sii", $status, $handlerParam, $id);
+			$stmt->execute();
+			$stmt->close();
+
+			return [
+				'ok' => true,
+				'status' => 'ok',
+				'message' => 'Stato aggiornato a "' . $labels[$status] . '".',
+				'new_status' => $status,
+			];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'status' => 'kosql', 'message' => "Errore durante l'aggiornamento della richiesta."];
+		}
+	}
+
+	/**
+	 * Deletes a book request by ID.
+	 */
+	public function deleteBookRequest(int $id): array {
+		$this->ensureSchema();
+		if ($id <= 0) {
+			return ['ok' => false, 'status' => 'ko', 'message' => 'ID richiesta non valido.'];
+		}
+		try {
+			$stmt = $this->db->prepare("DELETE FROM rb_book_requests WHERE id = ?");
+			$stmt->bind_param("i", $id);
+			$stmt->execute();
+			$affected = $stmt->affected_rows;
+			$stmt->close();
+			if ($affected <= 0) {
+				return ['ok' => false, 'status' => 'ko', 'message' => 'Richiesta non trovata.'];
+			}
+			return ['ok' => true, 'status' => 'ok', 'message' => 'Richiesta eliminata.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'status' => 'kosql', 'message' => "Errore durante l'eliminazione della richiesta."];
+		}
 	}
 }

@@ -47,7 +47,26 @@
                     </div>
 
                     <div class="admin_form_card">
+                        <?php if (!empty($sourceRequest)): ?>
+                            <div style="margin-bottom: 18px; padding: 12px 14px; border-radius: 10px; background: #ede7f6; border-left: 4px solid var(--main-600, #5e35b1); color: #311b92; font-size: 13.5px;">
+                                <div style="font-weight: 600; margin-bottom: 2px;">
+                                    Conversione dalla richiesta di acquisto #<?php echo (int) $sourceRequest['id']; ?>
+                                </div>
+                                <div>
+                                    Titolo e autore sono stati precompilati. Al salvataggio del libro, la richiesta verrà contrassegnata automaticamente come <strong>Acquisita</strong>.
+                                    <?php if (!empty($sourceRequest['isbn'])): ?>
+                                        · ISBN: <strong><?php echo htmlspecialchars((string) $sourceRequest['isbn'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                                    <?php endif; ?>
+                                    <?php if (!empty($sourceRequest['requester_name'])): ?>
+                                        · Richiedente: <?php echo htmlspecialchars((string) $sourceRequest['requester_name'], ENT_QUOTES, 'UTF-8'); ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                         <form method="post" id="bookform" class="admin_form">
+                            <?php if (!empty($sourceRequest)): ?>
+                                <input type="hidden" name="request_id" id="request_id" value="<?php echo (int) $sourceRequest['id']; ?>" />
+                            <?php endif; ?>
                             <h2 class="admin_form_section_title">
                                 <i class="material-icons" aria-hidden="true">inventory_2</i>
                                 <span>Dati di archiviazione</span>
@@ -152,7 +171,7 @@
                                         id="title"
                                         name="title"
                                         placeholder="Titolo del volume"
-                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getTitle(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getTitle(), ENT_QUOTES, 'UTF-8') : (!empty($sourceRequest['title']) ? htmlspecialchars((string) $sourceRequest['title'], ENT_QUOTES, 'UTF-8') : ''); ?>"
                                     />
                                 </div>
 
@@ -164,7 +183,7 @@
                                         id="author"
                                         name="author"
                                         placeholder="Nome e cognome autore"
-                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getAuthor(), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                        value="<?php echo $current_doc ? htmlspecialchars((string) $book->getAuthor(), ENT_QUOTES, 'UTF-8') : (!empty($sourceRequest['author']) ? htmlspecialchars((string) $sourceRequest['author'], ENT_QUOTES, 'UTF-8') : ''); ?>"
                                     />
                                 </div>
                             </div>

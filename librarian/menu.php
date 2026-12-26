@@ -6,6 +6,7 @@ $libMenuItems = [
 	['file' => 'library.php', 'href' => ROOT_SITE . '/librarian/library.php', 'icon' => 'local_library', 'label' => 'Catalogo libri', 'match' => ['library.php', 'book.php']],
 	['file' => 'categories.php', 'href' => ROOT_SITE . '/librarian/categories.php', 'icon' => 'category', 'label' => 'Categorie', 'match' => ['categories.php', 'category.php']],
 	['file' => 'tags.php', 'href' => ROOT_SITE . '/librarian/tags.php', 'icon' => 'label', 'label' => 'Tag', 'match' => ['tags.php', 'tag.php']],
+	['file' => 'book_requests.php', 'href' => ROOT_SITE . '/librarian/book_requests.php', 'icon' => 'bookmark_add', 'label' => 'Richieste acquisto', 'match' => ['book_requests.php']],
 	['file' => 'classes.php', 'href' => ROOT_SITE . '/librarian/classes.php', 'icon' => 'group', 'label' => 'Classi', 'match' => ['classes.php', 'class_students.php']],
 ];
 ?>
