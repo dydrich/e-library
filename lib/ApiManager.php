@@ -103,6 +103,7 @@ class ApiManager {
 				CREATE TABLE IF NOT EXISTS rb_book_requests (
 					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
 					client_id INT UNSIGNED NULL DEFAULT NULL,
+					requester_uid INT UNSIGNED NULL DEFAULT NULL,
 					title VARCHAR(200) NOT NULL,
 					author VARCHAR(160) NULL DEFAULT NULL,
 					isbn VARCHAR(32) NULL DEFAULT NULL,
@@ -115,9 +116,31 @@ class ApiManager {
 					created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 					PRIMARY KEY (id),
 					KEY idx_book_requests_status_date (status, created_at),
-					KEY idx_book_requests_client (client_id)
+					KEY idx_book_requests_client (client_id),
+					KEY idx_book_requests_requester (requester_uid)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
+
+			// Migrazione automatica se rb_book_requests esisteva senza requester_uid
+			try {
+				$reqCols = [];
+				$rcRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_book_requests");
+				if ($rcRes) {
+					while ($rc = $rcRes->fetch_assoc()) {
+						$reqCols[strtolower((string) $rc['Field'])] = true;
+					}
+				}
+				if (!empty($reqCols) && !isset($reqCols['requester_uid'])) {
+					$this->db->executeUpdate("ALTER TABLE rb_book_requests ADD COLUMN requester_uid INT UNSIGNED NULL DEFAULT NULL AFTER client_id");
+					try {
+						$this->db->executeUpdate("ALTER TABLE rb_book_requests ADD KEY idx_book_requests_requester (requester_uid)");
+					} catch (\Throwable $idxEx) {
+						// Ignora se indice già presente
+					}
+				}
+			} catch (\Throwable $migEx) {
+				// Ignora se permessi DDL insufficienti
+			}
 
 			self::$schemaChecked = true;
 			return true;
@@ -862,12 +885,15 @@ class ApiManager {
 		$requesterName = trim((string) ($data['requester_name'] ?? ''));
 		$requesterEmail = trim((string) ($data['requester_email'] ?? ''));
 		$notes = trim((string) ($data['notes'] ?? ''));
+		$requesterUid = isset($data['requester_uid']) && (int) $data['requester_uid'] > 0
+			? (int) $data['requester_uid']
+			: null;
 
 		if ($title === '') {
-			return ['ok' => false, 'code' => 'INVALID_TITLE', 'message' => 'Il campo title è obbligatorio.'];
+			return ['ok' => false, 'code' => 'INVALID_TITLE', 'message' => 'Il campo titolo è obbligatorio.'];
 		}
 		if ($requesterEmail !== '' && !filter_var($requesterEmail, FILTER_VALIDATE_EMAIL)) {
-			return ['ok' => false, 'code' => 'INVALID_EMAIL', 'message' => 'L\'indirizzo requester_email non è valido.'];
+			return ['ok' => false, 'code' => 'INVALID_EMAIL', 'message' => 'L\'indirizzo email non è valido.'];
 		}
 
 		$title = mb_substr($title, 0, 200, 'UTF-8');
@@ -879,10 +905,10 @@ class ApiManager {
 
 		try {
 			$stmt = $this->db->prepare("
-				INSERT INTO rb_book_requests (client_id, title, author, isbn, requester_name, requester_email, notes, status)
-				VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+				INSERT INTO rb_book_requests (client_id, requester_uid, title, author, isbn, requester_name, requester_email, notes, status)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
 			");
-			$stmt->bind_param("issssss", $clientId, $title, $authorParam, $isbnParam, $nameParam, $emailParam, $notesParam);
+			$stmt->bind_param("iissssss", $clientId, $requesterUid, $title, $authorParam, $isbnParam, $nameParam, $emailParam, $notesParam);
 			$stmt->execute();
 			$id = (int) $stmt->insert_id;
 			$stmt->close();
@@ -1180,6 +1206,131 @@ class ApiManager {
 			return ['ok' => true, 'status' => 'ok', 'message' => 'Richiesta eliminata.'];
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'status' => 'kosql', 'message' => "Errore durante l'eliminazione della richiesta."];
+		}
+	}
+
+	/**
+	 * Lists purchase requests submitted by a specific user (student area).
+	 */
+	public function listBookRequestsByUser(int $uid, int $limit = 50): array {
+		$this->ensureSchema();
+		if ($uid <= 0) {
+			return [];
+		}
+		$limit = max(1, min(200, $limit));
+		$rows = [];
+		try {
+			$stmt = $this->db->prepare("
+				SELECT r.id, r.requester_uid, r.title, r.author, r.isbn, r.notes,
+				       r.status, r.handled_at, r.created_at
+				FROM rb_book_requests r
+				WHERE r.requester_uid = ?
+				ORDER BY r.id DESC
+				LIMIT ?
+			");
+			$stmt->bind_param("ii", $uid, $limit);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$row['id'] = (int) $row['id'];
+					$row['requester_uid'] = $row['requester_uid'] !== null ? (int) $row['requester_uid'] : null;
+					$rows[] = $row;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		return $rows;
+	}
+
+	/**
+	 * Lists purchase requests submitted by students of a specific class (class librarian area).
+	 */
+	public function listBookRequestsByClass(int $cid, int $limit = 100): array {
+		$this->ensureSchema();
+		if ($cid <= 0) {
+			return [];
+		}
+		$limit = max(1, min(300, $limit));
+		$rows = [];
+		try {
+			$stmt = $this->db->prepare("
+				SELECT r.id, r.requester_uid, r.title, r.author, r.isbn,
+				       r.requester_name, r.notes, r.status, r.handled_at, r.created_at,
+				       u.firstname AS student_first, u.lastname AS student_last
+				FROM rb_book_requests r
+				INNER JOIN rb_users u ON u.uid = r.requester_uid
+				WHERE u.class = ?
+				ORDER BY FIELD(r.status, 'pending', 'approved', 'acquired', 'rejected'), r.id DESC
+				LIMIT ?
+			");
+			$stmt->bind_param("ii", $cid, $limit);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$row['id'] = (int) $row['id'];
+					$row['requester_uid'] = $row['requester_uid'] !== null ? (int) $row['requester_uid'] : null;
+					$rows[] = $row;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		return $rows;
+	}
+
+	/**
+	 * Allows a student (or class librarian for a classmate) to delete their own pending request.
+	 */
+	public function cancelOwnBookRequest(int $id, int $actorUid, int $managedCid = 0): array {
+		$this->ensureSchema();
+		if ($id <= 0 || $actorUid <= 0) {
+			return ['ok' => false, 'status' => 'ko', 'message' => 'Richiesta non valida.'];
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT r.id, r.requester_uid, r.status, u.class AS requester_class
+				FROM rb_book_requests r
+				LEFT JOIN rb_users u ON u.uid = r.requester_uid
+				WHERE r.id = ?
+				LIMIT 1
+			");
+			$stmt->bind_param("i", $id);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+
+			if (!$row) {
+				return ['ok' => false, 'status' => 'ko', 'message' => 'Richiesta non trovata.'];
+			}
+			if ((string) $row['status'] !== self::REQUEST_STATUS_PENDING) {
+				return ['ok' => false, 'status' => 'ko', 'message' => 'Solo le richieste in attesa possono essere annullate.'];
+			}
+
+			$ownerUid = (int) ($row['requester_uid'] ?? 0);
+			$ownerClass = (int) ($row['requester_class'] ?? 0);
+			$allowed = ($ownerUid === $actorUid) || ($managedCid > 0 && $ownerClass === $managedCid);
+			if (!$allowed) {
+				return ['ok' => false, 'status' => 'ko', 'message' => 'Non sei autorizzato ad annullare questa richiesta.'];
+			}
+
+			$del = $this->db->prepare("DELETE FROM rb_book_requests WHERE id = ? AND status = 'pending'");
+			$del->bind_param("i", $id);
+			$del->execute();
+			$affected = $del->affected_rows;
+			$del->close();
+
+			if ($affected <= 0) {
+				return ['ok' => false, 'status' => 'ko', 'message' => 'Impossibile annullare la richiesta.'];
+			}
+			return ['ok' => true, 'status' => 'ok', 'message' => 'Richiesta annullata.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'status' => 'kosql', 'message' => "Errore durante l'annullamento della richiesta."];
 		}
 	}
 }

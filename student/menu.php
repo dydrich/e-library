@@ -4,6 +4,7 @@ $studentMenuItems = [
 	['file' => 'index.php', 'href' => ROOT_SITE . '/student/index.php', 'icon' => 'home', 'label' => 'Home', 'match' => ['index.php']],
 	['file' => 'books.php', 'href' => ROOT_SITE . '/student/books.php', 'icon' => 'local_library', 'label' => 'Catalogo libri', 'match' => ['books.php']],
 	['file' => 'loans.php', 'href' => ROOT_SITE . '/student/loans.php', 'icon' => 'menu_book', 'label' => 'I miei prestiti', 'match' => ['loans.php']],
+	['file' => 'book_requests.php', 'href' => ROOT_SITE . '/student/book_requests.php', 'icon' => 'bookmark_add', 'label' => 'Suggerisci un libro', 'match' => ['book_requests.php']],
 ];
 $menuTitle = $studentClassCode !== '' ? ('Studente · ' . $studentClassCode) : 'Area Studente';
 ?>
