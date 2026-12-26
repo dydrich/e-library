@@ -34,11 +34,9 @@ if ($method === 'OPTIONS') {
 		}
 		\elibrary\ApiManager::applyCorsHeaders($client, $origin, API_PUBLIC_CATALOG);
 		if ($client === null && !API_PUBLIC_CATALOG) {
-			// Echo requested origin on preflight only to allow browser to send Authorization header;
-			// actual request will still enforce client allowed_origins strictly.
 			header('Access-Control-Allow-Origin: ' . rtrim(trim($origin), '/'));
 			header('Vary: Origin');
-			header('Access-Control-Allow-Methods: GET, OPTIONS');
+			header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
 			header('Access-Control-Allow-Headers: Authorization, X-API-Key, Content-Type');
 			header('Access-Control-Max-Age: 600');
 		}
@@ -88,19 +86,108 @@ if ($route === '/v1/health') {
 	);
 }
 
-// Enforce GET for Group A read-only endpoints
-if ($method !== 'GET') {
-	api_error_response(405, 'METHOD_NOT_ALLOWED', 'Metodo HTTP non consentito. Gli endpoint catalogo accettano solo GET.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+// Resolve route policy (required scope, allowed HTTP method, public fallback)
+$requiredScope = null;
+$allowPublic = false;
+$routeGroup = null;
+$routeParams = [];
+
+if ($route === '/v1/books') {
+	$routeGroup = 'books_list';
+	$requiredScope = \elibrary\ApiManager::SCOPE_CATALOG_READ;
+	$allowPublic = API_PUBLIC_CATALOG;
+	$allowedMethods = ['GET'];
+} elseif (preg_match('#^/v1/books/by-inventory/([^/]+)$#', $route, $m)) {
+	$routeGroup = 'book_by_inventory';
+	$routeParams['code'] = urldecode($m[1]);
+	$requiredScope = \elibrary\ApiManager::SCOPE_CATALOG_READ;
+	$allowPublic = API_PUBLIC_CATALOG;
+	$allowedMethods = ['GET'];
+} elseif (preg_match('#^/v1/books/(\d+)$#', $route, $m)) {
+	$routeGroup = 'book_detail';
+	$routeParams['bid'] = (int) $m[1];
+	$requiredScope = \elibrary\ApiManager::SCOPE_CATALOG_READ;
+	$allowPublic = API_PUBLIC_CATALOG;
+	$allowedMethods = ['GET'];
+} elseif ($route === '/v1/categories') {
+	$routeGroup = 'categories';
+	$requiredScope = \elibrary\ApiManager::SCOPE_CATALOG_READ;
+	$allowPublic = API_PUBLIC_CATALOG;
+	$allowedMethods = ['GET'];
+} elseif ($route === '/v1/venues') {
+	$routeGroup = 'venues';
+	$requiredScope = \elibrary\ApiManager::SCOPE_CATALOG_READ;
+	$allowPublic = API_PUBLIC_CATALOG;
+	$allowedMethods = ['GET'];
+} elseif ($route === '/v1/stats/summary') {
+	$routeGroup = 'stats_summary';
+	$requiredScope = \elibrary\ApiManager::SCOPE_CATALOG_READ;
+	$allowPublic = API_PUBLIC_CATALOG;
+	$allowedMethods = ['GET'];
+} elseif (preg_match('#^/v1/loans/(\d+)$#', $route, $m)) {
+	// Group B: loans read (never public)
+	$routeGroup = 'loan_detail';
+	$routeParams['id'] = (int) $m[1];
+	$requiredScope = \elibrary\ApiManager::SCOPE_LOANS_READ;
+	$allowedMethods = ['GET'];
+} elseif (preg_match('#^/v1/students/(\d+)/loans$#', $route, $m)) {
+	// Group B: student loans read (never public)
+	$routeGroup = 'student_loans';
+	$routeParams['student_uid'] = (int) $m[1];
+	$requiredScope = \elibrary\ApiManager::SCOPE_LOANS_READ;
+	$allowedMethods = ['GET'];
+} elseif (preg_match('#^/v1/classes/(\d+)/loans$#', $route, $m)) {
+	// Group B: class loans read (never public)
+	$routeGroup = 'class_loans';
+	$routeParams['cid'] = (int) $m[1];
+	$requiredScope = \elibrary\ApiManager::SCOPE_LOANS_READ;
+	$allowedMethods = ['GET'];
+} elseif ($route === '/v1/reservations') {
+	// Group C: create reservation (never public)
+	$routeGroup = 'reservation_create';
+	$requiredScope = \elibrary\ApiManager::SCOPE_RESERVATIONS_WRITE;
+	$allowedMethods = ['POST'];
+} elseif (preg_match('#^/v1/reservations/(\d+)$#', $route, $m)) {
+	// Group C: cancel reservation (never public)
+	$routeGroup = 'reservation_cancel';
+	$routeParams['id'] = (int) $m[1];
+	$requiredScope = \elibrary\ApiManager::SCOPE_RESERVATIONS_WRITE;
+	$allowedMethods = ['DELETE'];
+} elseif ($route === '/v1/book-requests') {
+	// Group D: purchase / title suggestions (never public)
+	$routeGroup = ($method === 'POST') ? 'book_request_create' : 'book_request_list';
+	$requiredScope = ($method === 'POST')
+		? \elibrary\ApiManager::SCOPE_REQUESTS_WRITE
+		: \elibrary\ApiManager::SCOPE_REQUESTS_READ;
+	$allowedMethods = ['GET', 'POST'];
+} else {
+	api_error_response(404, 'ENDPOINT_NOT_FOUND', 'Endpoint API non trovato.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
 }
 
-// Authenticate client (unless API_PUBLIC_CATALOG=true and no key was provided)
+if (!in_array($method, $allowedMethods, true)) {
+	header('Allow: ' . implode(', ', $allowedMethods));
+	api_error_response(
+		405,
+		'METHOD_NOT_ALLOWED',
+		'Metodo HTTP non consentito. Metodi ammessi: ' . implode(', ', $allowedMethods) . '.',
+		$apiManager,
+		null,
+		$method,
+		$route,
+		$queryString,
+		$ip,
+		$apiStartTime
+	);
+}
+
+// Authenticate client (only Group A allows unauthenticated access if API_PUBLIC_CATALOG=true)
 $apiKey = \elibrary\ApiManager::extractApiKey();
 $authenticatedClient = null;
 $rateBucket = 'ip:' . $ip;
 $rateLimit = API_DEFAULT_RATE_LIMIT;
 
-if ($apiKey !== '' || !API_PUBLIC_CATALOG) {
-	$auth = $apiManager->authenticate($apiKey, \elibrary\ApiManager::SCOPE_CATALOG_READ, $origin, $ip);
+if ($apiKey !== '' || !$allowPublic) {
+	$auth = $apiManager->authenticate($apiKey, $requiredScope, $origin, $ip);
 	$authenticatedClient = $auth['client'] ?? null;
 	$apiClientId = $authenticatedClient ? (int) $authenticatedClient['id'] : null;
 
@@ -148,78 +235,127 @@ if (!$rl['allowed']) {
 }
 
 try {
-	// GET /v1/books
-	if ($route === '/v1/books') {
-		$filters = [
-			'q' => $_GET['q'] ?? '',
-			'category_id' => $_GET['category_id'] ?? 0,
-			'venue' => $_GET['venue'] ?? 0,
-			'room' => $_GET['room'] ?? 0,
-			'tag_id' => $_GET['tag_id'] ?? 0,
-			'available' => $_GET['available'] ?? '',
-			'sort' => $_GET['sort'] ?? 'title_asc',
-		];
-		$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
-		$perPage = isset($_GET['per_page']) ? (int) $_GET['per_page'] : 20;
+	switch ($routeGroup) {
+		// ---- Group A: Catalog (read-only, privacy-safe) ----
+		case 'books_list':
+			$filters = [
+				'q' => $_GET['q'] ?? '',
+				'category_id' => $_GET['category_id'] ?? 0,
+				'venue' => $_GET['venue'] ?? 0,
+				'room' => $_GET['room'] ?? 0,
+				'tag_id' => $_GET['tag_id'] ?? 0,
+				'available' => $_GET['available'] ?? '',
+				'sort' => $_GET['sort'] ?? 'title_asc',
+			];
+			$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
+			$perPage = isset($_GET['per_page']) ? (int) $_GET['per_page'] : 20;
+			$result = $catalogService->searchBooks($filters, $page, $perPage);
+			api_json_response(200, ['ok' => true, 'data' => $result['items'], 'meta' => $result['meta']], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
 
-		$result = $catalogService->searchBooks($filters, $page, $perPage);
-		api_json_response(
-			200,
-			[
-				'ok' => true,
-				'data' => $result['items'],
-				'meta' => $result['meta'],
-			],
-			$apiManager,
-			$apiClientId,
-			$method,
-			$route,
-			$queryString,
-			null,
-			$ip,
-			$apiStartTime
-		);
+		case 'book_by_inventory':
+			$book = $catalogService->getBookByInventory($routeParams['code']);
+			if (!$book) {
+				api_error_response(404, 'BOOK_NOT_FOUND', 'Nessun libro trovato con questo codice inventario.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(200, ['ok' => true, 'data' => $book], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'book_detail':
+			$book = $catalogService->getBookById($routeParams['bid']);
+			if (!$book) {
+				api_error_response(404, 'BOOK_NOT_FOUND', 'Libro non trovato.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(200, ['ok' => true, 'data' => $book], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'categories':
+			$categories = $catalogService->listCategories();
+			api_json_response(200, ['ok' => true, 'data' => $categories], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'venues':
+			$venues = $catalogService->listVenues();
+			api_json_response(200, ['ok' => true, 'data' => $venues], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'stats_summary':
+			$stats = $catalogService->getSummaryStats();
+			api_json_response(200, ['ok' => true, 'data' => $stats], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		// ---- Group B: Loans read (loans:read) ----
+		case 'loan_detail':
+			$loan = $loanManager->getLoanById($routeParams['id']);
+			if (!$loan) {
+				api_error_response(404, 'LOAN_NOT_FOUND', 'Prenotazione o prestito non trovato.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(200, ['ok' => true, 'data' => $loan], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'student_loans':
+			$statusFilter = isset($_GET['status']) ? (string) $_GET['status'] : null;
+			$loans = $loanManager->getStudentLoans($routeParams['student_uid'], $statusFilter);
+			api_json_response(200, ['ok' => true, 'data' => $loans], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'class_loans':
+			$students = $loanManager->getClassStudentsWithLoanStatus($routeParams['cid']);
+			api_json_response(200, ['ok' => true, 'data' => $students], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		// ---- Group C: Reservations (reservations:write) ----
+		case 'reservation_create':
+			$body = api_read_json_body();
+			$bid = (int) ($body['bid'] ?? $body['book_id'] ?? 0);
+			$studentUid = (int) ($body['student_uid'] ?? 0);
+			$requestedByUid = isset($body['requested_by_uid']) ? (int) $body['requested_by_uid'] : $studentUid;
+			$cid = (int) ($body['cid'] ?? 0);
+			$notes = (string) ($body['notes'] ?? '');
+
+			if ($bid <= 0 || $studentUid <= 0) {
+				api_error_response(400, 'INVALID_RESERVATION_DATA', 'I campi bid (o book_id) e student_uid sono obbligatori.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$res = $loanManager->createReservation($bid, $studentUid, $requestedByUid, $cid, $notes, false);
+			if (!$res['ok']) {
+				api_error_response(409, 'RESERVATION_FAILED', (string) $res['message'], $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(
+				201,
+				[
+					'ok' => true,
+					'data' => [
+						'loan_id' => $res['loan_id'] ?? null,
+						'message' => $res['message'],
+					],
+				],
+				$apiManager,
+				$apiClientId,
+				$method,
+				$route,
+				$queryString,
+				null,
+				$ip,
+				$apiStartTime
+			);
+
+		case 'reservation_cancel':
+			$res = $loanManager->cancelReservation($routeParams['id'], 0, true, 0);
+			if (!$res['ok']) {
+				api_error_response(409, 'CANCEL_FAILED', (string) $res['message'], $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(200, ['ok' => true, 'data' => ['message' => $res['message']]], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		// ---- Group D: Book purchase/title requests (requests:read / requests:write) ----
+		case 'book_request_create':
+			$body = api_read_json_body();
+			$res = $apiManager->createBookRequest($body, $apiClientId);
+			if (!$res['ok']) {
+				api_error_response(400, (string) ($res['code'] ?? 'INVALID_REQUEST'), (string) $res['message'], $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(201, ['ok' => true, 'data' => $res['data'], 'message' => $res['message']], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
+
+		case 'book_request_list':
+			$filters = [
+				'status' => $_GET['status'] ?? '',
+			];
+			$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
+			$perPage = isset($_GET['per_page']) ? (int) $_GET['per_page'] : 20;
+			$result = $apiManager->listBookRequests($filters, $page, $perPage);
+			api_json_response(200, ['ok' => true, 'data' => $result['items'], 'meta' => $result['meta']], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
 	}
-
-	// GET /v1/books/by-inventory/{code}
-	if (preg_match('#^/v1/books/by-inventory/([^/]+)$#', $route, $m)) {
-		$code = urldecode($m[1]);
-		$book = $catalogService->getBookByInventory($code);
-		if (!$book) {
-			api_error_response(404, 'BOOK_NOT_FOUND', 'Nessun libro trovato con questo codice inventario.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
-		}
-		api_json_response(200, ['ok' => true, 'data' => $book], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
-	}
-
-	// GET /v1/books/{bid}
-	if (preg_match('#^/v1/books/(\d+)$#', $route, $m)) {
-		$bid = (int) $m[1];
-		$book = $catalogService->getBookById($bid);
-		if (!$book) {
-			api_error_response(404, 'BOOK_NOT_FOUND', 'Libro non trovato.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
-		}
-		api_json_response(200, ['ok' => true, 'data' => $book], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
-	}
-
-	// GET /v1/categories
-	if ($route === '/v1/categories') {
-		$categories = $catalogService->listCategories();
-		api_json_response(200, ['ok' => true, 'data' => $categories], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
-	}
-
-	// GET /v1/venues
-	if ($route === '/v1/venues') {
-		$venues = $catalogService->listVenues();
-		api_json_response(200, ['ok' => true, 'data' => $venues], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
-	}
-
-	// GET /v1/stats/summary
-	if ($route === '/v1/stats/summary') {
-		$stats = $catalogService->getSummaryStats();
-		api_json_response(200, ['ok' => true, 'data' => $stats], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
-	}
-
-	api_error_response(404, 'ENDPOINT_NOT_FOUND', 'Endpoint API non trovato.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
 } catch (\Throwable $e) {
 	$msg = APP_DEBUG ? $e->getMessage() : 'Errore interno durante l\'elaborazione della richiesta.';
 	api_error_response(500, 'INTERNAL_ERROR', $msg, $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);

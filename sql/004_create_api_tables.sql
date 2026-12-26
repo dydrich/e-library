@@ -49,3 +49,21 @@ CREATE TABLE IF NOT EXISTS `rb_api_rate_limits` (
     PRIMARY KEY (`bucket_key`, `window_start`),
     KEY `idx_api_rate_limits_window` (`window_start`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `rb_book_requests` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `client_id` INT UNSIGNED NULL DEFAULT NULL,
+    `title` VARCHAR(200) NOT NULL,
+    `author` VARCHAR(160) NULL DEFAULT NULL,
+    `isbn` VARCHAR(32) NULL DEFAULT NULL,
+    `requester_name` VARCHAR(120) NULL DEFAULT NULL,
+    `requester_email` VARCHAR(160) NULL DEFAULT NULL,
+    `notes` VARCHAR(500) NULL DEFAULT NULL,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'pending',
+    `handled_by_uid` INT UNSIGNED NULL DEFAULT NULL,
+    `handled_at` DATETIME NULL DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_book_requests_status_date` (`status`, `created_at`),
+    KEY `idx_book_requests_client` (`client_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
