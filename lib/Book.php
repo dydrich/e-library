@@ -299,6 +299,12 @@ class Book
 		$catStmt->bind_param("i", $bid);
 		$catStmt->execute();
 		$catStmt->close();
+
+		if (!class_exists(__NAMESPACE__ . '\\TagManager')) {
+			require_once __DIR__ . '/TagManager.php';
+		}
+		$tagManager = new TagManager($this->datasource);
+		$tagManager->deleteBookTags($bid);
 	}
 
 }

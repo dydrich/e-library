@@ -9,7 +9,7 @@
         <link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
         <link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
         <link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('librarian') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
-        <link rel="stylesheet" href="../css/base/reg.css?v=13" type="text/css" media="screen,projection" />
+        <link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link rel="stylesheet" href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css">
         <script type="application/javascript" src="../js/page.js"></script>
@@ -23,29 +23,107 @@
                     <div class="admin_page_header">
                         <div class="admin_page_header_text">
                             <h1>Tag libri</h1>
-                            <p>Etichette tematiche e parole chiave per i volumi del catalogo.</p>
+                            <p>
+                                <?php
+                                $totalTags = count($tags);
+                                echo $totalTags === 1 ? '1 tag' : $totalTags . ' tag';
+                                ?>
+                                · <strong><?php echo (int) $totalAssociations; ?></strong> <?php echo $totalAssociations === 1 ? 'associazione' : 'associazioni'; ?>
+                            </p>
                         </div>
-                        <a href="library.php" class="admin_btn_ghost">
-                            <i class="material-icons" aria-hidden="true">arrow_back</i>
-                            <span>Torna al catalogo</span>
+                        <a href="tag.php?tid=0" class="admin_btn_primary" id="newtag">
+                            <i class="material-icons" aria-hidden="true">add</i>
+                            <span>Nuovo tag</span>
                         </a>
                     </div>
 
-                    <div class="admin_empty_state">
-                        <i class="material-icons" aria-hidden="true">label_outline</i>
-                        <h3>Gestione tag non ancora attiva</h3>
-                        <p>Questa funzionalità è in preparazione. Nel frattempo puoi organizzare e filtrare i volumi tramite le categorie.</p>
-                        <div class="admin_header_actions" style="justify-content: center;">
-                            <a href="categories.php" class="admin_btn_primary">
-                                <i class="material-icons" aria-hidden="true">category</i>
-                                <span>Vai alle Categorie</span>
-                            </a>
-                            <a href="library.php" class="admin_btn_ghost">
-                                <i class="material-icons" aria-hidden="true">local_library</i>
-                                <span>Apri Catalogo</span>
+                    <?php if (count($tags) === 0): ?>
+                        <div class="admin_empty_state">
+                            <i class="material-icons" aria-hidden="true">label_outline</i>
+                            <h3>Nessun tag presente</h3>
+                            <p>Crea etichette tematiche (es. <em>Avventura</em>, <em>Classici</em>, <em>Scienza</em>) per classificare e ritrovare più rapidamente i volumi.</p>
+                            <a href="tag.php?tid=0" class="admin_btn_primary">
+                                <i class="material-icons" aria-hidden="true">add</i>
+                                <span>Nuovo tag</span>
                             </a>
                         </div>
-                    </div>
+                    <?php else: ?>
+                        <div class="admin_filter_bar">
+                            <div class="admin_search_box">
+                                <i class="material-icons" aria-hidden="true">search</i>
+                                <input type="search" id="tag_search" placeholder="Cerca per nome tag..." aria-label="Cerca tag">
+                            </div>
+                        </div>
+
+                        <div class="admin_users_grid" id="tags_grid">
+                            <?php foreach ($tags as $row):
+                                $tid = (int) $row['tid'];
+                                $tagName = (string) ($row['name'] ?? '');
+                                $tagColor = (string) ($row['color'] ?? '#5e35b1');
+                                $booksCount = (int) ($row['books'] ?? 0);
+                                $hasBooks = $booksCount > 0;
+                                $searchBlob = strtolower($tagName . ' ' . ($row['slug'] ?? ''));
+                            ?>
+                            <div
+                                class="admin_user_card"
+                                id="tag_item_<?php echo $tid; ?>"
+                                data-id="<?php echo $tid; ?>"
+                                data-books="<?php echo $booksCount; ?>"
+                                data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>"
+                                style="--role-color: <?php echo htmlspecialchars($tagColor, ENT_QUOTES, 'UTF-8'); ?>; --role-bg: <?php echo htmlspecialchars($tagColor, ENT_QUOTES, 'UTF-8'); ?>1a;"
+                            >
+                                <div class="admin_user_card_top">
+                                    <span class="admin_user_avatar" aria-hidden="true">
+                                        <i class="material-icons">label</i>
+                                    </span>
+                                    <div class="admin_user_meta">
+                                        <div class="admin_user_name"><?php echo htmlspecialchars($tagName, ENT_QUOTES, 'UTF-8'); ?></div>
+                                        <div class="admin_class_meta_row">
+                                            <span class="admin_class_meta_item">
+                                                <i class="material-icons" aria-hidden="true">menu_book</i>
+                                                <?php echo $booksCount === 1 ? '1 libro' : $booksCount . ' libri'; ?>
+                                            </span>
+                                        </div>
+                                        <div class="admin_user_badges">
+                                            <span class="lib_tag_chip" style="--tag-color: <?php echo htmlspecialchars($tagColor, ENT_QUOTES, 'UTF-8'); ?>;">
+                                                <?php echo htmlspecialchars($tagName, ENT_QUOTES, 'UTF-8'); ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="admin_user_card_actions">
+                                    <?php if ($hasBooks): ?>
+                                        <a href="library.php?tid=<?php echo $tid; ?>" class="admin_btn_soft">
+                                            <i class="material-icons" aria-hidden="true">menu_book</i>
+                                            <span>Libri</span>
+                                        </a>
+                                    <?php endif; ?>
+                                    <a href="tag.php?tid=<?php echo $tid; ?>" class="admin_btn_ghost">
+                                        <i class="material-icons" aria-hidden="true">edit</i>
+                                        <span>Modifica</span>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="admin_btn_danger_ghost js-delete-tag"
+                                        data-id="<?php echo $tid; ?>"
+                                        data-books="<?php echo $booksCount; ?>"
+                                        data-name="<?php echo htmlspecialchars($tagName, ENT_QUOTES, 'UTF-8'); ?>"
+                                        title="Elimina tag"
+                                    >
+                                        <i class="material-icons" aria-hidden="true">delete_outline</i>
+                                    </button>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <div id="tags_search_empty" class="admin_empty_state" style="display: none;">
+                            <i class="material-icons" aria-hidden="true">search_off</i>
+                            <h3>Nessun tag trovato</h3>
+                            <p>Nessun tag corrisponde alla ricerca inserita.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu_books.php" ?>
@@ -53,6 +131,102 @@
                 <div id="right_space"></div>
             </div>
             <?php include_once "../share/footer.php" ?>
+            <script>
+                (function () {
+                    var pendingAction = null;
+
+                    var closeConfirm = function () {
+                        fade('overlay', 'out', 0.1, 0);
+                        fade('confirm', 'out', 0.25, 0);
+                        pendingAction = null;
+                    };
+
+                    var deleteTag = function (tid) {
+                        var xhr = new XMLHttpRequest();
+                        var formData = new FormData();
+                        xhr.open('post', 'tag_manager.php');
+                        formData.append('tid', tid);
+                        formData.append('action', <?php echo (int) ACTION_DELETE; ?>);
+                        xhr.responseType = 'json';
+                        xhr.onerror = function () {
+                            j_alert("error", "Errore di rete durante l'eliminazione.");
+                        };
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState === 4) {
+                                if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                    j_alert("alert", xhr.response.message || "Tag eliminato");
+                                    window.setTimeout(function () {
+                                        window.location.reload();
+                                    }, 900);
+                                } else {
+                                    var msg = (xhr.response && xhr.response.message)
+                                        ? xhr.response.message
+                                        : ("Errore durante l'eliminazione (" + xhr.status + ")");
+                                    j_alert("error", msg);
+                                }
+                            }
+                        };
+                        xhr.send(formData);
+                    };
+
+                    document.addEventListener("DOMContentLoaded", function () {
+                        var okBtn = document.getElementById('okbutton');
+                        if (okBtn) {
+                            okBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                var fn = pendingAction;
+                                closeConfirm();
+                                if (typeof fn === 'function') fn();
+                            });
+                        }
+
+                        var noBtn = document.getElementById('nobutton');
+                        if (noBtn) {
+                            noBtn.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                closeConfirm();
+                            });
+                        }
+
+                        var searchInput = document.getElementById('tag_search');
+                        var grid = document.getElementById('tags_grid');
+                        var emptySearch = document.getElementById('tags_search_empty');
+                        if (searchInput && grid) {
+                            searchInput.addEventListener('input', function () {
+                                var q = this.value.trim().toLowerCase();
+                                var cards = grid.querySelectorAll('.admin_user_card');
+                                var visible = 0;
+                                for (var i = 0; i < cards.length; i++) {
+                                    var hay = cards[i].getAttribute('data-search') || '';
+                                    var match = (q === '' || hay.indexOf(q) !== -1);
+                                    cards[i].style.display = match ? '' : 'none';
+                                    if (match) visible++;
+                                }
+                                if (emptySearch) {
+                                    emptySearch.style.display = (visible === 0) ? '' : 'none';
+                                }
+                            });
+                        }
+
+                        if (grid) {
+                            grid.addEventListener('click', function (ev) {
+                                var delBtn = ev.target.closest('.js-delete-tag');
+                                if (!delBtn) return;
+                                ev.preventDefault();
+                                var tid = delBtn.getAttribute('data-id');
+                                var books = parseInt(delBtn.getAttribute('data-books') || '0', 10);
+                                var name = delBtn.getAttribute('data-name') || 'questo tag';
+
+                                var note = books > 0
+                                    ? "<br/>Verrà rimosso da " + books + " " + (books === 1 ? "libro associato." : "libri associati.")
+                                    : "";
+                                pendingAction = function () { deleteTag(tid); };
+                                j_alert("confirm", "Questa operazione è definitiva.<br/>Vuoi davvero eliminare il tag \"" + name + "\"?" + note);
+                            });
+                        }
+                    });
+                })();
+            </script>
         </div>
     </body>
 </html>

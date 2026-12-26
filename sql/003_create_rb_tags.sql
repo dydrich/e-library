@@ -1,0 +1,20 @@
+-- E-Library: tabelle per la gestione dei tag dei libri (relazione molti-a-molti)
+-- Nota: lib/TagManager.php esegue automaticamente la creazione delle tabelle
+-- se l'utente DB dispone dei permessi DDL.
+-- Questo script può essere eseguito manualmente da phpMyAdmin o MySQL CLI in caso contrario.
+
+CREATE TABLE IF NOT EXISTS `rb_tags` (
+    `tid` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(60) NOT NULL,
+    `slug` VARCHAR(60) NOT NULL,
+    `color` VARCHAR(7) NOT NULL DEFAULT '#5e35b1',
+    PRIMARY KEY (`tid`),
+    UNIQUE KEY `uq_tags_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `rb_books_tags` (
+    `bid` INT UNSIGNED NOT NULL,
+    `tid` INT UNSIGNED NOT NULL,
+    PRIMARY KEY (`bid`, `tid`),
+    KEY `idx_books_tags_tid` (`tid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,3 +1,9 @@
+0.9.6
+implementata la gestione completa dei tag per i libri (lib/TagManager.php, sql/003_create_rb_tags.sql) con creazione automatica delle tabelle rb_tags e rb_books_tags se l'utente DB ha permessi DDL, slug univoco normalizzato, palette colori accessibile e caricamento batch getTagsMapForBooks()
+nuove pagine e API per il docente bibliotecario (librarian/tags.php, tag.php, tag_manager.php): ricerca live, badge colorati, conteggio libri associati, creazione/modifica/eliminazione con conferma e pulizia automatica delle associazioni alla cancellazione del libro (lib/Book.php)
+integrata l'assegnazione multipla dei tag nella scheda libro (librarian/book.php, book.html.php, book_manager.php) con selettore a pillole e creazione rapida inline via AJAX
+esposti i badge tag e la ricerca live per tag nei cataloghi bibliotecario (librarian/library.php), studente (student/books.php) e bibliotecario di classe (class_librarian/catalog.php), con filtro combinabile ?tid= lato bibliotecario; nuovi stili in css/base/reg.css?v=14
+
 0.9.5
 nuovo sistema di codifica inventario immutabile LIB-NNNNN (5 cifre) indipendente dalla categoria, con generazione atomica dopo INSERT in lib/Book.php tramite insert_id (risolto il rischio collisione su MAX(bid)+1), immutabilità del campo inventory in update() e aggiornamento corretto della colonna bookcase
 aggiunto il calcolo dinamico della collocazione (segnatura) tramite Archive::formatShelfmark() in lib/Archive.php a partire dai codici esistenti di sede, locale, armadio e scaffale (es. NIV-R01-A03-S2), esposta e ricercabile nei cataloghi bibliotecario (librarian/library.php), studente (student/books.php) e bibliotecario di classe (class_librarian/catalog.php) oltre che nella scheda libro (librarian/book.php)
