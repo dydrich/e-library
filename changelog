@@ -1,6 +1,7 @@
 0.9.8.3-2
 correzione upload copertina in modifica/inserimento libro (js/page.js, admin/upload_manager.php): aggiornati background_process(), loaded() e loaded_with_error() ai selettori .modern_modal_title / .modern_modal_badge i con fallback legacy e controlli null-safe (evita il TypeError che bloccava document.forms[0].submit()), passati messaggio/timeout validi a parent.loading() e chiusa correttamente la finestra di attesa a fine upload
 resa case-insensitive la verifica delle estensioni immagine in lib/UploadManager.php (strtolower(pathinfo(...))) per accettare anche file .JPG/.JPEG/.PNG/.GIF
+aggiunto fallback dirname(__DIR__) per document_root, creazione automatica di images/covers, gestione errori upload/move_uploaded_file in lib/UploadManager.php e admin/upload_manager.php, e cache-busting ../js/page.js?v=2 in librarian/book.html.php
 
 0.9.8.3-1
 aggiunta colonna nullable book_id con indice idx_book_requests_book su rb_book_requests (sql/004_create_api_tables.sql e migrazione automatica ALTER TABLE in lib/ApiManager.php::ensureSchema()) per collegare la richiesta di acquisto al libro creato a catalogo
