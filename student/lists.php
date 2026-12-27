@@ -6,21 +6,44 @@ $listManager = new \elibrary\ReadingListManager($db);
 $listManager->ensureSchema();
 
 $lists = $listManager->getUserLists($studentUid);
+$sharedLists = $listManager->getSharedListsForStudent($studentCid);
+$selectedSharedId = isset($_GET['shared_id']) ? (int) $_GET['shared_id'] : 0;
+$selectedSharedList = null;
 $selectedListId = isset($_GET['list_id']) ? (int) $_GET['list_id'] : 0;
 $selectedList = null;
 
-foreach ($lists as $l) {
-	if ((int) $l['id'] === $selectedListId) {
-		$selectedList = $l;
-		break;
+if ($selectedSharedId > 0) {
+	foreach ($sharedLists as $sl) {
+		if ((int) $sl['id'] === $selectedSharedId) {
+			$selectedSharedList = $sl;
+			break;
+		}
+	}
+	if ($selectedSharedList === null) {
+		$selectedSharedId = 0;
 	}
 }
-if ($selectedList === null && !empty($lists)) {
-	$selectedList = $lists[0];
-	$selectedListId = (int) $selectedList['id'];
+
+if ($selectedSharedList === null) {
+	foreach ($lists as $l) {
+		if ((int) $l['id'] === $selectedListId) {
+			$selectedList = $l;
+			break;
+		}
+	}
+	if ($selectedList === null && !empty($lists)) {
+		$selectedList = $lists[0];
+		$selectedListId = (int) $selectedList['id'];
+	}
 }
 
-$books = $selectedList ? $listManager->getListBooks($studentUid, $selectedListId) : [];
+$isViewingShared = ($selectedSharedList !== null);
+if ($isViewingShared) {
+	$books = $listManager->getSharedListBooks($selectedSharedId, $studentCid);
+} else {
+	$books = $selectedList ? $listManager->getListBooks($studentUid, $selectedListId) : [];
+}
+
 $availability = [];
 $isbnMatches = [];
 if (!empty($books)) {
@@ -28,7 +51,9 @@ if (!empty($books)) {
 	if (!empty($bids)) {
 		$availability = $loanManager->getBookAvailabilityByIds($bids, false);
 	}
-	$isbnMatches = $listManager->findCatalogMatchesByIsbn($books);
+	if (!$isViewingShared) {
+		$isbnMatches = $listManager->findCatalogMatchesByIsbn($books);
+	}
 }
 
 $covers_home = "../images/covers/";

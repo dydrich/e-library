@@ -197,6 +197,20 @@
 											<?php endforeach; ?>
 										</div>
 									<?php endif; ?>
+									<?php if (!empty($teacherLists)): ?>
+										<div style="margin-top: 8px;">
+											<select
+												aria-label="Aggiungi a una lista"
+												style="width: 100%; padding: 5px 6px; border: 1px solid #cfd8dc; border-radius: 6px; font-size: 12px; background: #fff;"
+												onchange="addBookToTeacherList(<?php echo $bid; ?>, this)"
+											>
+												<option value="">+ Aggiungi a lista...</option>
+												<?php foreach ($teacherLists as $tl): ?>
+													<option value="<?php echo (int) $tl['id']; ?>"><?php echo htmlspecialchars((string) $tl['name'], ENT_QUOTES, 'UTF-8'); ?></option>
+												<?php endforeach; ?>
+											</select>
+										</div>
+									<?php endif; ?>
 								</div>
 							</div>
 						</div>
@@ -245,6 +259,31 @@
 					applyFilter();
 				}
 			});
+
+			window.addBookToTeacherList = function (bid, selectEl) {
+				var listId = parseInt(selectEl.value || '0', 10);
+				if (!listId) return;
+				selectEl.disabled = true;
+				var xhr = new XMLHttpRequest();
+				xhr.open('POST', 'list_manager.php', true);
+				xhr.responseType = 'json';
+				var fd = new FormData();
+				fd.append('action', 'add_book');
+				fd.append('list_id', listId);
+				fd.append('bid', bid);
+				xhr.onreadystatechange = function () {
+					if (xhr.readyState !== 4) return;
+					selectEl.disabled = false;
+					selectEl.value = '';
+					var resp = xhr.response || {};
+					if (xhr.status === 200 && resp.status === 'ok') {
+						j_alert('alert', resp.message || 'Libro aggiunto alla lista.');
+					} else {
+						j_alert('error', resp.message || 'Impossibile aggiungere il libro alla lista.');
+					}
+				};
+				xhr.send(fd);
+			};
 		})();
 	</script>
 </div>

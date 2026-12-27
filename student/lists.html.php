@@ -86,7 +86,7 @@
 						$lid = (int) $l['id'];
 						$isDefault = !empty($l['is_default']);
 					?>
-						<a href="lists.php?list_id=<?php echo $lid; ?>" class="admin_filter_pill<?php echo $selectedListId === $lid ? ' is_active' : ''; ?>">
+						<a href="lists.php?list_id=<?php echo $lid; ?>" class="admin_filter_pill<?php echo (!$isViewingShared && $selectedListId === $lid) ? ' is_active' : ''; ?>">
 							<?php if ($isDefault): ?>
 								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">favorite</i>
 							<?php endif; ?>
@@ -97,7 +97,53 @@
 				</div>
 			</div>
 
-			<?php if ($selectedList):
+			<?php if (!empty($sharedLists)): ?>
+				<div style="margin: -6px 0 14px 0;">
+					<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #00838f; margin-bottom: 6px; display: flex; align-items: center; gap: 4px;">
+						<i class="material-icons" aria-hidden="true" style="font-size: 15px;">auto_stories</i>
+						<span>Percorsi consigliati dai docenti</span>
+					</div>
+					<div class="admin_filter_pills" role="tablist" aria-label="Liste dei docenti">
+						<?php foreach ($sharedLists as $sl):
+							$slid = (int) $sl['id'];
+							$slClass = trim((string) ($sl['target_class_code'] ?? ''));
+						?>
+							<a href="lists.php?shared_id=<?php echo $slid; ?>" class="admin_filter_pill<?php echo ($isViewingShared && $selectedSharedId === $slid) ? ' is_active' : ''; ?>">
+								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">public</i>
+								<span><?php echo htmlspecialchars((string) $sl['name'], ENT_QUOTES, 'UTF-8'); ?></span>
+								<?php if ($slClass !== ''): ?>
+									<span style="font-size: 11px; opacity: 0.85;">(<?php echo htmlspecialchars($slClass, ENT_QUOTES, 'UTF-8'); ?>)</span>
+								<?php endif; ?>
+								<span class="admin_pill_count"><?php echo (int) $sl['item_count']; ?></span>
+							</a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
+
+			<?php if ($isViewingShared && $selectedSharedList):
+				$shOwner = trim((string) ($selectedSharedList['owner_name'] ?? ''));
+				$shDesc = trim((string) ($selectedSharedList['description'] ?? ''));
+				$shClass = trim((string) ($selectedSharedList['target_class_code'] ?? ''));
+			?>
+				<div class="sl_list_header">
+					<div>
+						<h2>
+							<i class="material-icons" aria-hidden="true" style="color: #00838f;">auto_stories</i>
+							<span><?php echo htmlspecialchars((string) $selectedSharedList['name'], ENT_QUOTES, 'UTF-8'); ?></span>
+						</h2>
+						<p style="margin: 4px 0 0 0; font-size: 13px; color: #546e7a;">
+							<?php if ($shOwner !== ''): ?>
+								Consigliata da <strong><?php echo htmlspecialchars($shOwner, ENT_QUOTES, 'UTF-8'); ?></strong> ·
+							<?php endif; ?>
+							<?php echo $shClass !== '' ? ('Classe ' . htmlspecialchars($shClass, ENT_QUOTES, 'UTF-8')) : 'Tutta la scuola'; ?>
+							<?php if ($shDesc !== ''): ?>
+								· <?php echo htmlspecialchars($shDesc, ENT_QUOTES, 'UTF-8'); ?>
+							<?php endif; ?>
+						</p>
+					</div>
+				</div>
+			<?php elseif ($selectedList):
 				$isSelDefault = !empty($selectedList['is_default']);
 			?>
 				<div class="sl_list_header">
@@ -153,7 +199,13 @@
 				<div class="admin_empty_state">
 					<i class="material-icons" aria-hidden="true">favorite_border</i>
 					<h3>Questa lista è ancora vuota</h3>
-					<p>Apri il catalogo e clicca sul cuoricino ♥ o su "Salva in lista", oppure aggiungi qui sopra un titolo non ancora presente in catalogo.</p>
+					<p>
+						<?php if ($isViewingShared): ?>
+							Il docente non ha ancora inserito titoli in questa lista.
+						<?php else: ?>
+							Apri il catalogo e clicca sul cuoricino ♥ o su "Salva in lista", oppure aggiungi qui sopra un titolo non ancora presente in catalogo.
+						<?php endif; ?>
+					</p>
 					<a href="books.php" class="admin_btn_primary">
 						<i class="material-icons" aria-hidden="true">search</i>
 						<span>Vai al catalogo</span>
@@ -189,7 +241,7 @@
 							</div>
 							<span class="lib_recent_right" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
 								<?php if ($isExternal):
-									$match = $isbnMatches[$itemId] ?? null;
+									$match = !$isViewingShared ? ($isbnMatches[$itemId] ?? null) : null;
 								?>
 									<?php if ($match): ?>
 										<span class="loan_badge loan_badge--available" title="Corrispondenza trovata tramite ISBN nel catalogo">
@@ -210,28 +262,32 @@
 										</button>
 									<?php else: ?>
 										<span class="loan_badge loan_badge--muted">Non in catalogo</span>
-										<button
-											type="button"
-											class="admin_btn_ghost"
-											style="padding: 4px 9px; font-size: 12px;"
-											data-title="<?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?>"
-											data-author="<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
-											data-isbn="<?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>"
-											data-notes="<?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?>"
-											onclick="confirmRequestPurchase(this)"
-											title="Invia richiesta di acquisto alla biblioteca"
-										>
-											Richiedi acquisto
-										</button>
+										<?php if (!$isViewingShared): ?>
+											<button
+												type="button"
+												class="admin_btn_ghost"
+												style="padding: 4px 9px; font-size: 12px;"
+												data-title="<?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?>"
+												data-author="<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
+												data-isbn="<?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>"
+												data-notes="<?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?>"
+												onclick="confirmRequestPurchase(this)"
+												title="Invia richiesta di acquisto alla biblioteca"
+											>
+												Richiedi acquisto
+											</button>
+										<?php endif; ?>
 									<?php endif; ?>
 								<?php elseif ($isAvail): ?>
 									<span class="loan_badge loan_badge--available">Disponibile</span>
 								<?php else: ?>
 									<span class="loan_badge loan_badge--active"><?php echo ($loanInfo['status'] === 'active') ? 'In prestito' : 'Prenotato'; ?></span>
 								<?php endif; ?>
-								<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeItemFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $itemId; ?>, this)">
-									Rimuovi
-								</button>
+								<?php if (!$isViewingShared): ?>
+									<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeItemFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $itemId; ?>, this)">
+										Rimuovi
+									</button>
+								<?php endif; ?>
 							</span>
 						</div>
 					<?php endforeach; ?>

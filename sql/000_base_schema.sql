@@ -287,11 +287,15 @@ CREATE TABLE IF NOT EXISTS `rb_reading_lists` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `owner_uid` INT UNSIGNED NOT NULL,
   `name` VARCHAR(80) NOT NULL,
+  `description` VARCHAR(255) NULL DEFAULT NULL,
   `is_default` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_shared` TINYINT(1) NOT NULL DEFAULT 0,
+  `target_class_id` INT UNSIGNED NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_owner_list_name` (`owner_uid`, `name`),
-  KEY `idx_reading_lists_owner` (`owner_uid`)
+  KEY `idx_reading_lists_owner` (`owner_uid`),
+  KEY `idx_reading_lists_shared` (`is_shared`, `target_class_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `rb_reading_list_items` (

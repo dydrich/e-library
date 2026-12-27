@@ -29,11 +29,15 @@ class ReadingListManager {
 					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
 					owner_uid INT UNSIGNED NOT NULL,
 					name VARCHAR(80) NOT NULL,
+					description VARCHAR(255) NULL DEFAULT NULL,
 					is_default TINYINT(1) NOT NULL DEFAULT 0,
+					is_shared TINYINT(1) NOT NULL DEFAULT 0,
+					target_class_id INT UNSIGNED NULL DEFAULT NULL,
 					created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 					PRIMARY KEY (id),
 					UNIQUE KEY uq_owner_list_name (owner_uid, name),
-					KEY idx_reading_lists_owner (owner_uid)
+					KEY idx_reading_lists_owner (owner_uid),
+					KEY idx_reading_lists_shared (is_shared, target_class_id)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
 			$this->db->executeUpdate("
@@ -51,6 +55,27 @@ class ReadingListManager {
 					KEY idx_rli_bid (bid)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
+
+			// Migrate existing rb_reading_lists without sharing columns
+			try {
+				$rlCols = [];
+				$rlColRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_reading_lists");
+				if ($rlColRes instanceof \mysqli_result) {
+					while ($c = $rlColRes->fetch_assoc()) {
+						$rlCols[strtolower((string) $c['Field'])] = $c;
+					}
+				}
+				$rlAlters = [
+					'description' => "ADD COLUMN description VARCHAR(255) NULL DEFAULT NULL AFTER name",
+					'is_shared' => "ADD COLUMN is_shared TINYINT(1) NOT NULL DEFAULT 0 AFTER is_default",
+					'target_class_id' => "ADD COLUMN target_class_id INT UNSIGNED NULL DEFAULT NULL AFTER is_shared",
+				];
+				foreach ($rlAlters as $colName => $ddl) {
+					if (!isset($rlCols[$colName])) {
+						$this->db->executeUpdate("ALTER TABLE rb_reading_lists {$ddl}");
+					}
+				}
+			} catch (\Throwable $ignore) {}
 
 			// Migrate existing tables without external book columns
 			try {
@@ -141,26 +166,47 @@ class ReadingListManager {
 			return [];
 		}
 		$this->ensureDefaultList($uid);
-		$rows = [];
-		try {
-			$stmt = $this->db->prepare("
-				SELECT rl.id, rl.owner_uid, rl.name, rl.is_default, rl.created_at,
+		$queries = [
+			"
+				SELECT rl.id, rl.owner_uid, rl.name, rl.description, rl.is_default, rl.is_shared, rl.target_class_id, rl.created_at,
+				       c.year AS target_class_year, c.section AS target_class_section,
+				       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
+				FROM rb_reading_lists rl
+				LEFT JOIN rb_classes c ON c.cid = rl.target_class_id
+				WHERE rl.owner_uid = ?
+				ORDER BY rl.is_default DESC, rl.name ASC
+			",
+			"
+				SELECT rl.id, rl.owner_uid, rl.name, NULL AS description, rl.is_default, 0 AS is_shared, NULL AS target_class_id, rl.created_at,
+				       NULL AS target_class_year, NULL AS target_class_section,
 				       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
 				FROM rb_reading_lists rl
 				WHERE rl.owner_uid = ?
 				ORDER BY rl.is_default DESC, rl.name ASC
-			");
-			$stmt->bind_param("i", $uid);
-			$stmt->execute();
-			$res = $stmt->get_result();
-			if ($res) {
-				while ($r = $res->fetch_assoc()) {
-					$rows[] = $r;
+			",
+		];
+		foreach ($queries as $sql) {
+			try {
+				$stmt = $this->db->prepare($sql);
+				if (!$stmt) {
+					continue;
 				}
+				$stmt->bind_param("i", $uid);
+				$stmt->execute();
+				$res = $stmt->get_result();
+				$rows = [];
+				if ($res) {
+					while ($r = $res->fetch_assoc()) {
+						$r['target_class_code'] = trim((string) ($r['target_class_year'] ?? '') . (string) ($r['target_class_section'] ?? ''));
+						$rows[] = $r;
+					}
+				}
+				$stmt->close();
+				return $rows;
+			} catch (\Throwable $e) {
 			}
-			$stmt->close();
-		} catch (\Throwable $e) {}
-		return $rows;
+		}
+		return [];
 	}
 
 	/**
@@ -688,5 +734,165 @@ class ReadingListManager {
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'message' => 'Errore durante il collegamento al catalogo.'];
 		}
+	}
+
+	/**
+	 * Creates a reading list with optional description and sharing scope (teacher area).
+	 * $targetClassId === null means school-wide when $isShared === 1.
+	 */
+	public function createTeacherList(int $uid, string $name, string $description = '', int $isShared = 1, ?int $targetClassId = null): array {
+		$this->ensureSchema();
+		$name = trim($name);
+		$description = mb_substr(trim($description), 0, 255, 'UTF-8');
+		$isShared = $isShared ? 1 : 0;
+		$targetClassId = ($targetClassId !== null && $targetClassId > 0) ? $targetClassId : null;
+
+		if ($uid <= 0 || $name === '') {
+			return ['ok' => false, 'message' => 'Inserisci un nome valido per la lista.'];
+		}
+		if (mb_strlen($name, 'UTF-8') > 80) {
+			$name = mb_substr($name, 0, 80, 'UTF-8');
+		}
+		try {
+			$descVal = $description !== '' ? $description : null;
+			$stmt = $this->db->prepare("
+				INSERT INTO rb_reading_lists (owner_uid, name, description, is_default, is_shared, target_class_id)
+				VALUES (?, ?, ?, 0, ?, ?)
+			");
+			$stmt->bind_param("issii", $uid, $name, $descVal, $isShared, $targetClassId);
+			$stmt->execute();
+			$newId = (int) $stmt->insert_id;
+			$stmt->close();
+			return ['ok' => true, 'list_id' => $newId, 'message' => "Lista \"{$name}\" creata."];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Esiste già una lista con questo nome.'];
+		}
+	}
+
+	/**
+	 * Updates name, description, and sharing visibility/class scope for a non-default list owned by the user.
+	 */
+	public function updateListSharing(int $uid, int $listId, string $name, string $description = '', int $isShared = 1, ?int $targetClassId = null): array {
+		$this->ensureSchema();
+		$name = trim($name);
+		$description = mb_substr(trim($description), 0, 255, 'UTF-8');
+		$isShared = $isShared ? 1 : 0;
+		$targetClassId = ($targetClassId !== null && $targetClassId > 0) ? $targetClassId : null;
+
+		if ($uid <= 0 || $listId <= 0 || $name === '') {
+			return ['ok' => false, 'message' => 'Dati lista non validi.'];
+		}
+		if (!$this->ownsList($uid, $listId)) {
+			return ['ok' => false, 'message' => 'Lista non trovata o non di tua proprietà.'];
+		}
+		if (mb_strlen($name, 'UTF-8') > 80) {
+			$name = mb_substr($name, 0, 80, 'UTF-8');
+		}
+		try {
+			$descVal = $description !== '' ? $description : null;
+			$stmt = $this->db->prepare("
+				UPDATE rb_reading_lists
+				SET name = ?, description = ?, is_shared = ?, target_class_id = ?
+				WHERE id = ? AND owner_uid = ? AND is_default = 0
+			");
+			$stmt->bind_param("ssiiii", $name, $descVal, $isShared, $targetClassId, $listId, $uid);
+			$stmt->execute();
+			$stmt->close();
+			return ['ok' => true, 'message' => 'Impostazioni lista aggiornate.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Impossibile aggiornare la lista (nome già in uso?).'];
+		}
+	}
+
+	/**
+	 * Returns all teacher-shared reading lists visible to a student (school-wide or targeted to the student's class).
+	 */
+	public function getSharedListsForStudent(int $studentCid): array {
+		$this->ensureSchema();
+		$rows = [];
+		try {
+			if ($studentCid > 0) {
+				$stmt = $this->db->prepare("
+					SELECT rl.id, rl.owner_uid, rl.name, rl.description, rl.is_shared, rl.target_class_id, rl.created_at,
+					       u.firstname AS owner_firstname, u.lastname AS owner_lastname,
+					       c.year AS target_class_year, c.section AS target_class_section,
+					       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
+					FROM rb_reading_lists rl
+					LEFT JOIN rb_users u ON u.uid = rl.owner_uid
+					LEFT JOIN rb_classes c ON c.cid = rl.target_class_id
+					WHERE rl.is_shared = 1 AND rl.is_default = 0
+					  AND (rl.target_class_id IS NULL OR rl.target_class_id = ?)
+					ORDER BY rl.target_class_id IS NULL ASC, rl.name ASC
+				");
+				$stmt->bind_param("i", $studentCid);
+			} else {
+				$stmt = $this->db->prepare("
+					SELECT rl.id, rl.owner_uid, rl.name, rl.description, rl.is_shared, rl.target_class_id, rl.created_at,
+					       u.firstname AS owner_firstname, u.lastname AS owner_lastname,
+					       c.year AS target_class_year, c.section AS target_class_section,
+					       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
+					FROM rb_reading_lists rl
+					LEFT JOIN rb_users u ON u.uid = rl.owner_uid
+					LEFT JOIN rb_classes c ON c.cid = rl.target_class_id
+					WHERE rl.is_shared = 1 AND rl.is_default = 0
+					  AND rl.target_class_id IS NULL
+					ORDER BY rl.name ASC
+				");
+			}
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($r = $res->fetch_assoc()) {
+					$r['owner_name'] = trim((string) ($r['owner_firstname'] ?? '') . ' ' . (string) ($r['owner_lastname'] ?? ''));
+					$r['target_class_code'] = trim((string) ($r['target_class_year'] ?? '') . (string) ($r['target_class_section'] ?? ''));
+					$rows[] = $r;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+		}
+		return $rows;
+	}
+
+	/**
+	 * Returns books in a teacher-shared list if it is visible to the student's class (or school-wide).
+	 */
+	public function getSharedListBooks(int $listId, int $studentCid): array {
+		$this->ensureSchema();
+		if ($listId <= 0) {
+			return [];
+		}
+		$ownerUid = 0;
+		try {
+			if ($studentCid > 0) {
+				$chk = $this->db->prepare("
+					SELECT owner_uid FROM rb_reading_lists
+					WHERE id = ? AND is_shared = 1 AND is_default = 0
+					  AND (target_class_id IS NULL OR target_class_id = ?)
+					LIMIT 1
+				");
+				$chk->bind_param("ii", $listId, $studentCid);
+			} else {
+				$chk = $this->db->prepare("
+					SELECT owner_uid FROM rb_reading_lists
+					WHERE id = ? AND is_shared = 1 AND is_default = 0
+					  AND target_class_id IS NULL
+					LIMIT 1
+				");
+				$chk->bind_param("i", $listId);
+			}
+			$chk->execute();
+			$res = $chk->get_result();
+			if ($res && ($row = $res->fetch_assoc())) {
+				$ownerUid = (int) ($row['owner_uid'] ?? 0);
+			}
+			$chk->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		if ($ownerUid <= 0) {
+			return [];
+		}
+		return $this->getListBooks($ownerUid, $listId);
 	}
 }

@@ -128,6 +128,14 @@ if (!empty($books)) {
 	}
 }
 
+require_once "../lib/ReadingListManager.php";
+$teacherLists = [];
+try {
+	$rlm = new \elibrary\ReadingListManager($db);
+	$teacherLists = $rlm->getUserLists($teacherUid);
+} catch (Throwable $ex) {
+}
+
 $pgBaseParams = [];
 if ($filterCid > 0) $pgBaseParams['cid'] = $filterCid;
 if ($onlyAvailable) $pgBaseParams['only'] = 'available';

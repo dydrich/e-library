@@ -49,14 +49,14 @@
 					<div class="admin_kpi_meta">su <?php echo (int) $stats['total_books']; ?> in catalogo</div>
 				</a>
 
-				<div class="admin_kpi_card" style="--kpi-color: #006064; --kpi-bg: #e0f7fa;">
+				<a href="lists.php" class="admin_kpi_card" style="--kpi-color: #006064; --kpi-bg: #e0f7fa;">
 					<div class="admin_kpi_top">
 						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">auto_stories</i></span>
 						<span class="admin_kpi_label">Le mie liste</span>
 					</div>
 					<div class="admin_kpi_value"><?php echo (int) $stats['my_lists']; ?></div>
 					<div class="admin_kpi_meta">Percorsi e bibliografie</div>
-				</div>
+				</a>
 
 				<div class="admin_kpi_card" style="--kpi-color: #1565c0; --kpi-bg: #e3f2fd;">
 					<div class="admin_kpi_top">

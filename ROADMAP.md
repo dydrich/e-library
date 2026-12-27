@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v0.9.9.2)
+# Analisi funzionale e roadmap — e-Library (v0.9.9.3)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 
@@ -114,7 +114,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [ ] **Area Docente (`teacher/`, nuovo ruolo `DOCENTE` `rid = 5`, tema `cyan`)** *(in corso — `v0.9.9`)*:
   - [x] Ruolo `Docente` (`rid = 5`), tema `cyan`, card in `welcome.php`, gestione ruolo in `admin/`, shell `teacher/` (`v0.9.9.1`)
   - [x] Catalogo in sola lettura + invio richieste di acquisto (`rb_book_requests`) (`v0.9.9.2`)
-  - [ ] Liste di lettura / percorsi tematici (per singole classi o tutta la scuola), consultabili dagli studenti in `student/lists.php` (`v0.9.9.3`)
+  - [x] Liste di lettura / percorsi tematici (per singole classi o tutta la scuola), consultabili dagli studenti in `student/lists.php` (`v0.9.9.3`)
   - [ ] Recensioni del docente senza vincolo di prestito preventivo (fino a 3000 caratteri, badge *"Docente"*, `teacher_reviews_auto_approve` default `1`) (`v0.9.9.4`)
   - *(Opzionale)* Vista sintetica sola lettura di prestiti e ritardi della propria classe
 - [x] **Libri non presenti in catalogo nelle liste di lettura** (v0.9.8.16, potenziati in v0.9.8.17): estensione di `rb_reading_list_items` (`bid NULL` + campi `ext_title`, `ext_author`, `ext_isbn`, `ext_notes`), invio diretto **"Richiedi acquisto"** verso `rb_book_requests` e rilevamento automatico via ISBN con pulsante **"Collega al catalogo"**
