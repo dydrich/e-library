@@ -120,8 +120,19 @@ class Venue
 
     }
 
-    public function getRooomsNumber() {
+    /**
+     * @return int
+     */
+    public function getRoomsNumber() {
         return count($this->venueRooms);
+    }
+
+    /**
+     * @deprecated Use getRoomsNumber() instead.
+     * @return int
+     */
+    public function getRooomsNumber() {
+        return $this->getRoomsNumber();
     }
 
     public function insert() {
@@ -164,13 +175,17 @@ class Venue
     }
 
     public function loadFields() {
-        $sql = "SELECT * FROM rb_venues WHERE vid = ".$this->venueId;
-        $values = $this->datasource->executeQuery($sql);
-        $this->venueName = $values['name'];
-        $this->venueCode = $values['code'];
-        $this->progRooms = $values['progressive'];
-        
-        for($i = 0; $i < $values['rooms']; $i++){
+        $sql = "SELECT * FROM rb_venues WHERE vid = ".(int) $this->venueId;
+        $values = Archive::normalizeSingleRow($this->datasource->executeQuery($sql));
+        if (!$values) {
+            return;
+        }
+        $this->venueName = $values['name'] ?? null;
+        $this->venueCode = $values['code'] ?? null;
+        $this->progRooms = $values['progressive'] ?? 0;
+
+        $roomsCount = (int) ($values['rooms'] ?? 0);
+        for($i = 0; $i < $roomsCount; $i++){
             $this->addRoom(new Room(null, null, null, $this, null));
         }
     }

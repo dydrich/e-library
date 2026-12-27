@@ -156,14 +156,19 @@ class Room
     }
 
     public function loadFields() {
-        $sql = "SELECT * FROM rb_rooms WHERE rid = ".$this->roomId;
-        $values = $this->datasource->executeQuery($sql);
-        $this->roomName = $values['name'];
-        $this->roomCode = $values['code'];
-        for($i = 0; $i < $values['bookcases']; $i++){
+        require_once __DIR__ . '/Archive.php';
+        $sql = "SELECT * FROM rb_rooms WHERE rid = ".(int) $this->roomId;
+        $values = Archive::normalizeSingleRow($this->datasource->executeQuery($sql));
+        if (!$values) {
+            return;
+        }
+        $this->roomName = $values['name'] ?? null;
+        $this->roomCode = $values['code'] ?? null;
+        $bookcasesCount = (int) ($values['bookcases'] ?? 0);
+        for($i = 0; $i < $bookcasesCount; $i++){
             $this->addBookcase(new Bookcase(null, null, null, null, null, null));
         }
-        $this->venue = new Venue($values['vid'], null, null, $this->datasource);
+        $this->venue = new Venue($values['vid'] ?? 0, null, null, $this->datasource);
         $this->venue->loadFields();
     }
 

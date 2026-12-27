@@ -30,7 +30,7 @@ class SchoolClass
 	 * @param $active
 	 * @param $datasource
 	 */
-	public function __construct($classID, $grade, $section, MySQLDataLoader $datasource, $firstYear = null, $active = null) {
+	public function __construct($classID, $grade, $section, $datasource, $firstYear = null, $active = null) {
 		$this->classID = $classID;
 		$this->grade = $grade;
 		$this->section = $section;

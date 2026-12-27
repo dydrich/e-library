@@ -194,6 +194,12 @@ assertTrue(is_file($root . '/sql/017_teacher_reviews.sql'), 'sql/017_teacher_rev
 assertTrue(is_file($root . '/teacher/review_manager.php'), 'teacher/review_manager.php exists');
 assertTrue($revRef->hasMethod('isTeacherAutoApproveEnabled'), 'ReviewManager::isTeacherAutoApproveEnabled() exists');
 assertTrue($revRef->hasMethod('submitTeacherReview'), 'ReviewManager::submitTeacherReview() exists');
+assertTrue(!is_file($root . '/login.php'), 'legacy login.php removed');
+assertTrue(!is_file($root . '/login.html.php'), 'legacy login.html.php removed');
+require_once $root . '/lib/Venue.php';
+$venueRef = new ReflectionClass(\elibrary\Venue::class);
+assertTrue($venueRef->hasMethod('getRoomsNumber'), 'Venue::getRoomsNumber() exists');
+assertTrue($venueRef->hasMethod('getRooomsNumber'), 'Venue::getRooomsNumber() deprecated alias kept');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

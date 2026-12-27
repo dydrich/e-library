@@ -62,7 +62,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 
 ### A. Bug potenziali, incoerenze e debito tecnico
 
-- **Doppia convenzione DB wrapper incompatibile**: `Archive` ora normalizza automaticamente sia `array` (`MySQLDataLoader`) sia `mysqli_result` (`MySQLConnection`) tramite `Archive::normalizeRows()` / `Archive::normalizeSingleRow()` (v0.9.8.11). Le vecchie entità (`SchoolClass`, `Room`, `Bookcase`, `Venue`) restano su `MySQLDataLoader`.
+- **Doppia convenzione DB wrapper incompatibile**: risolto in `Archive` (v0.9.8.11) e esteso alle entità legacy `Room::loadFields()`, `Venue::loadFields()` (via `Archive::normalizeSingleRow()`) e `SchoolClass::__construct()` (v0.9.9.4-1); aggiunto alias `Venue::getRoomsNumber()`.
 - **Proprietà morte / incomplete in `lib/Book.php`**: `$pages` è persistita dalla v0.9.8.4; corretto il refuso `$avalaible` → `$available` (`isAvailable()` / `setAvailable()` con alias deprecati per retrocompatibilità) nella v0.9.8.11.
 - **Eliminazione libro vs storico prestiti**: risolta nella v0.9.8.3 (`Book::delete()` blocca la cancellazione se esistono prestiti `reserved`/`active`). *Opzionale futuro*: soft-delete (`archived = 1`).
 
@@ -78,10 +78,10 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - **CI e test automatici**: aggiunto `.github/workflows/php-lint.yml` + `tests/run_tests.php` (v0.9.8.3, v0.9.8.7.6).
 - **Dipendenza CDN fissata**: `material-components-web@14.0.0` (v0.9.8.3).
 - **Specifiche API OpenAPI (`openapi.yaml`)**: aggiunta (v0.9.8.7.6).
-- **Verifica file legacy/duplicati** (audit v0.9.8.11):
+- **Verifica file legacy/duplicati** (audit v0.9.8.11, pulizia v0.9.9.4-1):
   - `lib/env_loader.php` (legge `.env`) e `lib/load_env.php` (carica `rb_settings` in sessione) **non sono duplicati**.
   - `activate.php` (controller validazione token da email) e `activation_page.php` (vista esito/ri-richiesta) **non sono duplicati**.
-  - `login.php` (+ `login.html.php`) risulta l'unico file legacy non referenziato (il login attivo usa `index.php` → `do_login.php`).
+  - Rimossi `login.php` e `login.html.php` non referenziati (il login attivo usa `index.php` → `do_login.php`).
 
 ---
 

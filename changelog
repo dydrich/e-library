@@ -1,3 +1,7 @@
+0.9.9.4-1
+pulizia debito tecnico minore (sezioni 3.A e 3.C della ROADMAP): rimossi file legacy non referenziati login.php e login.html.php (il login attivo usa index.php -> do_login.php)
+rese compatibili le entità legacy con entrambi i wrapper DB (MySQLDataLoader e MySQLConnection): Archive::normalizeSingleRow() in Room::loadFields() e Venue::loadFields(), rimosso typehint rigido MySQLDataLoader in SchoolClass::__construct(), e aggiunto alias Venue::getRoomsNumber() (mantenendo getRooomsNumber() deprecato)
+
 0.9.9.4
 implementate le recensioni del docente senza vincolo di prestito preventivo (fino a 3000 caratteri, contrassegnate con is_teacher = 1 e badge "Docente"): migrazione sql/017_teacher_reviews.sql, aggiornamento sql/000_base_schema.sql, ReviewManager::ensureSchema(), isTeacherAutoApproveEnabled() e submitTeacherReview()
 aggiunta impostazione teacher_reviews_auto_approve in rb_settings con valore predefinito 1 (pubblicazione immediata senza moderazione), esposta in admin/settings.html.php con descrizione in italiano
