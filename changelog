@@ -1,3 +1,6 @@
+0.9.8.7.3-1
+correzione errore token CSRF non valido/scaduto sui pulsanti "Simulazione (dry-run)" e "Esegui controllo promemoria" in librarian/notifications.html.php (utilizzati csrf_token() e il campo _csrf_token attesi da lib/csrf.php)
+
 0.9.8.7.3
 implementato sistema di notifiche email automatiche (scadenza imminente, prestiti in ritardo settimanali, promemoria ritiro prenotazione e disponibilità da lista d'attesa) con tabella di audit/deduplica rb_notifications (sql/008_create_rb_notifications.sql e creazione automatica in lib/NotificationManager.php::ensureSchema())
 aggiunta configurazione ambiente MAIL_ENABLED (default false), MAIL_FROM, MAIL_FROM_NAME e MAIL_DUE_SOON_DAYS in .env.example e lib/define.php; introdotto script cron CLI bin/send_notifications.php (con opzione --dry-run)

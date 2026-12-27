@@ -324,7 +324,7 @@ $dueSoonDays = defined('MAIL_DUE_SOON_DAYS') ? (int) MAIL_DUE_SOON_DAYS : 3;
 </div>
 <script type="application/javascript">
 (function() {
-	var csrfToken = <?php echo json_encode($_SESSION['csrf_token'] ?? ''); ?>;
+	var csrfToken = <?php echo json_encode(csrf_token()); ?>;
 	var btnDry = document.getElementById('btn_dry_run');
 	var btnRun = document.getElementById('btn_run_reminders');
 	var previewBox = document.getElementById('notif_preview_box');
@@ -340,7 +340,7 @@ $dueSoonDays = defined('MAIL_DUE_SOON_DAYS') ? (int) MAIL_DUE_SOON_DAYS : 3;
 		setBusy(true);
 		var fd = new FormData();
 		fd.append('action', action);
-		fd.append('csrf_token', csrfToken);
+		fd.append('_csrf_token', csrfToken);
 
 		var xhr = new XMLHttpRequest();
 		xhr.open('POST', 'notification_manager.php', true);
