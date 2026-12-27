@@ -6,6 +6,7 @@ $clMenuItems = [
 	['file' => 'reservations.php', 'href' => ROOT_SITE . '/class_librarian/reservations.php', 'icon' => 'bookmark_border', 'label' => 'Prenotazioni classe', 'match' => ['reservations.php']],
 	['file' => 'book_requests.php', 'href' => ROOT_SITE . '/class_librarian/book_requests.php', 'icon' => 'bookmark_add', 'label' => 'Richieste acquisto', 'match' => ['book_requests.php']],
 	['file' => 'students.php', 'href' => ROOT_SITE . '/class_librarian/students.php', 'icon' => 'groups', 'label' => 'Compagni di classe', 'match' => ['students.php']],
+	['file' => 'report.php', 'href' => ROOT_SITE . '/class_librarian/report.php', 'icon' => 'assessment', 'label' => 'Report classe', 'match' => ['report.php']],
 ];
 $menuTitle = 'Classe ' . ($managedClassCode ?? '');
 ?>

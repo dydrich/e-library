@@ -1,3 +1,6 @@
+0.9.12
+aggiunto report sintetico stampabile ed esportabile in CSV nell'area Bibliotecario di classe (class_librarian/report.php, class_librarian/report.html.php): riusa LoanManager::getClassLoansReport() con isolamento di classe ($managedCid), KPI riepilogativi, filtri Tutti/Con prestiti/In ritardo, ricerca rapida, stampa ottimizzata (@media print con intestazione dedicata) ed export CSV UTF-8 BOM compatibile Excel senza esporre email altrui; aggiornati class_librarian/menu.php, ROADMAP.md e tests/run_tests.php
+
 0.9.11-2
 corretti i nomi delle colonne SQL di rb_loans in LoanManager::getClassLoansReport(): sostituiti l.requested_at e l.loaned_at con l.reserved_at e l.loan_date per corrispondere allo schema reale creato da LoanManager::ensureSchema()
 

@@ -177,6 +177,8 @@ foreach (['teacher/_bootstrap.php', 'teacher/menu.php', 'teacher/index.php', 'te
 	assertTrue(is_file($root . '/' . $tf), "{$tf} exists");
 }
 assertTrue($loanRef->hasMethod('getClassLoansReport'), 'LoanManager::getClassLoansReport() exists');
+assertTrue(is_file($root . '/class_librarian/report.php'), 'class_librarian/report.php exists');
+assertTrue(is_file($root . '/class_librarian/report.html.php'), 'class_librarian/report.html.php exists');
 foreach (['createTeacherList', 'updateListSharing', 'getSharedListsForStudent', 'getSharedListBooks'] as $m) {
 	assertTrue($rlmRef->hasMethod($m), "ReadingListManager::{$m}() exists");
 }
