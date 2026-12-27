@@ -41,6 +41,28 @@
 				</button>
 			</div>
 
+			<div class="admin_form_card" style="padding: 14px 16px; margin-bottom: 16px;">
+				<form id="desk_scan_form" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+					<span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; color: var(--main-700, #4a148c); white-space: nowrap;">
+						<i class="material-icons" aria-hidden="true" style="font-size: 20px;">qr_code_scanner</i>
+						<span>Scansione rapida:</span>
+					</span>
+					<input
+						type="search"
+						id="desk_scan_input"
+						placeholder="Scansiona o digita codice inventario (es. LIB-00001) o ISBN..."
+						aria-label="Codice inventario o ISBN da scansionare"
+						autocomplete="off"
+						style="flex: 1 1 260px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;"
+					>
+					<button type="submit" class="admin_btn_soft" id="desk_scan_btn">
+						<i class="material-icons" aria-hidden="true">search</i>
+						<span>Trova volume</span>
+					</button>
+				</form>
+				<div id="desk_scan_result" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f7;"></div>
+			</div>
+
 			<div class="admin_filter_bar">
 				<div class="admin_filter_pills" role="tablist" aria-label="Filtra prestiti e prenotazioni">
 					<a href="loans.php?status=reserved" class="admin_filter_pill<?php echo $filterStatus === 'reserved' ? ' is_active' : ''; ?>">
@@ -432,6 +454,138 @@
 							if (dlSubmit) dlSubmit.disabled = false;
 							closeDl();
 						});
+					});
+				}
+
+				// Quick desk scan (USB barcode/QR scanner or manual code/ISBN)
+				var scanForm = document.getElementById('desk_scan_form');
+				var scanInput = document.getElementById('desk_scan_input');
+				var scanBtn = document.getElementById('desk_scan_btn');
+				var scanResult = document.getElementById('desk_scan_result');
+
+				var escapeHtml = function (str) {
+					return String(str == null ? '' : str)
+						.replace(/&/g, '&amp;')
+						.replace(/</g, '&lt;')
+						.replace(/>/g, '&gt;')
+						.replace(/"/g, '&quot;')
+						.replace(/'/g, '&#39;');
+				};
+
+				var renderScanResult = function (payload) {
+					if (!scanResult) return;
+					if (!payload || payload.status !== 'ok' || !payload.book) {
+						var msg = (payload && payload.message) ? payload.message : 'Volume non trovato.';
+						scanResult.innerHTML = '<div style="color:#c62828;font-size:13.5px;display:flex;align-items:center;gap:6px;"><i class="material-icons" aria-hidden="true" style="font-size:18px;">error_outline</i><span>' + escapeHtml(msg) + '</span></div>';
+						scanResult.style.display = 'block';
+						return;
+					}
+
+					var bk = payload.book;
+					var ln = payload.loan;
+					var st = payload.state;
+					var meta = [];
+					if (bk.author) meta.push(escapeHtml(bk.author));
+					if (bk.inventory) meta.push('<span class="admin_code_pill">' + escapeHtml(bk.inventory) + '</span>');
+					if (bk.shelfmark) meta.push('<span class="admin_code_pill">' + escapeHtml(bk.shelfmark) + '</span>');
+
+					var stateHtml = '';
+					var actionsHtml = '';
+					if (st === 'reserved' && ln) {
+						stateHtml = '<span class="loan_badge loan_badge--class">Prenotato da ' + escapeHtml(ln.student_name) + (ln.class_code ? ' (' + escapeHtml(ln.class_code) + ')' : '') + (ln.expires_at_fmt ? ' · Scade ' + escapeHtml(ln.expires_at_fmt) : '') + '</span>';
+						actionsHtml = '<button type="button" class="admin_btn_primary js-scan-confirm" data-id="' + Number(ln.id) + '"><i class="material-icons" aria-hidden="true">check</i><span>Conferma consegna</span></button>'
+							+ '<button type="button" class="admin_btn_danger_ghost js-scan-cancel" data-id="' + Number(ln.id) + '" data-title="' + escapeHtml(bk.title) + '" title="Annulla prenotazione"><i class="material-icons" aria-hidden="true">close</i></button>';
+					} else if (st === 'active' && ln) {
+						stateHtml = '<span class="loan_badge ' + (ln.is_overdue ? 'loan_badge--overdue' : 'loan_badge--class') + '">In prestito a ' + escapeHtml(ln.student_name) + (ln.class_code ? ' (' + escapeHtml(ln.class_code) + ')' : '') + (ln.due_date_fmt ? ' · Rientro ' + escapeHtml(ln.due_date_fmt) : '') + '</span>';
+						if (ln.can_renew) {
+							actionsHtml += '<button type="button" class="admin_btn_ghost js-scan-renew" data-id="' + Number(ln.id) + '" data-title="' + escapeHtml(bk.title) + '" data-days="' + Number(ln.renewal_days || 15) + '"><i class="material-icons" aria-hidden="true">autorenew</i><span>Rinnova</span></button>';
+						}
+						actionsHtml += '<button type="button" class="admin_btn_soft js-scan-return" data-id="' + Number(ln.id) + '" data-title="' + escapeHtml(bk.title) + '"><i class="material-icons" aria-hidden="true">assignment_return</i><span>Registra restituzione</span></button>';
+					} else {
+						stateHtml = '<span class="loan_badge loan_badge--available">Disponibile</span>';
+						actionsHtml = '<button type="button" class="admin_btn_primary js-scan-direct" data-bid="' + Number(bk.bid) + '"><i class="material-icons" aria-hidden="true">add</i><span>Avvia prestito diretto</span></button>';
+					}
+
+					scanResult.innerHTML =
+						'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">'
+						+ '<div style="min-width:220px;flex:1 1 auto;">'
+						+ '<div style="font-weight:700;font-size:15px;color:#0f172a;margin-bottom:4px;">' + escapeHtml(bk.title) + '</div>'
+						+ '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#475569;">' + meta.join(' ') + ' ' + stateHtml + '</div>'
+						+ '</div>'
+						+ '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' + actionsHtml + '</div>'
+						+ '</div>';
+					scanResult.style.display = 'block';
+				};
+
+				if (scanForm && scanInput) {
+					scanForm.addEventListener('submit', function (ev) {
+						ev.preventDefault();
+						var code = (scanInput.value || '').trim();
+						if (!code) {
+							scanInput.focus();
+							return;
+						}
+						if (scanBtn) scanBtn.disabled = true;
+						var xhr = new XMLHttpRequest();
+						var fd = new FormData();
+						fd.append('action', 'lookup_scan');
+						fd.append('code', code);
+						xhr.open('post', 'loan_manager.php');
+						xhr.responseType = 'json';
+						xhr.onerror = function () {
+							if (scanBtn) scanBtn.disabled = false;
+							renderScanResult({ status: 'ko', message: 'Errore di rete durante la ricerca.' });
+						};
+						xhr.onreadystatechange = function () {
+							if (xhr.readyState === 4) {
+								if (scanBtn) scanBtn.disabled = false;
+								renderScanResult(xhr.response || { status: 'ko', message: 'Risposta non valida (' + xhr.status + ').' });
+								scanInput.select();
+							}
+						};
+						xhr.send(fd);
+					});
+				}
+
+				if (scanResult) {
+					scanResult.addEventListener('click', function (ev) {
+						var cBtn = ev.target.closest('.js-scan-confirm');
+						if (cBtn) {
+							cBtn.disabled = true;
+							postAction('confirm_loan', { loan_id: cBtn.getAttribute('data-id') }, function () { cBtn.disabled = false; });
+							return;
+						}
+						var rBtn = ev.target.closest('.js-scan-return');
+						if (rBtn) {
+							var rid = rBtn.getAttribute('data-id');
+							var rtitle = rBtn.getAttribute('data-title') || 'questo libro';
+							pendingAction = function () { postAction('return_loan', { loan_id: rid }); };
+							j_alert('confirm', 'Registrare la restituzione di "' + rtitle + '"?');
+							return;
+						}
+						var renBtn = ev.target.closest('.js-scan-renew');
+						if (renBtn) {
+							var renId = renBtn.getAttribute('data-id');
+							var renTitle = renBtn.getAttribute('data-title') || 'questo libro';
+							var renDays = renBtn.getAttribute('data-days') || '15';
+							pendingAction = function () { postAction('renew_loan', { loan_id: renId }); };
+							j_alert('confirm', 'Rinnovare il prestito di "' + renTitle + '" (+' + renDays + ' giorni)?');
+							return;
+						}
+						var xBtn = ev.target.closest('.js-scan-cancel');
+						if (xBtn) {
+							var xid = xBtn.getAttribute('data-id');
+							var xtitle = xBtn.getAttribute('data-title') || 'questo libro';
+							pendingAction = function () { postAction('cancel_reservation', { loan_id: xid }); };
+							j_alert('confirm', 'Annullare la prenotazione per "' + xtitle + '"?');
+							return;
+						}
+						var dBtn = ev.target.closest('.js-scan-direct');
+						if (dBtn) {
+							var sel = document.getElementById('dl_bid');
+							if (sel) sel.value = dBtn.getAttribute('data-bid') || '';
+							openDl();
+						}
 					});
 				}
 			});

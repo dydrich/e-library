@@ -4,6 +4,7 @@ $libMenuItems = [
 	['file' => 'index.php', 'href' => ROOT_SITE . '/librarian/index.php', 'icon' => 'home', 'label' => 'Home', 'match' => ['index.php']],
 	['file' => 'loans.php', 'href' => ROOT_SITE . '/librarian/loans.php', 'icon' => 'swap_horiz', 'label' => 'Prestiti e prenotazioni', 'match' => ['loans.php']],
 	['file' => 'library.php', 'href' => ROOT_SITE . '/librarian/library.php', 'icon' => 'local_library', 'label' => 'Catalogo libri', 'match' => ['library.php', 'book.php']],
+	['file' => 'labels.php', 'href' => ROOT_SITE . '/librarian/labels.php', 'icon' => 'qr_code_2', 'label' => 'Etichette QR/Barcode', 'match' => ['labels.php']],
 	['file' => 'categories.php', 'href' => ROOT_SITE . '/librarian/categories.php', 'icon' => 'category', 'label' => 'Categorie', 'match' => ['categories.php', 'category.php']],
 	['file' => 'tags.php', 'href' => ROOT_SITE . '/librarian/tags.php', 'icon' => 'label', 'label' => 'Tag', 'match' => ['tags.php', 'tag.php']],
 	['file' => 'book_requests.php', 'href' => ROOT_SITE . '/librarian/book_requests.php', 'icon' => 'bookmark_add', 'label' => 'Richieste acquisto', 'match' => ['book_requests.php']],

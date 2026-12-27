@@ -39,10 +39,16 @@
 						?>
 					</p>
 				</div>
-				<a href="book.php?book_id=0&amp;back=library.php" class="admin_btn_primary" id="newbook">
-					<i class="material-icons" aria-hidden="true">add</i>
-					<span>Nuovo libro</span>
-				</a>
+				<div class="admin_header_actions">
+					<a href="labels.php<?php echo $filterCid > 0 ? '?cid=' . (int) $filterCid : ''; ?>" class="admin_btn_soft">
+						<i class="material-icons" aria-hidden="true">qr_code_2</i>
+						<span>Stampa etichette</span>
+					</a>
+					<a href="book.php?book_id=0&amp;back=library.php" class="admin_btn_primary" id="newbook">
+						<i class="material-icons" aria-hidden="true">add</i>
+						<span>Nuovo libro</span>
+					</a>
+				</div>
 			</div>
 
 			<?php if ($activeTag): ?>

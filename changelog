@@ -1,3 +1,7 @@
+0.9.8.5
+nuova pagina stampa etichette QR/Barcode A4 in Area Biblioteca (librarian/labels.php, labels.html.php, voce "Etichette QR/Barcode" in librarian/menu.php e pulsante "Stampa etichette" in librarian/library.html.php): filtri per ricerca, categoria e locale, selezione singola o massiva, scelta formato (QR + Barcode, solo QR, solo Barcode, solo segnatura) e colonne A4 (2/3/4), generazione QR client-side (qrcode-generator@1.4.4, nessun invio dati all'esterno), barcode Code 39 SVG nativo in PHP per codici LIB-NNNNN e foglio CSS @media print dedicato
+aggiunta modalità "Scansione rapida" al banco prestiti (action lookup_scan in librarian/loan_manager.php e barra scanner in librarian/loans.html.php): accetta codice inventario LIB-NNNNN, ISBN o ID libro da lettore USB o digitazione manuale e mostra scheda istantanea con azioni rapide (Conferma consegna, Registra restituzione, Rinnova o Avvia prestito diretto precompilato)
+
 0.9.8.4.2
 correzione errore HTTP 500 in librarian/loan_manager.php su action=renew_loan: ripristinato il metodo renewLoan() mancante in lib/LoanManager.php (andato perso durante l'edit precedente)
 
