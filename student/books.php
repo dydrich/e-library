@@ -106,13 +106,18 @@ try {
 
 }
 
+require_once "../lib/ReviewManager.php";
+require_once "../lib/ReadingListManager.php";
+$listManager = new \elibrary\ReadingListManager($db);
+$favoriteMap = $listManager->getFavoriteBookIdsMap($studentUid);
+$studentLists = $listManager->getUserLists($studentUid);
+
 $ratingsMap = [];
 if (!empty($books)) {
 	$bids = array_column($books, 'bid');
 	$availability = $loanManager->getBookAvailabilityByIds($bids, false);
 	$tagManager = new \elibrary\TagManager($db);
 	$bookTagsMap = $tagManager->getTagsMapForBooks($bids);
-	require_once "../lib/ReviewManager.php";
 	$reviewManager = new \elibrary\ReviewManager($db);
 	$ratingsMap = $reviewManager->getRatingSummaryByBookIds($bids);
 }

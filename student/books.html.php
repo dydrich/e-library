@@ -211,8 +211,38 @@
 											<?php endforeach; ?>
 										</div>
 									<?php endif; ?>
+									<?php
+									$isFav = !empty($favoriteMap[$bid]);
+									$customLists = array_values(array_filter($studentLists ?? [], fn($l) => empty($l['is_default'])));
+									?>
+									<div style="margin-top: 8px; display: flex; gap: 6px; align-items: center;">
+										<button
+											type="button"
+											class="admin_btn_ghost"
+											style="padding: 5px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;<?php echo $isFav ? ' color: #e53935; border-color: #ef9a9a; background: #fff5f5;' : ''; ?>"
+											data-bid="<?php echo $bid; ?>"
+											data-fav="<?php echo $isFav ? '1' : '0'; ?>"
+											title="<?php echo $isFav ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'; ?>"
+											onclick="toggleStudentFavorite(this)"
+										>
+											<i class="material-icons" aria-hidden="true" style="font-size: 16px;"><?php echo $isFav ? 'favorite' : 'favorite_border'; ?></i>
+											<span><?php echo $isFav ? 'Preferito' : 'Preferiti'; ?></span>
+										</button>
+										<?php if (!empty($customLists)): ?>
+											<select
+												aria-label="Aggiungi a una lista"
+												style="flex: 1 1 auto; min-width: 0; padding: 5px 6px; border: 1px solid #cfd8dc; border-radius: 6px; font-size: 12px; background: #fff;"
+												onchange="addBookToStudentList(<?php echo $bid; ?>, this)"
+											>
+												<option value="">+ Lista...</option>
+												<?php foreach ($customLists as $cl): ?>
+													<option value="<?php echo (int) $cl['id']; ?>"><?php echo htmlspecialchars((string) $cl['name'], ENT_QUOTES, 'UTF-8'); ?></option>
+												<?php endforeach; ?>
+											</select>
+										<?php endif; ?>
+									</div>
 									<?php if (!empty($canSelfReserve) && $statusKey === 'available'): ?>
-										<div style="margin-top: 8px;">
+										<div style="margin-top: 6px;">
 											<button
 												type="button"
 												class="admin_btn_primary"
@@ -338,6 +368,62 @@
 			};
 		})();
 		<?php endif; ?>
+		function toggleStudentFavorite(btn) {
+			var bid = btn.getAttribute('data-bid');
+			if (!bid) return;
+			btn.disabled = true;
+			var fd = new FormData();
+			fd.append('action', 'toggle_favorite');
+			fd.append('bid', bid);
+			var xhr = new XMLHttpRequest();
+			xhr.open('POST', 'list_manager.php', true);
+			xhr.onreadystatechange = function () {
+				if (xhr.readyState !== 4) return;
+				btn.disabled = false;
+				var res = null;
+				try { res = JSON.parse(xhr.responseText); } catch (e) {}
+				if (res && res.status === 'ok') {
+					var fav = !!res.favorited;
+					btn.setAttribute('data-fav', fav ? '1' : '0');
+					btn.title = fav ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti';
+					btn.style.color = fav ? '#e53935' : '';
+					btn.style.borderColor = fav ? '#ef9a9a' : '';
+					btn.style.background = fav ? '#fff5f5' : '';
+					var icon = btn.querySelector('.material-icons');
+					var label = btn.querySelector('span');
+					if (icon) icon.textContent = fav ? 'favorite' : 'favorite_border';
+					if (label) label.textContent = fav ? 'Preferito' : 'Preferiti';
+					j_alert('alert', res.message || (fav ? 'Aggiunto ai preferiti.' : 'Rimosso dai preferiti.'));
+				} else {
+					j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'operazione.');
+				}
+			};
+			xhr.send(fd);
+		}
+		function addBookToStudentList(bid, sel) {
+			var listId = sel ? sel.value : '';
+			if (!listId) return;
+			sel.disabled = true;
+			var fd = new FormData();
+			fd.append('action', 'add_book');
+			fd.append('list_id', listId);
+			fd.append('bid', bid);
+			var xhr = new XMLHttpRequest();
+			xhr.open('POST', 'list_manager.php', true);
+			xhr.onreadystatechange = function () {
+				if (xhr.readyState !== 4) return;
+				sel.disabled = false;
+				sel.value = '';
+				var res = null;
+				try { res = JSON.parse(xhr.responseText); } catch (e) {}
+				if (res && res.status === 'ok') {
+					j_alert('alert', res.message || 'Libro aggiunto alla lista.');
+				} else {
+					j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'aggiunta alla lista.');
+				}
+			};
+			xhr.send(fd);
+		}
 	</script>
 </div>
 </body>

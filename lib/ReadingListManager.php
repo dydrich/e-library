@@ -1,0 +1,377 @@
+<?php
+
+namespace elibrary;
+
+/**
+ * Manages user-owned favorite books and custom reading lists.
+ * Respects AUTO_MIGRATE_SCHEMA unless $force is passed to ensureSchema().
+ */
+class ReadingListManager {
+	const DEFAULT_LIST_NAME = 'Preferiti';
+
+	private $db;
+	private static $schemaChecked = false;
+
+	public function __construct($db) {
+		$this->db = $db;
+	}
+
+	public function ensureSchema(bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
+			return true;
+		}
+		try {
+			$this->db->executeUpdate("
+				CREATE TABLE IF NOT EXISTS rb_reading_lists (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					owner_uid INT UNSIGNED NOT NULL,
+					name VARCHAR(80) NOT NULL,
+					is_default TINYINT(1) NOT NULL DEFAULT 0,
+					created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+					PRIMARY KEY (id),
+					UNIQUE KEY uq_owner_list_name (owner_uid, name),
+					KEY idx_reading_lists_owner (owner_uid)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
+			$this->db->executeUpdate("
+				CREATE TABLE IF NOT EXISTS rb_reading_list_items (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					list_id INT UNSIGNED NOT NULL,
+					bid INT UNSIGNED NOT NULL,
+					added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+					PRIMARY KEY (id),
+					UNIQUE KEY uq_list_book (list_id, bid),
+					KEY idx_rli_bid (bid)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
+			self::$schemaChecked = true;
+			return true;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Ensures the user's default "Preferiti" list exists and returns its ID.
+	 */
+	public function ensureDefaultList(int $uid): int {
+		$this->ensureSchema();
+		if ($uid <= 0) {
+			return 0;
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT id FROM rb_reading_lists
+				WHERE owner_uid = ? AND is_default = 1
+				LIMIT 1
+			");
+			$stmt->bind_param("i", $uid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res && ($row = $res->fetch_assoc())) {
+				$stmt->close();
+				return (int) $row['id'];
+			}
+			$stmt->close();
+
+			$defaultName = self::DEFAULT_LIST_NAME;
+			$ins = $this->db->prepare("
+				INSERT IGNORE INTO rb_reading_lists (owner_uid, name, is_default)
+				VALUES (?, ?, 1)
+			");
+			$ins->bind_param("is", $uid, $defaultName);
+			$ins->execute();
+			$newId = (int) $ins->insert_id;
+			$ins->close();
+			if ($newId > 0) {
+				return $newId;
+			}
+
+			$stmt2 = $this->db->prepare("SELECT id FROM rb_reading_lists WHERE owner_uid = ? AND name = ? LIMIT 1");
+			$stmt2->bind_param("is", $uid, $defaultName);
+			$stmt2->execute();
+			$res2 = $stmt2->get_result();
+			$id = ($res2 && ($r2 = $res2->fetch_assoc())) ? (int) $r2['id'] : 0;
+			$stmt2->close();
+			return $id;
+		} catch (\Throwable $e) {
+			return 0;
+		}
+	}
+
+	/**
+	 * Returns all lists owned by the user with item counts (default list first).
+	 */
+	public function getUserLists(int $uid): array {
+		$this->ensureSchema();
+		if ($uid <= 0) {
+			return [];
+		}
+		$this->ensureDefaultList($uid);
+		$rows = [];
+		try {
+			$stmt = $this->db->prepare("
+				SELECT rl.id, rl.owner_uid, rl.name, rl.is_default, rl.created_at,
+				       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
+				FROM rb_reading_lists rl
+				WHERE rl.owner_uid = ?
+				ORDER BY rl.is_default DESC, rl.name ASC
+			");
+			$stmt->bind_param("i", $uid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($r = $res->fetch_assoc()) {
+					$rows[] = $r;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {}
+		return $rows;
+	}
+
+	/**
+	 * Returns a fast lookup map bid => true for books in the user's "Preferiti" list.
+	 */
+	public function getFavoriteBookIdsMap(int $uid): array {
+		$this->ensureSchema();
+		$map = [];
+		if ($uid <= 0) {
+			return $map;
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT rli.bid
+				FROM rb_reading_list_items rli
+				INNER JOIN rb_reading_lists rl ON rl.id = rli.list_id
+				WHERE rl.owner_uid = ? AND rl.is_default = 1
+			");
+			$stmt->bind_param("i", $uid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($r = $res->fetch_assoc()) {
+					$map[(int) $r['bid']] = true;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {}
+		return $map;
+	}
+
+	/**
+	 * Toggles a book inside the user's default "Preferiti" list.
+	 */
+	public function toggleFavorite(int $uid, int $bid): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $bid <= 0) {
+			return ['ok' => false, 'message' => 'Parametri non validi.'];
+		}
+		$listId = $this->ensureDefaultList($uid);
+		if ($listId <= 0) {
+			return ['ok' => false, 'message' => 'Impossibile inizializzare la lista Preferiti.'];
+		}
+		try {
+			$chk = $this->db->prepare("SELECT id FROM rb_reading_list_items WHERE list_id = ? AND bid = ? LIMIT 1");
+			$chk->bind_param("ii", $listId, $bid);
+			$chk->execute();
+			$res = $chk->get_result();
+			$exists = (bool) ($res && $res->fetch_assoc());
+			$chk->close();
+
+			if ($exists) {
+				$del = $this->db->prepare("DELETE FROM rb_reading_list_items WHERE list_id = ? AND bid = ?");
+				$del->bind_param("ii", $listId, $bid);
+				$del->execute();
+				$del->close();
+				return ['ok' => true, 'favorited' => false, 'message' => 'Libro rimosso dai preferiti.'];
+			}
+
+			$ins = $this->db->prepare("INSERT IGNORE INTO rb_reading_list_items (list_id, bid) VALUES (?, ?)");
+			$ins->bind_param("ii", $listId, $bid);
+			$ins->execute();
+			$ins->close();
+			return ['ok' => true, 'favorited' => true, 'message' => 'Libro aggiunto ai preferiti!'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante l\'aggiornamento dei preferiti.'];
+		}
+	}
+
+	/**
+	 * Creates a new custom reading list for the user.
+	 */
+	public function createList(int $uid, string $name): array {
+		$this->ensureSchema();
+		$name = trim($name);
+		if ($uid <= 0 || $name === '') {
+			return ['ok' => false, 'message' => 'Inserisci un nome valido per la lista.'];
+		}
+		if (mb_strlen($name, 'UTF-8') > 80) {
+			$name = mb_substr($name, 0, 80, 'UTF-8');
+		}
+		try {
+			$stmt = $this->db->prepare("INSERT INTO rb_reading_lists (owner_uid, name, is_default) VALUES (?, ?, 0)");
+			$stmt->bind_param("is", $uid, $name);
+			$stmt->execute();
+			$newId = (int) $stmt->insert_id;
+			$stmt->close();
+			return ['ok' => true, 'list_id' => $newId, 'message' => "Lista \"{$name}\" creata."];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Esiste già una lista con questo nome.'];
+		}
+	}
+
+	/**
+	 * Renames a custom reading list owned by the user (cannot rename default list).
+	 */
+	public function renameList(int $uid, int $listId, string $name): array {
+		$this->ensureSchema();
+		$name = trim($name);
+		if ($uid <= 0 || $listId <= 0 || $name === '') {
+			return ['ok' => false, 'message' => 'Nome lista non valido.'];
+		}
+		if (mb_strlen($name, 'UTF-8') > 80) {
+			$name = mb_substr($name, 0, 80, 'UTF-8');
+		}
+		try {
+			$stmt = $this->db->prepare("
+				UPDATE rb_reading_lists
+				SET name = ?
+				WHERE id = ? AND owner_uid = ? AND is_default = 0
+			");
+			$stmt->bind_param("sii", $name, $listId, $uid);
+			$stmt->execute();
+			$affected = (int) $stmt->affected_rows;
+			$stmt->close();
+			if ($affected === 0) {
+				return ['ok' => false, 'message' => 'Impossibile rinominare questa lista.'];
+			}
+			return ['ok' => true, 'message' => "Lista rinominata in \"{$name}\"."];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Nome già utilizzato da un\'altra lista.'];
+		}
+	}
+
+	/**
+	 * Deletes a custom reading list and all its items (cannot delete default list).
+	 */
+	public function deleteList(int $uid, int $listId): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $listId <= 0) {
+			return ['ok' => false, 'message' => 'Lista non valida.'];
+		}
+		try {
+			$chk = $this->db->prepare("SELECT id, is_default FROM rb_reading_lists WHERE id = ? AND owner_uid = ? LIMIT 1");
+			$chk->bind_param("ii", $listId, $uid);
+			$chk->execute();
+			$res = $chk->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$chk->close();
+			if (!$row || (int) $row['is_default'] === 1) {
+				return ['ok' => false, 'message' => 'La lista Preferiti non può essere eliminata.'];
+			}
+
+			$delItems = $this->db->prepare("DELETE FROM rb_reading_list_items WHERE list_id = ?");
+			$delItems->bind_param("i", $listId);
+			$delItems->execute();
+			$delItems->close();
+
+			$delList = $this->db->prepare("DELETE FROM rb_reading_lists WHERE id = ? AND owner_uid = ?");
+			$delList->bind_param("ii", $listId, $uid);
+			$delList->execute();
+			$delList->close();
+
+			return ['ok' => true, 'message' => 'Lista eliminata.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante l\'eliminazione della lista.'];
+		}
+	}
+
+	/**
+	 * Verifies list ownership before mutating items.
+	 */
+	private function ownsList(int $uid, int $listId): bool {
+		try {
+			$stmt = $this->db->prepare("SELECT id FROM rb_reading_lists WHERE id = ? AND owner_uid = ? LIMIT 1");
+			$stmt->bind_param("ii", $listId, $uid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$ok = (bool) ($res && $res->fetch_assoc());
+			$stmt->close();
+			return $ok;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	public function addBookToList(int $uid, int $listId, int $bid): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $listId <= 0 || $bid <= 0 || !$this->ownsList($uid, $listId)) {
+			return ['ok' => false, 'message' => 'Lista o libro non valido.'];
+		}
+		try {
+			$stmt = $this->db->prepare("INSERT IGNORE INTO rb_reading_list_items (list_id, bid) VALUES (?, ?)");
+			$stmt->bind_param("ii", $listId, $bid);
+			$stmt->execute();
+			$stmt->close();
+			return ['ok' => true, 'message' => 'Libro aggiunto alla lista.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante l\'aggiunta del libro.'];
+		}
+	}
+
+	public function removeBookFromList(int $uid, int $listId, int $bid): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $listId <= 0 || $bid <= 0 || !$this->ownsList($uid, $listId)) {
+			return ['ok' => false, 'message' => 'Lista o libro non valido.'];
+		}
+		try {
+			$stmt = $this->db->prepare("DELETE FROM rb_reading_list_items WHERE list_id = ? AND bid = ?");
+			$stmt->bind_param("ii", $listId, $bid);
+			$stmt->execute();
+			$stmt->close();
+			return ['ok' => true, 'message' => 'Libro rimosso dalla lista.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante la rimozione del libro.'];
+		}
+	}
+
+	/**
+	 * Lists books contained in a reading list owned by the user.
+	 */
+	public function getListBooks(int $uid, int $listId): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $listId <= 0 || !$this->ownsList($uid, $listId)) {
+			return [];
+		}
+		$rows = [];
+		try {
+			$stmt = $this->db->prepare("
+				SELECT b.bid, b.title, b.author, b.publisher, b.inventory,
+				       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
+				       MIN(c.category) AS category_name,
+				       rli.added_at
+				FROM rb_reading_list_items rli
+				INNER JOIN rb_books b ON b.bid = rli.bid
+				LEFT JOIN rb_categories_book cb ON cb.bid = b.bid
+				LEFT JOIN rb_categories c ON c.cid = cb.cid
+				WHERE rli.list_id = ?
+				GROUP BY b.bid, b.title, b.author, b.publisher, b.inventory, b.cover, rli.added_at
+				ORDER BY rli.added_at DESC
+			");
+			$stmt->bind_param("i", $listId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($r = $res->fetch_assoc()) {
+					$rows[] = $r;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {}
+		return $rows;
+	}
+}

@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v0.9.8.14)
+# Analisi funzionale e roadmap — e-Library (v0.9.8.15)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 
@@ -6,7 +6,7 @@ Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove 
 
 ## 1. Analisi delle funzionalità attuali
 
-L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v0.9.8.14):
+L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v0.9.8.15):
 
 | Area | Funzionalità principali | Punti di forza | Stato lacune / cosa resta da fare |
 | :--- | :--- | :--- | :--- |
@@ -14,7 +14,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 | **Admin** (`admin/`) | Gestione anni scolastici, **passaggio anno scolastico**, utenti, classi e spostamento alunni, sedi/locali/armadi, import CSV studenti rinnovato, **backup completo DB (`admin/backup.php`)**, impostazioni (`student_can_reserve`, `expert_reviews_auto_approve`), client/log API, **log accessi** | Dashboard KPI chiara, filtri a pillole, gestione API con scope/CORS/IP allowlist e hash SHA-256, rollover classi transazionale, dump SQL/.sql.gz puro PHP | **Tutte le lacune originarie risolte**: passaggio anno (`v0.9.8.7.4`), import CSV libri (`v0.9.8.7.5`, in Area Biblioteca), backup/export DB da web (`v0.9.8.14`) |
 | **Bibliotecario** (`librarian/`) | Dashboard KPI, catalogo libri con metadati estesi + lookup ISBN, copie multiple (`work_id`), etichette QR/barcode + scan fotocamera, tag, segnatura, `LIB-NNNNN`, prestiti/prenotazioni/rinnovi/lista d'attesa FIFO, notifiche email, statistiche, import/export CSV, richieste acquisto, moderazione recensioni, gestione badge | Flusso prestiti transazionale con `FOR UPDATE`, scadenza prenotazioni con throttle, paginazione server-side, modali uniformi | **Tutte le lacune originarie risolte** (`v0.9.8.1`–`v0.9.8.10`). *Opzionale*: soft-delete/archiviazione libri (`archived = 1`) |
 | **Bibliotecario di classe** (`class_librarian/`) | Dashboard KPI, catalogo privacy-safe paginato, prenotazione e **lista d'attesa** per compagni, annullamento prenotazioni, **suggerimenti acquisto**, elenco compagni | Ottimo modello organizzativo scolastico con isolamento di classe (`enforceClassScope`) | **Risolta**: suggerimenti d'acquisto (`v0.9.8.2`). **Da fare**: rinnovi prestiti lato classe (se desiderati); report sintetico della classe stampabile/esportabile |
-| **Studente** (`student/`) | Dashboard personale, catalogo paginato con stelle medie approvate, **prenotazione self-service opzionale**, **suggerimento titoli**, storico prestiti, **recensioni 1–5 stelle**, **badge e Recensore esperto** | UI coerente (tema `teal`), rispetto della privacy altrui, modali uniformi | **Risolte**: prenotazione self-service (`v0.9.8.8`), suggerimenti titoli (`v0.9.8.2`), recensioni (`v0.9.8.9`) e badge (`v0.9.8.10`). **Da fare**: liste/preferiti personali (e liste di lettura docente in `v0.9.9`) |
+| **Studente** (`student/`) | Dashboard personale, catalogo paginato con stelle medie approvate, **preferiti e liste personali**, **prenotazione self-service opzionale**, **suggerimento titoli**, storico prestiti, **recensioni 1–5 stelle**, **badge e Recensore esperto** | UI coerente (tema `teal`), rispetto della privacy altrui, modali uniformi | **Tutte le lacune originarie risolte** (`v0.9.8.2`–`v0.9.8.15`). *Futura*: liste di lettura curate dal docente (`v0.9.9`) |
 | **API REST v1** (`api/`) | Gruppo A (catalogo privacy-safe), B (prestiti), C (prenotazioni), D (richieste acquisto), `/health`, specifica **`openapi.yaml`** | Stateless, ben strutturate, audit log e rate limiting su MySQL | **Risolte**: UI web per Gruppo D (`v0.9.8.1`–`v0.9.8.2`), specifica `openapi.yaml` (`v0.9.8.7.6`). **Da fare**: endpoint API per **rinnovo prestiti** e **webhook** |
 
 ---

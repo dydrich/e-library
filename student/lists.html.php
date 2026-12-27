@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="it" class="mdc-typography">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Preferiti e liste — Area Studente</title>
+	<link rel="stylesheet" href="../css/general.css" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
+	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
+	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
+	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('student') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
+	<script type="application/javascript" src="../js/page.js"></script>
+	<style>
+		.sl_new_form {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			align-items: center;
+			background: #fff;
+			border: 1px solid #e6e8ec;
+			border-radius: 12px;
+			padding: 12px 14px;
+			margin-bottom: 16px;
+		}
+		.sl_new_form input[type="text"] {
+			flex: 1 1 220px;
+			padding: 8px 10px;
+			border: 1px solid #cfd8dc;
+			border-radius: 8px;
+			font-size: 13px;
+		}
+		.sl_list_header {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			margin-bottom: 12px;
+		}
+		.sl_list_header h2 {
+			margin: 0;
+			font-size: 18px;
+			color: #263238;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.sl_actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+	</style>
+</head>
+<body class="admin_dash_body">
+<div id="page" class="page admin_dash_page">
+	<?php include_once "../share/header.php" ?>
+	<div id="main" class="admin_dash_main">
+		<div id="left_space"></div>
+		<div id="left_col">
+			<div class="admin_page_header">
+				<div class="admin_page_header_text">
+					<h1>Preferiti e liste</h1>
+					<p>Organizza i tuoi libri preferiti e crea liste di lettura personali dal catalogo.</p>
+				</div>
+				<a href="books.php" class="admin_btn_primary">
+					<i class="material-icons" aria-hidden="true">local_library</i>
+					<span>Esplora il catalogo</span>
+				</a>
+			</div>
+
+			<form id="create_list_form" class="sl_new_form">
+				<i class="material-icons" aria-hidden="true" style="color: #00897b;">playlist_add</i>
+				<input type="text" id="new_list_name" maxlength="80" placeholder="Crea una nuova lista (es. Da leggere quest'estate)..." required>
+				<button type="submit" class="admin_btn_primary" id="btn_create_list">
+					<span>Crea lista</span>
+				</button>
+			</form>
+
+			<div class="admin_filter_bar">
+				<div class="admin_filter_pills" role="tablist" aria-label="Le tue liste">
+					<?php foreach ($lists as $l):
+						$lid = (int) $l['id'];
+						$isDefault = !empty($l['is_default']);
+					?>
+						<a href="lists.php?list_id=<?php echo $lid; ?>" class="admin_filter_pill<?php echo $selectedListId === $lid ? ' is_active' : ''; ?>">
+							<?php if ($isDefault): ?>
+								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">favorite</i>
+							<?php endif; ?>
+							<span><?php echo htmlspecialchars((string) $l['name'], ENT_QUOTES, 'UTF-8'); ?></span>
+							<span class="admin_pill_count"><?php echo (int) $l['item_count']; ?></span>
+						</a>
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<?php if ($selectedList):
+				$isSelDefault = !empty($selectedList['is_default']);
+			?>
+				<div class="sl_list_header">
+					<h2>
+						<i class="material-icons" aria-hidden="true" style="color: <?php echo $isSelDefault ? '#e53935' : '#00897b'; ?>;">
+							<?php echo $isSelDefault ? 'favorite' : 'format_list_bulleted'; ?>
+						</i>
+						<?php echo htmlspecialchars((string) $selectedList['name'], ENT_QUOTES, 'UTF-8'); ?>
+					</h2>
+					<?php if (!$isSelDefault): ?>
+						<div class="sl_actions">
+							<button type="button" class="admin_btn_danger_ghost" style="padding: 5px 10px; font-size: 12px;" onclick="deleteCustomList(<?php echo $selectedListId; ?>, <?php echo htmlspecialchars(json_encode((string) $selectedList['name']), ENT_QUOTES, 'UTF-8'); ?>)">
+								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">delete_outline</i>
+								<span>Elimina lista</span>
+							</button>
+						</div>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+
+			<?php if (empty($books)): ?>
+				<div class="admin_empty_state">
+					<i class="material-icons" aria-hidden="true">favorite_border</i>
+					<h3>Questa lista è ancora vuota</h3>
+					<p>Apri il catalogo e clicca sul cuoricino ♥ o su "Salva in lista" per aggiungere libri.</p>
+					<a href="books.php" class="admin_btn_primary">
+						<i class="material-icons" aria-hidden="true">search</i>
+						<span>Vai al catalogo</span>
+					</a>
+				</div>
+			<?php else: ?>
+				<div class="lib_recent_card">
+					<?php foreach ($books as $b):
+						$bid = (int) $b['bid'];
+						$coverFile = basename((string) ($b['cover'] ?? 'blankbook_th.jpg'));
+						$loanInfo = $availability[$bid] ?? null;
+						$isAvail = !$loanInfo;
+					?>
+						<div class="lib_recent_item" style="cursor: default;">
+							<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="lib_recent_cover" loading="lazy">
+							<div class="lib_recent_info">
+								<span class="lib_recent_title"><?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?></span>
+								<span class="lib_recent_meta">
+									<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
+									<?php if (!empty($b['inventory'])): ?>
+										· Cod. <?php echo htmlspecialchars((string) $b['inventory'], ENT_QUOTES, 'UTF-8'); ?>
+									<?php endif; ?>
+								</span>
+							</div>
+							<span class="lib_recent_right" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+								<?php if ($isAvail): ?>
+									<span class="loan_badge loan_badge--available">Disponibile</span>
+								<?php else: ?>
+									<span class="loan_badge loan_badge--active"><?php echo ($loanInfo['status'] === 'active') ? 'In prestito' : 'Prenotato'; ?></span>
+								<?php endif; ?>
+								<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeBookFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $bid; ?>, this)">
+									Rimuovi
+								</button>
+							</span>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+		</div>
+		<div id="right_col" class="admin_dash_right">
+			<?php include_once "menu.php" ?>
+		</div>
+		<div id="right_space"></div>
+	</div>
+	<?php include_once "../share/footer.php" ?>
+</div>
+<script type="application/javascript">
+(function () {
+	var pendingConfirmFn = null;
+	var okBtn = document.getElementById('okbutton');
+	var noBtn = document.getElementById('nobutton');
+	var createForm = document.getElementById('create_list_form');
+
+	function escapeHtml(str) {
+		return String(str || '').replace(/[&<>"']/g, function (c) {
+			return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+		});
+	}
+
+	function closeConfirm() {
+		fade('overlay', 'out', 100, 0);
+		fade('confirm', 'out', 250, 0);
+		pendingConfirmFn = null;
+	}
+
+	if (okBtn) {
+		okBtn.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			var fn = pendingConfirmFn;
+			closeConfirm();
+			if (typeof fn === 'function') fn();
+		});
+	}
+	if (noBtn) {
+		noBtn.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			pendingConfirmFn = null;
+		});
+	}
+
+	function postListAction(fields, onSuccess) {
+		var fd = new FormData();
+		Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); });
+		var xhr = new XMLHttpRequest();
+		xhr.open('POST', 'list_manager.php', true);
+		xhr.onreadystatechange = function () {
+			if (xhr.readyState !== 4) return;
+			var res = null;
+			try { res = JSON.parse(xhr.responseText); } catch (e) {}
+			if (res && res.status === 'ok') {
+				j_alert('alert', res.message || 'Operazione completata.');
+				if (typeof onSuccess === 'function') onSuccess(res);
+			} else {
+				j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'operazione.');
+			}
+		};
+		xhr.send(fd);
+	}
+
+	if (createForm) {
+		createForm.addEventListener('submit', function (ev) {
+			ev.preventDefault();
+			var input = document.getElementById('new_list_name');
+			var name = input ? input.value.trim() : '';
+			if (!name) return;
+			postListAction({ action: 'create_list', name: name }, function (res) {
+				setTimeout(function () {
+					window.location.href = 'lists.php?list_id=' + encodeURIComponent(res.list_id || '');
+				}, 500);
+			});
+		});
+	}
+
+	window.deleteCustomList = function (listId, name) {
+		pendingConfirmFn = function () {
+			postListAction({ action: 'delete_list', list_id: listId }, function () {
+				setTimeout(function () { window.location.href = 'lists.php'; }, 500);
+			});
+		};
+		j_alert('confirm', 'Eliminare definitivamente la lista <strong>"' + escapeHtml(name) + '"</strong>?');
+	};
+
+	window.removeBookFromCurrentList = function (listId, bid, btn) {
+		if (btn) btn.disabled = true;
+		postListAction({ action: 'remove_book', list_id: listId, bid: bid }, function () {
+			setTimeout(function () { window.location.reload(); }, 450);
+		});
+	};
+})();
+</script>
+</body>
+</html>

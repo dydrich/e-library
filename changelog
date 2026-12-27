@@ -1,3 +1,7 @@
+0.9.8.15
+implementati preferiti e liste di lettura personali lato studente con tabelle rb_reading_lists e rb_reading_list_items (sql/012_create_rb_reading_lists.sql, sql/000_base_schema.sql, bin/migrate.php) e classe lib/ReadingListManager.php (lista predefinita "Preferiti" non eliminabile, liste personalizzate, owner_uid già pronto per future liste docente v0.9.9)
+aggiunti endpoint AJAX student/list_manager.php, pagina student/lists.php / lists.html.php ("Preferiti e liste" in student/menu.php, eliminazione liste con modale j_alert('confirm')) e pulsante cuoricino + selettore "+ Lista..." sulle card di student/books.php / books.html.php; aggiornata ROADMAP.md
+
 0.9.8.14
 implementato backup/export completo del database da interfaccia web in Area Amministrazione (admin/backup.php, admin/backup.html.php, card in admin/utilities.html.php e match in admin/menu.php): dump SQL puro PHP via mysqli (senza dipendere da mysqldump), streaming a blocchi, selezione tabelle, opzione DROP TABLE IF EXISTS, opzione solo struttura e compressione .sql.gz (Gzip) protetto da check_role(ADMIN) e CSRF; aggiornata ROADMAP.md
 

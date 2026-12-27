@@ -156,6 +156,13 @@ assertSame(5, \elibrary\LoginSecurityManager::MAX_FAILED_PER_USERNAME, 'LoginSec
 assertSame(10, \elibrary\LoginSecurityManager::MAX_FAILED_PER_IP, 'LoginSecurityManager MAX_FAILED_PER_IP = 10');
 assertTrue(is_file($root . '/admin/backup.php'), 'admin/backup.php exists');
 assertTrue(is_file($root . '/admin/backup.html.php'), 'admin/backup.html.php exists');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_reading_lists`') !== false, 'Schema defines rb_reading_lists');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_reading_list_items`') !== false, 'Schema defines rb_reading_list_items');
+require_once $root . '/lib/ReadingListManager.php';
+$rlmRef = new ReflectionClass(\elibrary\ReadingListManager::class);
+foreach (['ensureSchema', 'ensureDefaultList', 'getUserLists', 'getFavoriteBookIdsMap', 'toggleFavorite', 'createList', 'renameList', 'deleteList', 'addBookToList', 'removeBookFromList', 'getListBooks'] as $m) {
+	assertTrue($rlmRef->hasMethod($m), "ReadingListManager::{$m}() exists");
+}
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage
