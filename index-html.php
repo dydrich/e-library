@@ -33,6 +33,11 @@
                     <span id="login_error_text"></span>
                 </div>
 
+                <div id="login_info" class="auth_alert" style="background: #e0f2f1; color: #00695c; border: 1px solid #80cbc4;" role="status" hidden>
+                    <i class="material-icons" aria-hidden="true">info_outline</i>
+                    <span id="login_info_text"></span>
+                </div>
+
                 <form id="signinform" class="auth_form" action="do_login.php" method="post">
                     <div class="auth_field">
                         <label class="auth_label" for="my-username">Username o email</label>
@@ -59,6 +64,36 @@
                     </button>
                 </form>
 
+                <form id="twofactorform" class="auth_form" action="do_login_2fa.php" method="post" hidden>
+                    <div class="auth_field">
+                        <label class="auth_label" id="tfa_label" for="tfa_code">Codice a 6 cifre (app Authenticator o email)</label>
+                        <div class="auth_input_wrap">
+                            <i class="material-icons auth_input_icon" aria-hidden="true">verified_user</i>
+                            <input autocomplete="one-time-code" type="text" id="tfa_code" name="code" class="auth_input" placeholder="123456" maxlength="20" style="letter-spacing: 0.14em; font-weight: 600;">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="auth_submit_btn" id="tfa_verify_btn">
+                        <i class="material-icons" aria-hidden="true">check_circle</i>
+                        <span>Verifica e accedi</span>
+                    </button>
+
+                    <div class="auth_links" style="flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px;">
+                        <button type="button" id="tfa_send_email_btn" class="auth_link" style="background: none; border: none; cursor: pointer; justify-content: center; padding: 4px;" hidden>
+                            <i class="material-icons" aria-hidden="true">mail_outline</i>
+                            <span>Invia codice via email</span>
+                        </button>
+                        <button type="button" id="tfa_mode_toggle_btn" class="auth_link auth_link--muted" style="background: none; border: none; cursor: pointer; justify-content: center; padding: 4px;">
+                            <i class="material-icons" aria-hidden="true">vpn_key</i>
+                            <span>Usa un codice di recupero</span>
+                        </button>
+                        <button type="button" id="tfa_cancel_btn" class="auth_link auth_link--muted" style="background: none; border: none; cursor: pointer; justify-content: center; padding: 4px;">
+                            <i class="material-icons" aria-hidden="true">arrow_back</i>
+                            <span>Torna al login</span>
+                        </button>
+                    </div>
+                </form>
+
                 <div class="auth_links" id="pwd_req">
                     <a href="pwd_request.php" class="auth_link">
                         <i class="material-icons" aria-hidden="true">vpn_key</i>
@@ -75,7 +110,7 @@
     <?php include "footer.php" ?>
 </div>
 <script src="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.js"></script>
-<script src="front.js?v=2" type="application/javascript"></script>
+<script src="front.js?v=3" type="application/javascript"></script>
 <script type="application/javascript">
     var is_mobile = <?php echo $detect->isMobile() ? 1 : 0; ?>;
 </script>

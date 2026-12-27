@@ -1,3 +1,7 @@
+0.9.10.2
+implementato flusso di login in 2 step per gli utenti con 2FA attiva: do_login.php crea la sessione pendente __pending_2fa__ (scadenza 5 minuti, senza promuovere __user__), nuovo endpoint do_login_2fa.php (verifica TOTP, codici di recupero monouso, invio e verifica email OTP con cooldown 30s, rate-limiting e audit su rb_login_attempts)
+aggiornati index-html.php e front.js?v=3 con modulo di verifica a 6 cifre, banner informativo, pulsante "Invia codice via email" (se MAIL_ENABLED), switch per codici di recupero e pulsante "Torna al login"
+
 0.9.10.1
 base infrastrutturale per autenticazione a due fattori (2FA opzionale per tutti, fallback email OTP, senza dispositivo fidato): tabelle rb_user_2fa, rb_user_2fa_recovery_codes e rb_user_2fa_email_otp (sql/018_create_two_factor.sql, sql/000_base_schema.sql, bin/migrate.php) e seed two_factor_mode='optional' in rb_settings
 implementata classe pura PHP lib/TwoFactorManager.php (TOTP RFC 6238 SHA-1 con anti-replay last_used_timestep, cifratura segreto AES-256-GCM via APP_2FA_KEY, 8 codici di recupero monouso hashari e fallback email OTP 6 cifre valido 10 minuti), documentata APP_2FA_KEY in .env.example e creato script CLI di emergenza bin/reset_2fa.php; aggiunti vettori di test RFC 6238 in tests/run_tests.php

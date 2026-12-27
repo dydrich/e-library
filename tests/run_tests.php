@@ -218,6 +218,7 @@ assertTrue(\elibrary\TwoFactorManager::verifyTotpCode($rfcSecret, '287082', 0, 5
 assertTrue(!\elibrary\TwoFactorManager::verifyTotpCode($rfcSecret, '000000', 0, 59), 'TOTP rejects wrong code');
 $encTest = \elibrary\TwoFactorManager::encryptSecret($rfcSecret);
 assertSame($rfcSecret, \elibrary\TwoFactorManager::decryptSecret($encTest), 'AES-256-GCM secret round-trip');
+assertTrue(is_file($root . '/do_login_2fa.php'), 'do_login_2fa.php exists');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

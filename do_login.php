@@ -72,6 +72,35 @@ if ($user == null) {
 	exit;
 }
 
+require_once "lib/TwoFactorManager.php";
+$tfaManager = new \elibrary\TwoFactorManager($db);
+if ($tfaManager->isUserEnabled((int) $user->getUid())) {
+	session_regenerate_id(true);
+	$uEmail = trim((string) $user->getUsername());
+	$mailEnabled = function_exists('env_value')
+		? in_array(strtolower(trim((string) env_value('MAIL_ENABLED', 'false'))), ['1', 'true', 'yes', 'on'], true)
+		: false;
+	$emailOtpAvailable = ($mailEnabled && filter_var($uEmail, FILTER_VALIDATE_EMAIL) !== false);
+
+	$_SESSION['__pending_2fa__'] = [
+		'uid' => (int) $user->getUid(),
+		'username' => $uEmail,
+		'fullname' => trim((string) $user->getFullName()),
+		'role' => $user->getCurrentRole(),
+		'expires_at' => time() + 300,
+		'attempts' => 0,
+		'last_email_sent' => 0,
+	];
+	unset($_SESSION['__user__']);
+
+	echo json_encode([
+		'status' => '2fa_required',
+		'email_otp_available' => $emailOtpAvailable,
+		'message' => 'Inserisci il codice di verifica a due fattori.',
+	]);
+	exit;
+}
+
 $loginSecurity->recordAttempt($nick, $ip, 'success', 'Login effettuato', $userAgent);
 session_regenerate_id(true);
 csrf_regenerate_token();
