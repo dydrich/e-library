@@ -46,14 +46,44 @@ class Archive
         }
     }
 
+    /**
+     * Normalizes query results from either MySQLDataLoader (array) or MySQLConnection (mysqli_result)
+     * into a list of associative row arrays.
+     */
+    public static function normalizeRows($result): array {
+        if ($result instanceof \mysqli_result) {
+            $rows = [];
+            while ($row = $result->fetch_assoc()) {
+                $rows[] = $row;
+            }
+            return $rows;
+        }
+        if (!is_array($result) || empty($result)) {
+            return [];
+        }
+        // Single associative row vs numeric list of rows
+        if (array_keys($result) !== range(0, count($result) - 1)) {
+            return [$result];
+        }
+        return $result;
+    }
+
+    /**
+     * Normalizes query results from either MySQLDataLoader or MySQLConnection into a single associative row.
+     */
+    public static function normalizeSingleRow($result): ?array {
+        $rows = self::normalizeRows($result);
+        return (isset($rows[0]) && is_array($rows[0])) ? $rows[0] : null;
+    }
+
     protected function updateRooms($room, $operation){
         $vid = $room->getVenue();
         $venue = new Venue($vid, null, null, $this->datasource);
         $venue->loadFields();
 
         $sel = "SELECT rid FROM rb_rooms WHERE vid = {$venue->getID()}";
-        $rids = $this->datasource->executeQuery($sel);
-        $rooms = is_array($rids) ? count($rids) : 0;
+        $rids = self::normalizeRows($this->datasource->executeQuery($sel));
+        $rooms = count($rids);
         $prog = $venue->getProgRooms();
         if($operation == "add") {
             $prog++;
@@ -72,13 +102,13 @@ class Archive
             return null;
         }
         $select = "SELECT * FROM rb_books WHERE bid = {$bookId}";
-        $res = $this->datasource->executeQuery($select);
+        $res = self::normalizeSingleRow($this->datasource->executeQuery($select));
         if (!$res) {
             return null;
         }
         $sel_cat = "SELECT rb_categories.* FROM rb_categories JOIN `rb_categories_book` ON rb_categories.cid = rb_categories_book.cid WHERE bid = {$bookId}";
-        $cat = $this->datasource->executeQuery($sel_cat);
-        $catId = (is_array($cat) && isset($cat['cid'])) ? (int) $cat['cid'] : 0;
+        $cat = self::normalizeSingleRow($this->datasource->executeQuery($sel_cat));
+        $catId = ($cat && isset($cat['cid'])) ? (int) $cat['cid'] : 0;
         $location = [
             'school_complex' => $res['school_complex'] ?? '',
             'room' => $res['room'] ?? '',

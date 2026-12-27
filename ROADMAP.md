@@ -61,25 +61,26 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 
 ### A. Bug potenziali, incoerenze e debito tecnico
 
-- **Doppia convenzione DB wrapper incompatibile**: in `lib/Archive.php` `executeQuery()` è usato aspettandosi un array associativo (fornito da `MySQLDataLoader`, come in `librarian/book.php`), mentre in `lib/LoanManager.php`, `lib/TagManager.php` e nelle pagine `librarian/`/`student/` `MySQLConnection::executeQuery()` (`lib/database.lib.php`) restituisce `mysqli_result`. Conviene standardizzare su un unico layer o su repository/service tipizzati.
-- **Proprietà morte / incomplete in `lib/Book.php`**: `$pages` viene passata al costruttore ma **non è salvata né in `insert()` né in `update()`**; `$reviews`, `$history`, `$avalaible` (anche con refuso) e `$loanData` sono stub inutilizzati.
-- **Eliminazione libro vs storico prestiti**: `Book::delete()` (`lib/Book.php`) cancella il record da `rb_books`, `rb_categories_book` e `rb_books_tags`, ma non verifica né gestisce eventuali righe attive in `rb_loans` (rischio prestiti orfani o storici rotti). Sarebbe preferibile un **soft delete / archiviazione** (`archived = 1`) o almeno bloccare l'eliminazione se esistono prestiti `reserved`/`active`.
+- **Doppia convenzione DB wrapper incompatibile**: `Archive` ora normalizza automaticamente sia `array` (`MySQLDataLoader`) sia `mysqli_result` (`MySQLConnection`) tramite `Archive::normalizeRows()` / `Archive::normalizeSingleRow()` (v0.9.8.11). Le vecchie entità (`SchoolClass`, `Room`, `Bookcase`, `Venue`) restano su `MySQLDataLoader`.
+- **Proprietà morte / incomplete in `lib/Book.php`**: `$pages` è persistita dalla v0.9.8.4; corretto il refuso `$avalaible` → `$available` (`isAvailable()` / `setAvailable()` con alias deprecati per retrocompatibilità) nella v0.9.8.11.
+- **Eliminazione libro vs storico prestiti**: risolta nella v0.9.8.3 (`Book::delete()` blocca la cancellazione se esistono prestiti `reserved`/`active`). *Opzionale futuro*: soft-delete (`archived = 1`).
 
 ### B. Performance e Privacy
 
-- **Over-fetching e join inutile in `lib/CatalogService.php`**:
-  - `fetchSingleBook()` e `searchBooks()` chiamano `LoanManager::getBookAvailabilityMap()`, che carica **tutti** i prestiti aperti del DB **anche per consultare un solo libro**.
-  - `getBookAvailabilityMap()` esegue una `LEFT JOIN rb_users` estraendo `firstname` e `lastname` dello studente anche quando il chiamante (`CatalogService`, API pubblica) non deve mai vedere dati personali. Conviene aggiungere un metodo dedicato `getBookAvailabilityByIds(array $bids, bool $includeStudent = false)`.
-- **Assenza di paginazione nei cataloghi web**: `librarian/library.php`, `student/books.php` e `class_librarian/catalog.php` caricano l'intero catalogo in una sola query e filtrano lato client; `librarian/loans.php` ha un `LIMIT 300` fisso e `class_librarian/reservations.php` un `LIMIT 200` senza paginazione né avviso.
+- **Over-fetching e join inutile in `lib/CatalogService.php`**: risolto nella v0.9.8.3 con `LoanManager::getBookAvailabilityByIds($bids, false)`.
+- **Assenza di paginazione nei cataloghi web**: risolta nella v0.9.8.6 con paginazione server-side su tutti i cataloghi e gli elenchi prestiti/prenotazioni.
 - **Scadenza prenotazioni e `ensureSchema()` su ogni richiesta**: spostare le verifiche schema in uno script di migrazione esplicito e la scadenza prenotazioni in un cron (o eseguirla con cache temporale).
 
 ### C. Qualità, Deploy e Sicurezza
 
-- **Schema base mancante in `sql/`**: la cartella contiene solo le migrazioni incrementali (`001`–`004`), ma manca un `000_base_schema.sql` completo per installazioni pulite da zero.
-- **Nessuna CI né test automatici**: in `.github/` ci sono solo i template per issue/bug. Aggiungere una workflow minima con `php -l` su tutti i file e test unitari per `LoanManager`, `TagManager`, `Archive` e `ApiManager`.
-- **Dipendenza CDN non fissata**: i template caricano `material-components-web@14.0.0` da `unpkg.com` (es. `admin/utilities.html.php`). Fissare una versione esatta o hostarla localmente.
-- **Specifiche API OpenAPI (`openapi.yaml`)**: documentare ufficialmente `/api/v1` per semplificare l'integrazione con app esterne o siti scolastici.
-- **Pulizia file duplicati/legacy**: verificare file potenzialmente ridondanti in `lib/` (`env_loader.php` vs `load_env.php`) e nella root (`login.php` vs `index.php`, `activation_page.php` vs `activate.php`).
+- **Schema base completo in `sql/`**: aggiunto `sql/000_base_schema.sql` (v0.9.8.7.6).
+- **CI e test automatici**: aggiunto `.github/workflows/php-lint.yml` + `tests/run_tests.php` (v0.9.8.3, v0.9.8.7.6).
+- **Dipendenza CDN fissata**: `material-components-web@14.0.0` (v0.9.8.3).
+- **Specifiche API OpenAPI (`openapi.yaml`)**: aggiunta (v0.9.8.7.6).
+- **Verifica file legacy/duplicati** (audit v0.9.8.11):
+  - `lib/env_loader.php` (legge `.env`) e `lib/load_env.php` (carica `rb_settings` in sessione) **non sono duplicati**.
+  - `activate.php` (controller validazione token da email) e `activation_page.php` (vista esito/ri-richiesta) **non sono duplicati**.
+  - `login.php` (+ `login.html.php`) risulta l'unico file legacy non referenziato (il login attivo usa `index.php` → `do_login.php`).
 
 ---
 
@@ -104,3 +105,13 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Statistiche avanzate e procedura di passaggio anno scolastico (v0.9.8.7.4)
 - [x] Import/export massivo libri (CSV/Excel) e reportistica (v0.9.8.7.5)
 - [x] `sql/000_base_schema.sql`, `openapi.yaml` e suite di test automatici (v0.9.8.7.6)
+
+### Fase 4 — Community & Didattica
+- [x] Prenotazione self-service studente (`student_can_reserve`, default `0`) (v0.9.8.8)
+- [x] Recensioni brevi e valutazioni moderate (1–5 stelle, solo dopo prestito) (v0.9.8.9)
+- [x] Badge / traguardi di lettura + badge speciale *Recensore esperto* (recensioni fino a 3000 caratteri e auto-approvazione opzionale `expert_reviews_auto_approve`) (v0.9.8.10)
+- [ ] **Area Docente (`teacher/`, nuovo ruolo `DOCENTE` `rid = 5`)** *(pianificata per v0.9.9)*:
+  - Liste di lettura / percorsi tematici (per singole classi o tutta la scuola), consultabili dagli studenti in `student/reading_lists.php`
+  - Recensioni del docente senza vincolo di prestito preventivo (fino a 3000 caratteri, contrassegnate con badge *"Docente"*, con pubblicazione diretta o moderazione opzionale)
+  - Catalogo in sola lettura + invio richieste di acquisto (`rb_book_requests`)
+  - *(Opzionale)* Vista sintetica sola lettura di prestiti e ritardi della propria classe

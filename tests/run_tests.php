@@ -43,6 +43,11 @@ assertSame('LIB-00042', \elibrary\Archive::formatInventoryCode(42), 'formatInven
 assertSame('LIB-12345', \elibrary\Archive::formatInventoryCode(12345), 'formatInventoryCode(12345)');
 assertSame('LIB-123456', \elibrary\Archive::formatInventoryCode(123456), 'formatInventoryCode(123456)');
 assertTrue(method_exists(\elibrary\Archive::class, 'formatShelfmark'), 'Archive::formatShelfmark exists');
+assertSame([['bid' => 1]], \elibrary\Archive::normalizeRows(['bid' => 1]), 'normalizeRows wraps single assoc row');
+assertSame([['bid' => 1], ['bid' => 2]], \elibrary\Archive::normalizeRows([['bid' => 1], ['bid' => 2]]), 'normalizeRows preserves row list');
+assertSame(['bid' => 5], \elibrary\Archive::normalizeSingleRow(['bid' => 5]), 'normalizeSingleRow handles assoc row');
+assertSame(['bid' => 5], \elibrary\Archive::normalizeSingleRow([['bid' => 5], ['bid' => 6]]), 'normalizeSingleRow picks first row');
+assertSame(null, \elibrary\Archive::normalizeSingleRow([]), 'normalizeSingleRow handles empty array');
 
 // -------------------------------------------------------------------------
 // 2. Book metadata & ISBN normalization
@@ -58,7 +63,7 @@ $conditions = \elibrary\Book::getConditions();
 assertTrue(is_array($conditions) && isset($conditions['good'], $conditions['worn'], $conditions['damaged'], $conditions['lost']), 'Book::getConditions() contains all 4 states');
 
 $bookRef = new ReflectionClass(\elibrary\Book::class);
-foreach (['ensureSchema', 'insert', 'update', 'delete', 'getCopiesByBookId', 'duplicateAsCopy'] as $m) {
+foreach (['ensureSchema', 'insert', 'update', 'delete', 'getCopiesByBookId', 'duplicateAsCopy', 'isAvailable', 'setAvailable', 'isAvalaible', 'setAvalaible'] as $m) {
 	assertTrue($bookRef->hasMethod($m), "Book::{$m}() exists");
 }
 

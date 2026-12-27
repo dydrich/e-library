@@ -23,7 +23,7 @@ class Book
 	private $synopsis;
 	private $condition = 'good';
 	private $category;
-	private $avalaible;
+	private $available;
 	private $loanData = ['id' => null, 'studentID' => null, 'date' => null];
 	private $location = ['school_complex' => null, 'room' => null, 'bookcase' => null, 'shelf' => null];
 	private $reviews;
@@ -254,15 +254,25 @@ class Book
 	/**
 	 * @return mixed
 	 */
-	public function isAvalaible() {
-		return $this->avalaible;
+	public function isAvailable() {
+		return $this->available;
 	}
 
 	/**
-	 * @param mixed $avalaible
+	 * @param mixed $available
 	 */
+	public function setAvailable($available) {
+		$this->available = $available;
+	}
+
+	/** @deprecated Use isAvailable() instead. */
+	public function isAvalaible() {
+		return $this->isAvailable();
+	}
+
+	/** @deprecated Use setAvailable() instead. */
 	public function setAvalaible($avalaible) {
-		$this->avalaible = $avalaible;
+		$this->setAvailable($avalaible);
 	}
 
 	/**

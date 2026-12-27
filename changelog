@@ -1,3 +1,8 @@
+0.9.8.11
+aggiunti helper Archive::normalizeRows() e Archive::normalizeSingleRow() in lib/Archive.php per rendere getBookFromId() e updateRooms() compatibili sia con MySQLDataLoader (array) sia con MySQLConnection (mysqli_result)
+corretto refuso $avalaible -> $available (isAvailable() / setAvailable()) in lib/Book.php mantenendo alias deprecati isAvalaible() / setAvalaible() per retrocompatibilità
+aggiornati tests/run_tests.php e ROADMAP.md (aggiunta Fase 4 Community & Didattica con futura Area Docente v0.9.9 ed esito audit file legacy del punto 3.C)
+
 0.9.8.10-1
 sostituiti tutti i window.confirm nativi con il modale di conferma integrato j_alert('confirm', ...) (#confirm / #okbutton / #nobutton) in librarian/badges.html.php, librarian/reviews.html.php, student/books.html.php (con escape HTML sul titolo), student/loans.html.php e admin/year_rollover.html.php
 
