@@ -1,3 +1,6 @@
+0.9.11-2
+corretti i nomi delle colonne SQL di rb_loans in LoanManager::getClassLoansReport(): sostituiti l.requested_at e l.loaned_at con l.reserved_at e l.loan_date per corrispondere allo schema reale creato da LoanManager::ensureSchema()
+
 0.9.11-1
 corretto nome colonna SQL in LoanManager::getClassLoansReport(): usato b.inventory AS inventory_code al posto di b.inventory_code (che causava il fallimento silenzioso della query dei prestiti nella vista docente teacher/class_loans.php)
 

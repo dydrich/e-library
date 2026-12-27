@@ -414,7 +414,7 @@ class LoanManager {
 
 			if (count($students) > 0) {
 				$lStmt = $this->db->prepare("
-					SELECT l.id, l.bid, l.student_uid, l.status, l.requested_at, l.expires_at, l.loaned_at, l.due_date,
+					SELECT l.id, l.bid, l.student_uid, l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date,
 					       b.title, b.author, b.inventory AS inventory_code,
 					       CASE
 					           WHEN l.status = 'active' AND l.due_date IS NOT NULL AND l.due_date < NOW() THEN 1
