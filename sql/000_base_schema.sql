@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS `rb_settings` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `var` VARCHAR(64) NOT NULL,
   `value` VARCHAR(255) NOT NULL,
-  `description` VARCHAR(255) NULL DEFAULT NULL,
+  `readonly` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_settings_var` (`var`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -351,10 +351,10 @@ INSERT IGNORE INTO `rb_roles` (`rid`, `role`) VALUES
   (3, 'Studente'),
   (4, 'Bibliotecario di classe');
 
-INSERT IGNORE INTO `rb_settings` (`var`, `value`, `description`) VALUES
-  ('loan_duration_days', '30', 'Durata predefinita del prestito in giorni'),
-  ('reservation_expiry_days', '5', 'Giorni di validità di una prenotazione prima della scadenza automatica'),
-  ('max_active_loans_per_student', '2', 'Numero massimo di prestiti/prenotazioni attivi contemporaneamente per studente'),
-  ('max_renewals_per_loan', '1', 'Numero massimo di rinnovi per prestito (0 = disabilitato)'),
-  ('renewal_days', '15', 'Giorni di estensione concessi per ogni rinnovo'),
-  ('student_can_reserve', '0', 'Consente agli studenti di prenotare libri in autonomia (0 = disabilitato, 1 = abilitato)');
+INSERT IGNORE INTO `rb_settings` (`var`, `value`, `readonly`) VALUES
+  ('max_loans_per_student', '1', 0),
+  ('reservation_days', '5', 0),
+  ('loan_days', '30', 0),
+  ('max_renewals_per_loan', '1', 0),
+  ('renewal_days', '15', 0),
+  ('student_can_reserve', '0', 0);

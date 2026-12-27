@@ -1,3 +1,6 @@
+0.9.8.8-2
+allineata definizione e seed di rb_settings in sql/000_base_schema.sql allo schema reale dell'app (colonna readonly invece di description; chiavi max_loans_per_student, reservation_days, loan_days, max_renewals_per_loan, renewal_days, student_can_reserve)
+
 0.9.8.8-1
 richiamato LoanManager::ensureSchema() in admin/settings.php così le variabili prestiti/prenotazioni (inclusa student_can_reserve) compaiono subito in Amministrazione -> Impostazioni; aggiunte descrizioni sintetiche in italiano sotto le chiavi note in admin/settings.html.php
 
