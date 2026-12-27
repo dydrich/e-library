@@ -13,6 +13,7 @@
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
 	<script type="application/javascript" src="../js/page.js"></script>
+	<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 </head>
 <body class="admin_dash_body">
 <div id="page" class="page admin_dash_page">
@@ -59,8 +60,35 @@
 						<i class="material-icons" aria-hidden="true">search</i>
 						<span>Trova volume</span>
 					</button>
+					<button type="button" class="admin_btn_ghost" id="cam_scan_open_btn" title="Usa la fotocamera di smartphone, tablet o webcam">
+						<i class="material-icons" aria-hidden="true">photo_camera</i>
+						<span>Fotocamera</span>
+					</button>
 				</form>
 				<div id="desk_scan_result" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f7;"></div>
+			</div>
+
+			<div id="cam_scan_backdrop" class="cl_modal_backdrop" style="display: none;"></div>
+			<div id="cam_scan_modal" class="cl_booking_modal" role="dialog" aria-modal="true" aria-labelledby="cam_modal_title" style="display: none; max-width: 480px;">
+				<div class="cl_modal_header">
+					<div class="cl_modal_title_wrap">
+						<span class="cl_modal_icon"><i class="material-icons" aria-hidden="true">photo_camera</i></span>
+						<div>
+							<h2 id="cam_modal_title">Scansiona con fotocamera</h2>
+							<p>Inquadra un QR code, un barcode LIB-NNNNN o l'ISBN</p>
+						</div>
+					</div>
+					<button type="button" class="cl_modal_close" id="cam_scan_close_btn" aria-label="Chiudi">
+						<i class="material-icons" aria-hidden="true">close</i>
+					</button>
+				</div>
+				<div class="cl_modal_body" style="padding: 16px;">
+					<div id="cam_scan_reader" style="width: 100%; border-radius: 10px; overflow: hidden; background: #0f172a; min-height: 240px;"></div>
+					<div id="cam_scan_status" style="margin-top: 10px; font-size: 13px; color: #475569; text-align: center;">Avvio della fotocamera in corso...</div>
+					<div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+						<button type="button" class="admin_btn_ghost" id="cam_scan_cancel_btn">Chiudi</button>
+					</div>
+				</div>
 			</div>
 
 			<div class="admin_filter_bar">
@@ -517,35 +545,130 @@
 					scanResult.style.display = 'block';
 				};
 
+				var runDeskLookup = function (rawCode) {
+					var code = (rawCode || '').trim();
+					if (!code || !scanInput) {
+						if (scanInput) scanInput.focus();
+						return;
+					}
+					scanInput.value = code;
+					if (scanBtn) scanBtn.disabled = true;
+					var xhr = new XMLHttpRequest();
+					var fd = new FormData();
+					fd.append('action', 'lookup_scan');
+					fd.append('code', code);
+					xhr.open('post', 'loan_manager.php');
+					xhr.responseType = 'json';
+					xhr.onerror = function () {
+						if (scanBtn) scanBtn.disabled = false;
+						renderScanResult({ status: 'ko', message: 'Errore di rete durante la ricerca.' });
+					};
+					xhr.onreadystatechange = function () {
+						if (xhr.readyState === 4) {
+							if (scanBtn) scanBtn.disabled = false;
+							renderScanResult(xhr.response || { status: 'ko', message: 'Risposta non valida (' + xhr.status + ').' });
+							scanInput.select();
+						}
+					};
+					xhr.send(fd);
+				};
+
 				if (scanForm && scanInput) {
 					scanForm.addEventListener('submit', function (ev) {
 						ev.preventDefault();
-						var code = (scanInput.value || '').trim();
-						if (!code) {
-							scanInput.focus();
-							return;
-						}
-						if (scanBtn) scanBtn.disabled = true;
-						var xhr = new XMLHttpRequest();
-						var fd = new FormData();
-						fd.append('action', 'lookup_scan');
-						fd.append('code', code);
-						xhr.open('post', 'loan_manager.php');
-						xhr.responseType = 'json';
-						xhr.onerror = function () {
-							if (scanBtn) scanBtn.disabled = false;
-							renderScanResult({ status: 'ko', message: 'Errore di rete durante la ricerca.' });
-						};
-						xhr.onreadystatechange = function () {
-							if (xhr.readyState === 4) {
-								if (scanBtn) scanBtn.disabled = false;
-								renderScanResult(xhr.response || { status: 'ko', message: 'Risposta non valida (' + xhr.status + ').' });
-								scanInput.select();
-							}
-						};
-						xhr.send(fd);
+						runDeskLookup(scanInput.value);
 					});
 				}
+
+				// Camera QR / Barcode scanner modal (client-side via html5-qrcode@2.3.8)
+				var camOpenBtn = document.getElementById('cam_scan_open_btn');
+				var camCloseBtn = document.getElementById('cam_scan_close_btn');
+				var camCancelBtn = document.getElementById('cam_scan_cancel_btn');
+				var camBackdrop = document.getElementById('cam_scan_backdrop');
+				var camModal = document.getElementById('cam_scan_modal');
+				var camStatus = document.getElementById('cam_scan_status');
+				var html5Scanner = null;
+				var camRunning = false;
+
+				var stopCamStream = function () {
+					if (html5Scanner && camRunning) {
+						camRunning = false;
+						html5Scanner.stop().then(function () {
+							try { html5Scanner.clear(); } catch (e) {}
+						}).catch(function () {
+							try { html5Scanner.clear(); } catch (e) {}
+						});
+					}
+				};
+
+				var closeCamModal = function () {
+					stopCamStream();
+					if (camBackdrop) camBackdrop.style.display = 'none';
+					if (camModal) camModal.style.display = 'none';
+				};
+
+				var openCamModal = function () {
+					if (camBackdrop) camBackdrop.style.display = 'block';
+					if (camModal) camModal.style.display = 'block';
+					if (typeof Html5Qrcode !== 'function') {
+						if (camStatus) camStatus.textContent = 'Libreria fotocamera non disponibile. Controlla la connessione Internet.';
+						return;
+					}
+					if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+						if (camStatus) camStatus.textContent = 'La fotocamera richiede una connessione HTTPS (oppure localhost).';
+						return;
+					}
+					if (camStatus) camStatus.textContent = 'Avvio della fotocamera in corso...';
+
+					try {
+						if (!html5Scanner) {
+							html5Scanner = new Html5Qrcode('cam_scan_reader');
+						}
+						var config = {
+							fps: 10,
+							qrbox: { width: 240, height: 180 },
+							aspectRatio: 1.333
+						};
+						if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+							config.formatsToSupport = [
+								Html5QrcodeSupportedFormats.QR_CODE,
+								Html5QrcodeSupportedFormats.CODE_39,
+								Html5QrcodeSupportedFormats.EAN_13,
+								Html5QrcodeSupportedFormats.EAN_8,
+								Html5QrcodeSupportedFormats.CODE_128
+							];
+						}
+						html5Scanner.start(
+							{ facingMode: 'environment' },
+							config,
+							function (decodedText) {
+								closeCamModal();
+								runDeskLookup(decodedText);
+							},
+							function () {
+								// Ignore per-frame decode misses
+							}
+						).then(function () {
+							camRunning = true;
+							if (camStatus) camStatus.textContent = 'Inquadra il QR code, il barcode LIB-NNNNN o l\'ISBN sul libro.';
+						}).catch(function () {
+							camRunning = false;
+							if (camStatus) camStatus.textContent = 'Accesso alla fotocamera negato o nessuna fotocamera disponibile.';
+						});
+					} catch (e) {
+						if (camStatus) camStatus.textContent = 'Impossibile avviare lo scanner fotocamera.';
+					}
+				};
+
+				if (camOpenBtn) camOpenBtn.addEventListener('click', openCamModal);
+				if (camCloseBtn) camCloseBtn.addEventListener('click', closeCamModal);
+				if (camCancelBtn) camCancelBtn.addEventListener('click', closeCamModal);
+				if (camBackdrop) camBackdrop.addEventListener('click', closeCamModal);
+				document.addEventListener('keydown', function (ev) {
+					if (ev.key === 'Escape' && camModal && camModal.style.display === 'block') {
+						closeCamModal();
+					}
+				});
 
 				if (scanResult) {
 					scanResult.addEventListener('click', function (ev) {
