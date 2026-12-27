@@ -120,7 +120,8 @@ class CatalogService {
 		$countStmt->close();
 
 		$sql = "
-			SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf,
+			SELECT b.bid, b.work_id, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
+			       b.publication_year, b.language, b.synopsis, b.book_condition, b.shelf,
 			       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
 			       MIN(c.cid) AS category_id, MIN(c.category) AS category_name,
 			       v.vid AS venue_id, v.code AS venue_code, v.name AS venue_name,
@@ -133,7 +134,8 @@ class CatalogService {
 			LEFT JOIN rb_venues v ON v.vid = r.vid
 			LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 			{$whereSql}
-			GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover,
+			GROUP BY b.bid, b.work_id, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
+			         b.publication_year, b.language, b.synopsis, b.book_condition, b.shelf, b.cover,
 			         v.vid, v.code, v.name, r.rid, r.code, r.name, bc.bid, bc.code, bc.description
 			ORDER BY {$orderBy}
 			LIMIT ? OFFSET ?
@@ -276,6 +278,7 @@ class CatalogService {
 
 		return [
 			'id' => (int) $row['bid'],
+			'work_id' => isset($row['work_id']) && $row['work_id'] !== null ? (int) $row['work_id'] : null,
 			'inventory' => (string) ($row['inventory'] ?? ''),
 			'isbn' => isset($row['isbn']) && $row['isbn'] !== '' ? (string) $row['isbn'] : null,
 			'title' => (string) ($row['title'] ?? ''),

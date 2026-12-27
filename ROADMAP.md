@@ -98,7 +98,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Paginazione server-side su cataloghi e storico prestiti (v0.9.8.6)
 
 ### Fase 3 — Evoluzione
-- [ ] Copie multiple per opera
+- [x] Copie multiple per opera (`work_id` + duplicazione rapida copie) (v0.9.8.7.1)
 - [ ] Lista d'attesa (Hold Queue)
 - [ ] Notifiche email (scadenze, ritiri, ritardi, disponibilità)
 - [ ] Statistiche avanzate e procedura di passaggio anno scolastico

@@ -91,6 +91,7 @@ class Archive
         $book->setLanguage($res['language'] ?? null);
         $book->setSynopsis($res['synopsis'] ?? null);
         $book->setCondition($res['book_condition'] ?? 'good');
+        $book->setWorkId(isset($res['work_id']) && $res['work_id'] !== null ? (int) $res['work_id'] : null);
         return $book;
     }
 

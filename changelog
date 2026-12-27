@@ -1,3 +1,8 @@
+0.9.8.7.1
+implementato supporto copie multiple per opera tramite raggruppamento work_id non distruttivo su rb_books (sql/006_add_book_work_id.sql e migrazione automatica Book::ensureSchema() in lib/Book.php): ogni copia fisica mantiene il proprio bid, codice inventario immutabile LIB-NNNNN, collocazione, stato di conservazione e stato prestito senza modifiche breaking a rb_loans, etichette QR/barcode o API esterne
+aggiunti Book::getCopiesByBookId() e Book::duplicateAsCopy() (copia metadati, copertina, categoria e tag su 1..20 nuove copie in transazione), action duplicate_copy in librarian/book_manager.php e nuova card "Copie di questo titolo" con modale "Aggiungi copia" in librarian/book.php / book.html.php
+aggiornati lib/Archive.php e lib/CatalogService.php per esporre work_id nei metadati libro e nelle API catalogo
+
 0.9.8.6
 introdotta paginazione server-side riutilizzabile (share/pagination.php, styled con variabili CSS del tema corrente) su tutti i cataloghi e gli elenchi prestiti/prenotazioni
 paginati a 24 volumi/pagina i cataloghi bibliotecario (librarian/library.php, library.html.php), studente (student/books.php, books.html.php) e bibliotecario di classe (class_librarian/catalog.php, catalog.html.php) con filtro disponibilità spostato in SQL e caricamento disponibilità scoped tramite LoanManager::getBookAvailabilityByIds() senza dati personali

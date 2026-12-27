@@ -158,6 +158,25 @@ switch ($action) {
 		$response['code'] = $code;
 		$msg = "";
 		break;
+	case 'duplicate_copy':
+		$sourceBid = (int) ($_POST['book_id'] ?? 0);
+		$copyCount = max(1, min(20, (int) ($_POST['copies_count'] ?? 1)));
+		$overrides = [
+			'room' => (int) ($_POST['room'] ?? 0),
+			'bookcase' => (int) ($_POST['bookcase'] ?? 0),
+			'shelf' => (int) ($_POST['shelf'] ?? 0),
+			'book_condition' => trim((string) ($_POST['book_condition'] ?? '')),
+		];
+		$dupRes = \elibrary\Book::duplicateAsCopy($db, $sourceBid, $copyCount, $overrides);
+		$response['status'] = !empty($dupRes['ok']) ? 'ok' : 'ko';
+		$msg = (string) ($dupRes['message'] ?? 'Operazione completata');
+		if (!empty($dupRes['copies'])) {
+			$response['copies'] = $dupRes['copies'];
+		}
+		if (!empty($dupRes['work_id'])) {
+			$response['work_id'] = (int) $dupRes['work_id'];
+		}
+		break;
 }
 
 $response['message'] = $msg;

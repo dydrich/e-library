@@ -366,6 +366,111 @@
                             <input type="hidden" id="server_file" name="server_file" value="<?php echo $current_doc ? htmlspecialchars($coverVal, ENT_QUOTES, 'UTF-8') : ''; ?>" />
                         </form>
                     </div>
+
+                    <?php if ($current_doc && $bookId > 0):
+                        $copiesList = isset($bookCopies) && is_array($bookCopies) ? $bookCopies : [];
+                        $copiesCount = count($copiesList);
+                        $condLabels = $bookConditions ?? \elibrary\Book::getConditions();
+                    ?>
+                    <div class="admin_form_card" style="margin-top: 20px;">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+                            <h2 class="admin_form_section_title" style="margin: 0;">
+                                <i class="material-icons" aria-hidden="true">content_copy</i>
+                                <span>Copie di questo titolo (<?php echo $copiesCount; ?>)</span>
+                            </h2>
+                            <button type="button" id="open_dup_copy_btn" class="admin_btn_soft">
+                                <i class="material-icons" aria-hidden="true">add</i>
+                                <span>Aggiungi copia</span>
+                            </button>
+                        </div>
+                        <p style="margin: 0 0 12px 0; font-size: 13px; color: #475569;">
+                            Ogni copia fisica condivide i dati bibliografici dell'opera ma ha un codice inventario <strong>LIB-NNNNN</strong>, una collocazione e uno stato prestito indipendenti.
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <?php foreach ($copiesList as $cp):
+                                $cpBid = (int) $cp['bid'];
+                                $cpInv = (string) ($cp['inventory'] ?? '');
+                                $cpSm = trim((string) ($cp['shelfmark'] ?? ''));
+                                $cpCond = $condLabels[$cp['book_condition'] ?? 'good'] ?? 'Buono';
+                                $cpLoan = (string) ($cp['loan_status'] ?? 'available');
+                                $isCurrentCopy = ($cpBid === $bookId);
+                                if ($cpLoan === 'active') {
+                                    $loanBadge = '<span class="loan_badge loan_badge--overdue">In prestito</span>';
+                                } elseif ($cpLoan === 'reserved') {
+                                    $loanBadge = '<span class="loan_badge loan_badge--class">Prenotato</span>';
+                                } else {
+                                    $loanBadge = '<span class="loan_badge loan_badge--available">Disponibile</span>';
+                                }
+                            ?>
+                            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid <?php echo $isCurrentCopy ? 'var(--main-300, #9575cd)' : '#e2e8f0'; ?>; background: <?php echo $isCurrentCopy ? 'var(--main-50, #f3e5f5)' : '#fff'; ?>; border-radius: 8px;">
+                                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;">
+                                    <span class="admin_code_pill"><?php echo htmlspecialchars($cpInv !== '' ? $cpInv : ('#' . $cpBid), ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <?php if ($cpSm !== ''): ?>
+                                        <span style="color: #334155; font-weight: 600;"><?php echo htmlspecialchars($cpSm, ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <?php endif; ?>
+                                    <span class="loan_badge loan_badge--muted"><?php echo htmlspecialchars($cpCond, ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <?php echo $loanBadge; ?>
+                                    <?php if ($isCurrentCopy): ?>
+                                        <span style="font-size: 12px; color: var(--main-700, #4a148c); font-weight: 600;">(scheda aperta)</span>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if (!$isCurrentCopy): ?>
+                                    <a href="book.php?book_id=<?php echo $cpBid; ?>" class="admin_btn_ghost">
+                                        <i class="material-icons" aria-hidden="true">edit</i>
+                                        <span>Apri</span>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div id="dup_copy_backdrop" class="cl_modal_backdrop" style="display: none;"></div>
+                    <div id="dup_copy_modal" class="cl_booking_modal" role="dialog" aria-modal="true" aria-labelledby="dup_modal_title" style="display: none; max-width: 460px;">
+                        <div class="cl_modal_header">
+                            <div class="cl_modal_title_wrap">
+                                <span class="cl_modal_icon"><i class="material-icons" aria-hidden="true">content_copy</i></span>
+                                <div>
+                                    <h2 id="dup_modal_title">Aggiungi nuove copie</h2>
+                                    <p>Duplica metadati, copertina, categoria e tag</p>
+                                </div>
+                            </div>
+                            <button type="button" class="cl_modal_close" id="dup_close_btn" aria-label="Chiudi">
+                                <i class="material-icons" aria-hidden="true">close</i>
+                            </button>
+                        </div>
+                        <form id="dup_copy_form" class="cl_modal_body" style="padding: 16px;">
+                            <div class="admin_field" style="margin-bottom: 12px;">
+                                <label for="dup_count">Numero di copie da creare *</label>
+                                <input type="number" id="dup_count" name="copies_count" min="1" max="20" value="1" required>
+                            </div>
+                            <div class="admin_field" style="margin-bottom: 12px;">
+                                <label for="dup_condition">Stato di conservazione</label>
+                                <select id="dup_condition" name="book_condition">
+                                    <?php foreach ($condLabels as $ck => $cl): ?>
+                                        <option value="<?php echo htmlspecialchars($ck, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $ck === 'good' ? ' selected' : ''; ?>>
+                                            <?php echo htmlspecialchars($cl, ENT_QUOTES, 'UTF-8'); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="admin_field" style="margin-bottom: 12px;">
+                                <label for="dup_shelf">Scaffale (lascia uguale o cambia)</label>
+                                <input type="number" id="dup_shelf" name="shelf" min="1" max="99" value="<?php echo htmlspecialchars((string) ($location['shelf'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                            </div>
+                            <p style="font-size: 12px; color: #64748b; margin: 0 0 14px 0;">
+                                Locale e armadio vengono ereditati da questa copia; potrai modificarli in seguito dalla scheda della nuova copia.
+                            </p>
+                            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                                <button type="button" class="admin_btn_ghost" id="dup_cancel_btn">Annulla</button>
+                                <button type="submit" class="admin_btn_primary" id="dup_submit_btn">
+                                    <i class="material-icons" aria-hidden="true">add</i>
+                                    <span>Crea copie</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <?php endif; ?>
                 </div>
                 <div id="right_col">
                     <?php include_once "menu_books.php" ?>
@@ -711,6 +816,69 @@
                                 }
                             };
                             xhr.send(formData);
+                        });
+                    }
+
+                    // Duplicate copy modal
+                    var dupOpenBtn = document.getElementById('open_dup_copy_btn');
+                    var dupCloseBtn = document.getElementById('dup_close_btn');
+                    var dupCancelBtn = document.getElementById('dup_cancel_btn');
+                    var dupBackdrop = document.getElementById('dup_copy_backdrop');
+                    var dupModal = document.getElementById('dup_copy_modal');
+                    var dupForm = document.getElementById('dup_copy_form');
+                    var dupSubmit = document.getElementById('dup_submit_btn');
+
+                    var openDup = function () {
+                        if (dupBackdrop) dupBackdrop.style.display = 'block';
+                        if (dupModal) dupModal.style.display = 'block';
+                    };
+                    var closeDup = function () {
+                        if (dupBackdrop) dupBackdrop.style.display = 'none';
+                        if (dupModal) dupModal.style.display = 'none';
+                    };
+
+                    if (dupOpenBtn) dupOpenBtn.addEventListener('click', openDup);
+                    if (dupCloseBtn) dupCloseBtn.addEventListener('click', closeDup);
+                    if (dupCancelBtn) dupCancelBtn.addEventListener('click', closeDup);
+                    if (dupBackdrop) dupBackdrop.addEventListener('click', closeDup);
+                    document.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Escape' && dupModal && dupModal.style.display === 'block') {
+                            closeDup();
+                        }
+                    });
+
+                    if (dupForm) {
+                        dupForm.addEventListener('submit', function (ev) {
+                            ev.preventDefault();
+                            if (dupSubmit) dupSubmit.disabled = true;
+                            var fd = new FormData(dupForm);
+                            fd.append('action', 'duplicate_copy');
+                            fd.append('book_id', book_id);
+                            var xhr = new XMLHttpRequest();
+                            xhr.open('post', 'book_manager.php');
+                            xhr.responseType = 'json';
+                            xhr.onerror = function () {
+                                if (dupSubmit) dupSubmit.disabled = false;
+                                j_alert("error", "Errore di rete durante la creazione delle copie.");
+                            };
+                            xhr.onreadystatechange = function () {
+                                if (xhr.readyState === 4) {
+                                    if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+                                        closeDup();
+                                        j_alert("alert", xhr.response.message || "Copie create.");
+                                        window.setTimeout(function () {
+                                            window.location.reload();
+                                        }, 1100);
+                                    } else {
+                                        if (dupSubmit) dupSubmit.disabled = false;
+                                        var msg = (xhr.response && xhr.response.message)
+                                            ? xhr.response.message
+                                            : ("Operazione non completata (" + xhr.status + ")");
+                                        j_alert("error", msg);
+                                    }
+                                }
+                            };
+                            xhr.send(fd);
                         });
                     }
                 });

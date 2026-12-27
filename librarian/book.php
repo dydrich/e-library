@@ -143,6 +143,11 @@ if ($bookId > 0 && $current_doc) {
 	}
 }
 
+$bookCopies = [];
+if ($bookId > 0 && $current_doc) {
+	$bookCopies = \elibrary\Book::getCopiesByBookId($db, $bookId);
+}
+
 $drawer_label = ($bookId > 0 && $current_doc) ? "Modifica libro" : "Nuovo libro";
 $covers_home = "../images/covers/";
 
