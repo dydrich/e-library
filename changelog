@@ -1,3 +1,8 @@
+0.9.8.7.5
+aggiunta pagina Import / Export e Reportistica in Area Biblioteca (librarian/import_export.php, import_export.html.php e voce "Import / Export" in librarian/menu.php)
+export CSV compatibili Excel (UTF-8 con BOM, separatore ';', protezione da formula injection): catalogo completo, prestiti attivi/prenotazioni, ritardi per classe, inventario annuale e modello CSV pronto per l'importazione
+importazione massiva libri da CSV con auto-rilevamento separatore (';' o ','), alias intestazioni italiano/inglese, associazione automatica categorie/tag esistenti, collocazione predefinita, salto duplicati per ISBN e modalità simulazione (anteprima senza scrivere sul DB)
+
 0.9.8.7.4
 implementate statistiche avanzate biblioteca (lib/StatsService.php, librarian/stats.php, librarian/stats.html.php e voce "Statistiche" in librarian/menu.php): filtri periodo (1/3/6/12 mesi o tutto), KPI riepilogativi, grafico andamento mensile prestiti/restituzioni in CSS puro (zero CDN esterni), classifiche libri più prestati, classi più attive, categorie, tag e volumi mai prestati, con supporto stampa report
 implementata procedura guidata di passaggio anno scolastico in Area Amministrazione (admin/year_rollover.php, year_rollover.html.php, year_rollover_manager.php e voce "Passaggio anno" in admin/menu.php): creazione/attivazione nuovo anno, promozione automatica o archiviazione personalizzabile per singola classe (con preset grado finale 3ª/5ª/max), elenco e blocco di sicurezza su prestiti/prenotazioni ancora aperti ed esecuzione atomica in transazione MySQL
