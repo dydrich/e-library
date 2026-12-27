@@ -1,3 +1,6 @@
+0.9.8.14
+implementato backup/export completo del database da interfaccia web in Area Amministrazione (admin/backup.php, admin/backup.html.php, card in admin/utilities.html.php e match in admin/menu.php): dump SQL puro PHP via mysqli (senza dipendere da mysqldump), streaming a blocchi, selezione tabelle, opzione DROP TABLE IF EXISTS, opzione solo struttura e compressione .sql.gz (Gzip) protetto da check_role(ADMIN) e CSRF; aggiornata ROADMAP.md
+
 0.9.8.13
 implementati rate-limiting sul login web e log dei tentativi di accesso (falliti, bloccati, riusciti; nessuna password memorizzata) con tabella rb_login_attempts (sql/011_create_rb_login_attempts.sql, sql/000_base_schema.sql, bin/migrate.php) e classe lib/LoginSecurityManager.php (max 5 falliti per account o 10 per IP in 15 minuti, pensato per reti scolastiche condivise)
 integrato controllo in do_login.php con risposta HTTP 429 + header Retry-After e aggiunta pagina Area Amministrazione admin/login_logs.php / login_logs.html.php (filtri a pillole, pulizia voci > 30 gg con modale j_alert('confirm') e voce "Log accessi" in admin/menu.php); aggiornata ROADMAP.md

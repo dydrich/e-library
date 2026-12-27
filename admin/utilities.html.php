@@ -60,6 +60,17 @@
 							</span>
 							<i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
 						</a>
+
+						<a href="backup.php" class="admin_action_card" style="--act-color: #2e7d32; --act-bg: #e8f5e9;">
+							<span class="admin_action_icon" aria-hidden="true">
+								<i class="material-icons">settings_backup_restore</i>
+							</span>
+							<span class="admin_action_body">
+								<span class="admin_action_title">Backup database</span>
+								<span class="admin_action_desc">Esporta un dump completo SQL o .sql.gz di tutte o parte delle tabelle.</span>
+							</span>
+							<i class="material-icons admin_action_arrow" aria-hidden="true">chevron_right</i>
+						</a>
 					</div>
 				</div>
 				<div id="right_col">

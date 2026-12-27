@@ -154,6 +154,8 @@ foreach (['ensureSchema', 'checkRateLimit', 'recordAttempt', 'getCounts', 'getAt
 }
 assertSame(5, \elibrary\LoginSecurityManager::MAX_FAILED_PER_USERNAME, 'LoginSecurityManager MAX_FAILED_PER_USERNAME = 5');
 assertSame(10, \elibrary\LoginSecurityManager::MAX_FAILED_PER_IP, 'LoginSecurityManager MAX_FAILED_PER_IP = 10');
+assertTrue(is_file($root . '/admin/backup.php'), 'admin/backup.php exists');
+assertTrue(is_file($root . '/admin/backup.html.php'), 'admin/backup.html.php exists');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage
