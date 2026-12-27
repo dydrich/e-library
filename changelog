@@ -1,3 +1,6 @@
+0.9.8.10-1
+sostituiti tutti i window.confirm nativi con il modale di conferma integrato j_alert('confirm', ...) (#confirm / #okbutton / #nobutton) in librarian/badges.html.php, librarian/reviews.html.php, student/books.html.php (con escape HTML sul titolo), student/loans.html.php e admin/year_rollover.html.php
+
 0.9.8.10
 implementati badge / traguardi di lettura automatici e badge speciale "Recensore esperto" (assegnabile solo da bibliotecario/admin) con tabella rb_user_badges (sql/010_create_rb_user_badges.sql e aggiornamento sql/000_base_schema.sql) e classe lib/BadgeManager.php
 estesa colonna rb_reviews.comment da VARCHAR(600) a TEXT (con migrazione automatica in ReviewManager::ensureSchema()): i Recensori esperti possono inviare recensioni fino a 3000 caratteri (contatore live in student/loans.html.php)

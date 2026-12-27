@@ -291,28 +291,63 @@
 
 	<?php if (!empty($canSelfReserve)): ?>
 	<script type="application/javascript">
-		function cancelStudentReservation(loanId, btn) {
-			if (!window.confirm('Vuoi annullare questa prenotazione?')) return;
-			if (btn) btn.disabled = true;
-			var fd = new FormData();
-			fd.append('action', 'cancel_reservation');
-			fd.append('loan_id', loanId);
-			var xhr = new XMLHttpRequest();
-			xhr.open('POST', 'reservation_manager.php', true);
-			xhr.onreadystatechange = function () {
-				if (xhr.readyState !== 4) return;
-				if (btn) btn.disabled = false;
-				var res = null;
-				try { res = JSON.parse(xhr.responseText); } catch (e) {}
-				if (res && res.status === 'ok') {
-					j_alert('alert', res.message || 'Prenotazione annullata.');
-					setTimeout(function () { window.location.reload(); }, 700);
-				} else {
-					j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'annullamento.');
+		(function () {
+			var pendingCancelAction = null;
+
+			function closeConfirmModal() {
+				fade('overlay', 'out', 100, 0);
+				fade('confirm', 'out', 250, 0);
+				pendingCancelAction = null;
+			}
+
+			function executeCancelReservation(loanId, btn) {
+				if (btn) btn.disabled = true;
+				var fd = new FormData();
+				fd.append('action', 'cancel_reservation');
+				fd.append('loan_id', loanId);
+				var xhr = new XMLHttpRequest();
+				xhr.open('POST', 'reservation_manager.php', true);
+				xhr.onreadystatechange = function () {
+					if (xhr.readyState !== 4) return;
+					if (btn) btn.disabled = false;
+					var res = null;
+					try { res = JSON.parse(xhr.responseText); } catch (e) {}
+					if (res && res.status === 'ok') {
+						j_alert('alert', res.message || 'Prenotazione annullata.');
+						setTimeout(function () { window.location.reload(); }, 700);
+					} else {
+						j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'annullamento.');
+					}
+				};
+				xhr.send(fd);
+			}
+
+			document.addEventListener('DOMContentLoaded', function () {
+				var okBtn = document.getElementById('okbutton');
+				var noBtn = document.getElementById('nobutton');
+				if (okBtn) {
+					okBtn.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						var fn = pendingCancelAction;
+						closeConfirmModal();
+						if (typeof fn === 'function') fn();
+					});
 				}
+				if (noBtn) {
+					noBtn.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						pendingCancelAction = null;
+					});
+				}
+			});
+
+			window.cancelStudentReservation = function (loanId, btn) {
+				pendingCancelAction = function () {
+					executeCancelReservation(loanId, btn);
+				};
+				j_alert('confirm', 'Vuoi annullare questa prenotazione?');
 			};
-			xhr.send(fd);
-		}
+		})();
 	</script>
 	<?php endif; ?>
 </div>

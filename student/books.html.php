@@ -274,28 +274,69 @@
 			});
 		})();
 		<?php if (!empty($canSelfReserve)): ?>
-		function reserveStudentBook(bid, title, btn) {
-			if (!window.confirm('Vuoi prenotare "' + title + '"?')) return;
-			if (btn) btn.disabled = true;
-			var fd = new FormData();
-			fd.append('action', 'create_reservation');
-			fd.append('bid', bid);
-			var xhr = new XMLHttpRequest();
-			xhr.open('POST', 'reservation_manager.php', true);
-			xhr.onreadystatechange = function () {
-				if (xhr.readyState !== 4) return;
-				if (btn) btn.disabled = false;
-				var res = null;
-				try { res = JSON.parse(xhr.responseText); } catch (e) {}
-				if (res && res.status === 'ok') {
-					j_alert('alert', res.message || 'Prenotazione registrata.');
-					setTimeout(function () { window.location.reload(); }, 800);
-				} else {
-					j_alert('error', (res && res.message) ? res.message : 'Errore durante la prenotazione.');
+		(function () {
+			var pendingReserveAction = null;
+
+			function escapeHtml(str) {
+				return String(str || '').replace(/[&<>"']/g, function (c) {
+					return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+				});
+			}
+
+			function closeConfirmModal() {
+				fade('overlay', 'out', 100, 0);
+				fade('confirm', 'out', 250, 0);
+				pendingReserveAction = null;
+			}
+
+			function executeReserveBook(bid, btn) {
+				if (btn) btn.disabled = true;
+				var fd = new FormData();
+				fd.append('action', 'create_reservation');
+				fd.append('bid', bid);
+				var xhr = new XMLHttpRequest();
+				xhr.open('POST', 'reservation_manager.php', true);
+				xhr.onreadystatechange = function () {
+					if (xhr.readyState !== 4) return;
+					if (btn) btn.disabled = false;
+					var res = null;
+					try { res = JSON.parse(xhr.responseText); } catch (e) {}
+					if (res && res.status === 'ok') {
+						j_alert('alert', res.message || 'Prenotazione registrata.');
+						setTimeout(function () { window.location.reload(); }, 800);
+					} else {
+						j_alert('error', (res && res.message) ? res.message : 'Errore durante la prenotazione.');
+					}
+				};
+				xhr.send(fd);
+			}
+
+			document.addEventListener('DOMContentLoaded', function () {
+				var okBtn = document.getElementById('okbutton');
+				var noBtn = document.getElementById('nobutton');
+				if (okBtn) {
+					okBtn.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						var fn = pendingReserveAction;
+						closeConfirmModal();
+						if (typeof fn === 'function') fn();
+					});
 				}
+				if (noBtn) {
+					noBtn.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						pendingReserveAction = null;
+					});
+				}
+			});
+
+			window.reserveStudentBook = function (bid, title, btn) {
+				pendingReserveAction = function () {
+					executeReserveBook(bid, btn);
+				};
+				j_alert('confirm', 'Vuoi prenotare <strong>"' + escapeHtml(title) + '"</strong>?');
 			};
-			xhr.send(fd);
-		}
+		})();
 		<?php endif; ?>
 	</script>
 </div>

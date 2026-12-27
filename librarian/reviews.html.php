@@ -169,30 +169,67 @@
 	<?php include_once "../share/footer.php" ?>
 </div>
 <script type="application/javascript">
-function moderateReview(id, action, btn) {
-	if (action === 'delete' && !window.confirm('Vuoi eliminare definitivamente questa recensione?')) {
-		return;
+(function () {
+	var pendingReviewAction = null;
+
+	function closeConfirmModal() {
+		fade('overlay', 'out', 100, 0);
+		fade('confirm', 'out', 250, 0);
+		pendingReviewAction = null;
 	}
-	if (btn) btn.disabled = true;
-	var fd = new FormData();
-	fd.append('action', action);
-	fd.append('id', id);
-	var xhr = new XMLHttpRequest();
-	xhr.open('POST', 'review_manager.php', true);
-	xhr.onreadystatechange = function () {
-		if (xhr.readyState !== 4) return;
-		if (btn) btn.disabled = false;
-		var res = null;
-		try { res = JSON.parse(xhr.responseText); } catch (e) {}
-		if (res && res.status === 'ok') {
-			j_alert('alert', res.message || 'Operazione completata.');
-			setTimeout(function () { window.location.reload(); }, 600);
-		} else {
-			j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'operazione.');
+
+	function executeModerateReview(id, action, btn) {
+		if (btn) btn.disabled = true;
+		var fd = new FormData();
+		fd.append('action', action);
+		fd.append('id', id);
+		var xhr = new XMLHttpRequest();
+		xhr.open('POST', 'review_manager.php', true);
+		xhr.onreadystatechange = function () {
+			if (xhr.readyState !== 4) return;
+			if (btn) btn.disabled = false;
+			var res = null;
+			try { res = JSON.parse(xhr.responseText); } catch (e) {}
+			if (res && res.status === 'ok') {
+				j_alert('alert', res.message || 'Operazione completata.');
+				setTimeout(function () { window.location.reload(); }, 600);
+			} else {
+				j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'operazione.');
+			}
+		};
+		xhr.send(fd);
+	}
+
+	document.addEventListener('DOMContentLoaded', function () {
+		var okBtn = document.getElementById('okbutton');
+		var noBtn = document.getElementById('nobutton');
+		if (okBtn) {
+			okBtn.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				var fn = pendingReviewAction;
+				closeConfirmModal();
+				if (typeof fn === 'function') fn();
+			});
 		}
+		if (noBtn) {
+			noBtn.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				pendingReviewAction = null;
+			});
+		}
+	});
+
+	window.moderateReview = function (id, action, btn) {
+		if (action === 'delete') {
+			pendingReviewAction = function () {
+				executeModerateReview(id, action, btn);
+			};
+			j_alert('confirm', 'Vuoi eliminare definitivamente questa recensione?');
+			return;
+		}
+		executeModerateReview(id, action, btn);
 	};
-	xhr.send(fd);
-}
+})();
 </script>
 </body>
 </html>

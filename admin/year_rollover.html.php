@@ -309,6 +309,64 @@
 		});
 	}
 
+	var pendingRolloverAction = null;
+
+	function closeConfirmModal() {
+		fade('overlay', 'out', 100, 0);
+		fade('confirm', 'out', 250, 0);
+		pendingRolloverAction = null;
+	}
+
+	function executeRollover() {
+		if (btnExec) btnExec.disabled = true;
+
+		var fd = new FormData(form);
+		fd.append('action', 'execute');
+		if (!fd.has('_csrf_token')) {
+			fd.append('_csrf_token', csrfToken);
+		}
+
+		var xhr = new XMLHttpRequest();
+		xhr.open('POST', 'year_rollover_manager.php', true);
+		xhr.onreadystatechange = function() {
+			if (xhr.readyState !== 4) return;
+			if (btnExec) btnExec.disabled = false;
+			var res = null;
+			try {
+				res = JSON.parse(xhr.responseText);
+			} catch (err) {
+				j_alert('error', 'Risposta non valida dal server.');
+				return;
+			}
+			if (!res || res.status !== 'ok') {
+				j_alert('error', (res && res.message) ? res.message : 'Errore durante il passaggio anno.');
+				return;
+			}
+			j_alert('alert', res.message || 'Passaggio anno completato.');
+			setTimeout(function() {
+				window.location.reload();
+			}, 1200);
+		};
+		xhr.send(fd);
+	}
+
+	var okBtn = document.getElementById('okbutton');
+	var noBtn = document.getElementById('nobutton');
+	if (okBtn) {
+		okBtn.addEventListener('click', function(ev) {
+			ev.preventDefault();
+			var fn = pendingRolloverAction;
+			closeConfirmModal();
+			if (typeof fn === 'function') fn();
+		});
+	}
+	if (noBtn) {
+		noBtn.addEventListener('click', function(ev) {
+			ev.preventDefault();
+			pendingRolloverAction = null;
+		});
+	}
+
 	if (form) {
 		form.addEventListener('submit', function(e) {
 			e.preventDefault();
@@ -319,43 +377,12 @@
 				else if (sel.value === 'archive') nArch++;
 				else nKeep++;
 			});
-			var msg = 'Confermi il passaggio anno scolastico?\n'
-				+ '- Classi da promuovere: ' + nProm + '\n'
-				+ '- Classi da archiviare (studenti disattivati): ' + nArch + '\n'
-				+ '- Classi invariate: ' + nKeep;
-			if (!window.confirm(msg)) {
-				return;
-			}
-			if (btnExec) btnExec.disabled = true;
-
-			var fd = new FormData(form);
-			fd.append('action', 'execute');
-			if (!fd.has('_csrf_token')) {
-				fd.append('_csrf_token', csrfToken);
-			}
-
-			var xhr = new XMLHttpRequest();
-			xhr.open('POST', 'year_rollover_manager.php', true);
-			xhr.onreadystatechange = function() {
-				if (xhr.readyState !== 4) return;
-				if (btnExec) btnExec.disabled = false;
-				var res = null;
-				try {
-					res = JSON.parse(xhr.responseText);
-				} catch (err) {
-					j_alert('error', 'Risposta non valida dal server.');
-					return;
-				}
-				if (!res || res.status !== 'ok') {
-					j_alert('error', (res && res.message) ? res.message : 'Errore durante il passaggio anno.');
-					return;
-				}
-				j_alert('alert', res.message || 'Passaggio anno completato.');
-				setTimeout(function() {
-					window.location.reload();
-				}, 1200);
-			};
-			xhr.send(fd);
+			var msg = 'Confermi il passaggio anno scolastico?<br/>'
+				+ '• Classi da promuovere: <strong>' + nProm + '</strong><br/>'
+				+ '• Classi da archiviare (studenti disattivati): <strong>' + nArch + '</strong><br/>'
+				+ '• Classi invariate: <strong>' + nKeep + '</strong>';
+			pendingRolloverAction = executeRollover;
+			j_alert('confirm', msg);
 		});
 	}
 })();

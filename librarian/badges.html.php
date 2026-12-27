@@ -178,32 +178,67 @@
 	<?php include_once "../share/footer.php" ?>
 </div>
 <script type="application/javascript">
-function toggleExpertBadge(uid, action, btn) {
-	var msg = action === 'award'
-		? 'Assegnare il badge speciale "Recensore esperto" a questo studente?'
-		: 'Revocare il badge "Recensore esperto" a questo studente?';
-	if (!window.confirm(msg)) return;
-	if (btn) btn.disabled = true;
-	var fd = new FormData();
-	fd.append('action', action);
-	fd.append('uid', uid);
-	fd.append('badge_code', 'expert_reviewer');
-	var xhr = new XMLHttpRequest();
-	xhr.open('POST', 'badge_manager.php', true);
-	xhr.onreadystatechange = function () {
-		if (xhr.readyState !== 4) return;
-		if (btn) btn.disabled = false;
-		var res = null;
-		try { res = JSON.parse(xhr.responseText); } catch (e) {}
-		if (res && res.status === 'ok') {
-			j_alert('alert', res.message || 'Operazione completata.');
-			setTimeout(function () { window.location.reload(); }, 600);
-		} else {
-			j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'operazione.');
+(function () {
+	var pendingBadgeAction = null;
+
+	function closeConfirmModal() {
+		fade('overlay', 'out', 100, 0);
+		fade('confirm', 'out', 250, 0);
+		pendingBadgeAction = null;
+	}
+
+	function executeExpertBadge(uid, action, btn) {
+		if (btn) btn.disabled = true;
+		var fd = new FormData();
+		fd.append('action', action);
+		fd.append('uid', uid);
+		fd.append('badge_code', 'expert_reviewer');
+		var xhr = new XMLHttpRequest();
+		xhr.open('POST', 'badge_manager.php', true);
+		xhr.onreadystatechange = function () {
+			if (xhr.readyState !== 4) return;
+			if (btn) btn.disabled = false;
+			var res = null;
+			try { res = JSON.parse(xhr.responseText); } catch (e) {}
+			if (res && res.status === 'ok') {
+				j_alert('alert', res.message || 'Operazione completata.');
+				setTimeout(function () { window.location.reload(); }, 600);
+			} else {
+				j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'operazione.');
+			}
+		};
+		xhr.send(fd);
+	}
+
+	document.addEventListener('DOMContentLoaded', function () {
+		var okBtn = document.getElementById('okbutton');
+		var noBtn = document.getElementById('nobutton');
+		if (okBtn) {
+			okBtn.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				var fn = pendingBadgeAction;
+				closeConfirmModal();
+				if (typeof fn === 'function') fn();
+			});
 		}
+		if (noBtn) {
+			noBtn.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				pendingBadgeAction = null;
+			});
+		}
+	});
+
+	window.toggleExpertBadge = function (uid, action, btn) {
+		var msg = action === 'award'
+			? 'Assegnare il badge speciale <strong>"Recensore esperto"</strong> a questo studente?'
+			: 'Revocare il badge <strong>"Recensore esperto"</strong> a questo studente?';
+		pendingBadgeAction = function () {
+			executeExpertBadge(uid, action, btn);
+		};
+		j_alert('confirm', msg);
 	};
-	xhr.send(fd);
-}
+})();
 </script>
 </body>
 </html>
