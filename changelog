@@ -1,3 +1,7 @@
+0.9.10.1
+base infrastrutturale per autenticazione a due fattori (2FA opzionale per tutti, fallback email OTP, senza dispositivo fidato): tabelle rb_user_2fa, rb_user_2fa_recovery_codes e rb_user_2fa_email_otp (sql/018_create_two_factor.sql, sql/000_base_schema.sql, bin/migrate.php) e seed two_factor_mode='optional' in rb_settings
+implementata classe pura PHP lib/TwoFactorManager.php (TOTP RFC 6238 SHA-1 con anti-replay last_used_timestep, cifratura segreto AES-256-GCM via APP_2FA_KEY, 8 codici di recupero monouso hashari e fallback email OTP 6 cifre valido 10 minuti), documentata APP_2FA_KEY in .env.example e creato script CLI di emergenza bin/reset_2fa.php; aggiunti vettori di test RFC 6238 in tests/run_tests.php
+
 0.9.9.5
 aggiunta vista "compatta" (una riga per elemento, senza copertina per i libri e senza avatar grande per utenti/alunni) mantenendo la vista a schede come default: stili centralizzati in css/base/reg.css, helper window.initViewModeToggle() in js/page.js e partial riutilizzabile share/view_mode_toggle.php con preferenze separate in localStorage e anti-flash al caricamento
 toggle Griglia/Compatta attivato su tutti i cataloghi libri (librarian/library.html.php, student/books.html.php, class_librarian/catalog.html.php, teacher/books.html.php), sulla lista utenti (admin/users.html.php) e sugli elenchi alunni di classe (admin/class_students.html.php); aggiornati cache-busting (reg.css?v=15, page.js?v=2), ROADMAP.md e tests/run_tests.php

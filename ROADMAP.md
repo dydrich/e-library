@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v0.9.9.5)
+# Analisi funzionale e roadmap — e-Library (v0.9.10.1)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 

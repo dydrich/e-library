@@ -444,4 +444,5 @@ INSERT IGNORE INTO `rb_settings` (`var`, `value`, `readonly`) VALUES
   ('renewal_days', '15', 0),
   ('student_can_reserve', '0', 0),
   ('expert_reviews_auto_approve', '0', 0),
-  ('teacher_reviews_auto_approve', '1', 0);
+  ('teacher_reviews_auto_approve', '1', 0),
+  ('two_factor_mode', 'optional', 0);

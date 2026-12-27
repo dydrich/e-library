@@ -201,6 +201,23 @@ $venueRef = new ReflectionClass(\elibrary\Venue::class);
 assertTrue($venueRef->hasMethod('getRoomsNumber'), 'Venue::getRoomsNumber() exists');
 assertTrue($venueRef->hasMethod('getRooomsNumber'), 'Venue::getRooomsNumber() deprecated alias kept');
 assertTrue(is_file($root . '/share/view_mode_toggle.php'), 'share/view_mode_toggle.php exists');
+assertTrue(is_file($root . '/sql/018_create_two_factor.sql'), 'sql/018_create_two_factor.sql exists');
+assertTrue(is_file($root . '/bin/reset_2fa.php'), 'bin/reset_2fa.php exists');
+assertTrue(strpos($baseSql, "('two_factor_mode', 'optional', 0)") !== false, "rb_settings seeds two_factor_mode = 'optional'");
+require_once $root . '/lib/TwoFactorManager.php';
+$tfaRef = new ReflectionClass(\elibrary\TwoFactorManager::class);
+foreach (['ensureSchema', 'getPolicyMode', 'isPolicyRequiredForRoles', 'startEnrollment', 'confirmEnrollment', 'disable', 'verifyLoginTotp', 'generateRecoveryCodes', 'verifyAndConsumeRecoveryCode', 'sendEmailOtp', 'verifyEmailOtp'] as $m) {
+	assertTrue($tfaRef->hasMethod($m), "TwoFactorManager::{$m}() exists");
+}
+// RFC 6238 SHA-1 test vectors for ASCII secret "12345678901234567890"
+$rfcSecret = \elibrary\TwoFactorManager::base32Encode('12345678901234567890');
+assertSame('12345678901234567890', \elibrary\TwoFactorManager::base32Decode($rfcSecret), 'Base32 round-trip');
+assertSame('287082', \elibrary\TwoFactorManager::getTotpCode($rfcSecret, 59), 'RFC 6238 vector t=59');
+assertSame('081804', \elibrary\TwoFactorManager::getTotpCode($rfcSecret, 1111111109), 'RFC 6238 vector t=1111111109');
+assertTrue(\elibrary\TwoFactorManager::verifyTotpCode($rfcSecret, '287082', 0, 59), 'TOTP verify exact match');
+assertTrue(!\elibrary\TwoFactorManager::verifyTotpCode($rfcSecret, '000000', 0, 59), 'TOTP rejects wrong code');
+$encTest = \elibrary\TwoFactorManager::encryptSecret($rfcSecret);
+assertSame($rfcSecret, \elibrary\TwoFactorManager::decryptSecret($encTest), 'AES-256-GCM secret round-trip');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage
