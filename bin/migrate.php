@@ -23,6 +23,7 @@ require_once $root . '/lib/ApiManager.php';
 require_once $root . '/lib/NotificationManager.php';
 require_once $root . '/lib/ReviewManager.php';
 require_once $root . '/lib/BadgeManager.php';
+require_once $root . '/lib/LoginSecurityManager.php';
 
 $dbHost = env_value('DB_HOST', 'localhost');
 $dbPort = (int) env_value('DB_PORT', 3306);
@@ -46,6 +47,7 @@ $steps = [
 	'NotificationManager (rb_notifications)' => fn() => (new \elibrary\NotificationManager($db))->ensureSchema(true),
 	'ReviewManager (rb_reviews, auto-approve flag)' => fn() => (new \elibrary\ReviewManager($db))->ensureSchema(true),
 	'BadgeManager (rb_user_badges)' => fn() => (new \elibrary\BadgeManager($db))->ensureSchema(true),
+	'LoginSecurityManager (rb_login_attempts)' => fn() => (new \elibrary\LoginSecurityManager($db))->ensureSchema(true),
 ];
 
 echo "=== e-Library Schema Migration ===\n";

@@ -10,6 +10,7 @@ $adminMenuItems = [
 	['file' => 'utilities.php', 'href' => ROOT_SITE . '/admin/utilities.php', 'icon' => 'build', 'label' => 'Utility', 'match' => ['utilities.php', 'insert_users.php']],
 	['file' => 'settings.php', 'href' => ROOT_SITE . '/admin/settings.php', 'icon' => 'settings', 'label' => 'Impostazioni', 'match' => ['settings.php', 'setting.php']],
 	['file' => 'api_clients.php', 'href' => ROOT_SITE . '/admin/api_clients.php', 'icon' => 'vpn_key', 'label' => 'API esterne', 'match' => ['api_clients.php', 'api_logs.php']],
+	['file' => 'login_logs.php', 'href' => ROOT_SITE . '/admin/login_logs.php', 'icon' => 'security', 'label' => 'Log accessi', 'match' => ['login_logs.php']],
 ];
 ?>
 <div class="menu admin_menu">

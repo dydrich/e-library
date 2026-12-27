@@ -269,6 +269,20 @@ CREATE TABLE IF NOT EXISTS `rb_user_badges` (
   KEY `idx_user_badges_code` (`badge_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `rb_login_attempts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(160) NOT NULL DEFAULT '',
+  `ip_address` VARCHAR(45) NOT NULL DEFAULT '',
+  `user_agent` VARCHAR(255) NOT NULL DEFAULT '',
+  `status` ENUM('failed', 'blocked', 'success') NOT NULL DEFAULT 'failed',
+  `reason` VARCHAR(120) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_login_att_ip` (`ip_address`, `status`, `created_at`),
+  KEY `idx_login_att_user` (`username`, `status`, `created_at`),
+  KEY `idx_login_att_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ---------------------------------------------------------------------------
 -- 6. External REST API v1 and book purchase requests
 -- ---------------------------------------------------------------------------

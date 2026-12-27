@@ -146,6 +146,14 @@ assertTrue(is_file($root . '/bin/migrate.php'), 'bin/migrate.php exists');
 $envEx = (string) @file_get_contents($root . '/.env.example');
 assertTrue(strpos($envEx, 'AUTO_MIGRATE_SCHEMA=') !== false, '.env.example documents AUTO_MIGRATE_SCHEMA');
 assertTrue(strpos($envEx, 'LOAN_EXPIRE_THROTTLE_SECONDS=') !== false, '.env.example documents LOAN_EXPIRE_THROTTLE_SECONDS');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_login_attempts`') !== false, 'Schema defines rb_login_attempts');
+require_once $root . '/lib/LoginSecurityManager.php';
+$lsRef = new ReflectionClass(\elibrary\LoginSecurityManager::class);
+foreach (['ensureSchema', 'checkRateLimit', 'recordAttempt', 'getCounts', 'getAttempts', 'purgeOlderThanDays'] as $m) {
+	assertTrue($lsRef->hasMethod($m), "LoginSecurityManager::{$m}() exists");
+}
+assertSame(5, \elibrary\LoginSecurityManager::MAX_FAILED_PER_USERNAME, 'LoginSecurityManager MAX_FAILED_PER_USERNAME = 5');
+assertSame(10, \elibrary\LoginSecurityManager::MAX_FAILED_PER_IP, 'LoginSecurityManager MAX_FAILED_PER_IP = 10');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage
