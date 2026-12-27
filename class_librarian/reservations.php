@@ -36,19 +36,31 @@ try {
 	}
 	$cntStmt->close();
 
+	$pgPage = max(1, (int) ($_GET['page'] ?? 1));
+	$pgPerPage = 30;
+	$pgTotal = 0;
+
 	if ($filterStatus === 'reserved') {
 		$whereStatus = "l.status = 'reserved'";
 		$orderBy = "l.expires_at ASC, l.id DESC";
+		$pgTotal = (int) $counts['reserved'];
 	} else if ($filterStatus === 'active') {
 		$whereStatus = "l.status = 'active'";
 		$orderBy = "l.due_date ASC, l.id DESC";
+		$pgTotal = (int) $counts['active'];
 	} else if ($filterStatus === 'history') {
 		$whereStatus = "l.status IN ('returned', 'cancelled', 'expired')";
 		$orderBy = "l.id DESC";
+		$pgTotal = (int) $counts['history'];
 	} else {
 		$whereStatus = "l.status IN ('reserved', 'active')";
 		$orderBy = "FIELD(l.status, 'reserved', 'active'), l.id DESC";
+		$pgTotal = (int) $counts['open'];
 	}
+
+	$pgTotalPages = max(1, (int) ceil($pgTotal / $pgPerPage));
+	$pgPage = min($pgPage, $pgTotalPages);
+	$offset = ($pgPage - 1) * $pgPerPage;
 
 	$sql = "
 		SELECT l.*, b.title, b.author, b.inventory, b.shelf,
@@ -62,10 +74,10 @@ try {
 		LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 		WHERE l.cid = ? AND {$whereStatus}
 		ORDER BY {$orderBy}
-		LIMIT 200
+		LIMIT ? OFFSET ?
 	";
 	$stmt = $db->prepare($sql);
-	$stmt->bind_param("i", $managedCid);
+	$stmt->bind_param("iii", $managedCid, $pgPerPage, $offset);
 	$stmt->execute();
 	$res = $stmt->get_result();
 	if ($res) {
@@ -77,6 +89,8 @@ try {
 } catch (\Throwable $e) {
 
 }
+
+$pgBaseParams = ['status' => $filterStatus];
 
 $covers_home = "../images/covers/";
 $drawer_label = "Prenotazioni · Classe " . $managedClassCode;

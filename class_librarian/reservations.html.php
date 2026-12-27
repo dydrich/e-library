@@ -146,6 +146,7 @@
 					<h3>Nessun risultato</h3>
 					<p>Nessuna prenotazione o prestito corrisponde alla ricerca inserita.</p>
 				</div>
+				<?php include "../share/pagination.php"; ?>
 			<?php endif; ?>
 		</div>
 		<div id="right_col">

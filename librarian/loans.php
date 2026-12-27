@@ -53,23 +53,35 @@ if (in_array($rawStatus, ['reserved', 'active', 'overdue', 'history'], true)) {
 	$filterStatus = ($counts['reserved'] > 0) ? 'reserved' : (($counts['active'] > 0) ? 'active' : 'reserved');
 }
 
+$pgPage = max(1, (int) ($_GET['page'] ?? 1));
+$pgPerPage = 30;
+$pgTotal = 0;
+
 $loans = [];
 try {
 	if ($filterStatus === 'reserved') {
 		$where = "l.status = 'reserved'";
 		$orderBy = "l.expires_at ASC, l.id DESC";
+		$pgTotal = (int) $counts['reserved'];
 	} else if ($filterStatus === 'active') {
 		$where = "l.status = 'active'";
 		$orderBy = "l.due_date ASC, l.id DESC";
+		$pgTotal = (int) $counts['active'];
 	} else if ($filterStatus === 'overdue') {
 		$where = "l.status = 'active' AND l.due_date IS NOT NULL AND l.due_date < NOW()";
 		$orderBy = "l.due_date ASC";
+		$pgTotal = (int) $counts['overdue'];
 	} else {
 		$where = "l.status IN ('returned', 'cancelled', 'expired')";
 		$orderBy = "l.id DESC";
+		$pgTotal = (int) $counts['history'];
 	}
 
-	$resLoans = $db->executeQuery("
+	$pgTotalPages = max(1, (int) ceil($pgTotal / $pgPerPage));
+	$pgPage = min($pgPage, $pgTotalPages);
+	$offset = ($pgPage - 1) * $pgPerPage;
+
+	$stmtLoans = $db->prepare("
 		SELECT l.*,
 		       b.title, b.author, b.inventory, b.shelf,
 		       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
@@ -86,16 +98,22 @@ try {
 		LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 		WHERE {$where}
 		ORDER BY {$orderBy}
-		LIMIT 300
+		LIMIT ? OFFSET ?
 	");
+	$stmtLoans->bind_param("ii", $pgPerPage, $offset);
+	$stmtLoans->execute();
+	$resLoans = $stmtLoans->get_result();
 	if ($resLoans) {
 		while ($row = $resLoans->fetch_assoc()) {
 			$loans[] = $row;
 		}
 	}
+	$stmtLoans->close();
 } catch (\Throwable $e) {
 
 }
+
+$pgBaseParams = ['status' => $filterStatus];
 
 // Data for "Nuovo prestito diretto" modal
 $availableBooks = [];

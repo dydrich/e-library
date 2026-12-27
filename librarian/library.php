@@ -17,6 +17,9 @@ $_SESSION['area'] = 'librarian';
 
 $filterCid = isset($_GET['cid']) ? (int) $_GET['cid'] : 0;
 $filterTid = isset($_GET['tid']) ? (int) $_GET['tid'] : 0;
+$pgPage = max(1, (int) ($_GET['page'] ?? 1));
+$pgPerPage = 24;
+$pgTotal = 0;
 $books = [];
 $categories = [];
 $activeTag = null;
@@ -55,12 +58,7 @@ try {
 		$filterCid = 0;
 	}
 
-	$baseSql = "
-		SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf,
-		       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
-		       MIN(c.cid) AS category_id, MIN(c.category) AS category_name,
-		       v.code AS venue_code, r.code AS room_code, bc.code AS bookcase_code,
-		       r.name AS room_name, bc.description AS bookcase_name
+	$baseFrom = "
 		FROM rb_books b
 		LEFT JOIN rb_categories_book cb ON cb.bid = b.bid
 		LEFT JOIN rb_categories c ON c.cid = cb.cid
@@ -87,27 +85,43 @@ try {
 	}
 
 	$whereSql = !empty($wheres) ? (" WHERE " . implode(" AND ", $wheres)) : "";
-	$groupBy = " GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover, v.code, r.code, bc.code, r.name, bc.description ORDER BY b.title ASC";
 
-	if (!empty($params)) {
-		$stmt = $db->prepare($baseSql . $joins . $whereSql . $groupBy);
-		$stmt->bind_param($types, ...$params);
-		$stmt->execute();
-		$res_books = $stmt->get_result();
-		if ($res_books) {
-			while ($row = $res_books->fetch_assoc()) {
-				$books[] = $row;
-			}
-		}
-		$stmt->close();
-	} else {
-		$res_books = $db->executeQuery($baseSql . $groupBy);
-		if ($res_books) {
-			while ($row = $res_books->fetch_assoc()) {
-				$books[] = $row;
-			}
+	$countStmt = $db->prepare("SELECT COUNT(DISTINCT b.bid) AS cnt " . $baseFrom . $joins . $whereSql);
+	if ($types !== '') {
+		$countStmt->bind_param($types, ...$params);
+	}
+	$countStmt->execute();
+	$countRes = $countStmt->get_result();
+	if ($countRes && ($cRow = $countRes->fetch_assoc())) {
+		$pgTotal = (int) $cRow['cnt'];
+	}
+	$countStmt->close();
+
+	$pgTotalPages = max(1, (int) ceil($pgTotal / $pgPerPage));
+	$pgPage = min($pgPage, $pgTotalPages);
+	$offset = ($pgPage - 1) * $pgPerPage;
+
+	$selectCols = "
+		SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf,
+		       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
+		       MIN(c.cid) AS category_id, MIN(c.category) AS category_name,
+		       v.code AS venue_code, r.code AS room_code, bc.code AS bookcase_code,
+		       r.name AS room_name, bc.description AS bookcase_name
+	";
+	$groupBy = " GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.shelf, b.cover, v.code, r.code, bc.code, r.name, bc.description ORDER BY b.title ASC LIMIT ? OFFSET ?";
+
+	$stmt = $db->prepare($selectCols . $baseFrom . $joins . $whereSql . $groupBy);
+	$qTypes = $types . "ii";
+	$qParams = array_merge($params, [$pgPerPage, $offset]);
+	$stmt->bind_param($qTypes, ...$qParams);
+	$stmt->execute();
+	$res_books = $stmt->get_result();
+	if ($res_books) {
+		while ($row = $res_books->fetch_assoc()) {
+			$books[] = $row;
 		}
 	}
+	$stmt->close();
 
 	if (!empty($books)) {
 		$bids = array_column($books, 'bid');
@@ -116,6 +130,10 @@ try {
 } catch (MySQLException $ex) {
 
 }
+
+$pgBaseParams = [];
+if ($filterCid > 0) $pgBaseParams['cid'] = $filterCid;
+if ($filterTid > 0) $pgBaseParams['tid'] = $filterTid;
 
 $covers_home = "../images/covers/";
 $drawer_label = "Catalogo libri";

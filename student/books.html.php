@@ -211,6 +211,7 @@
 					<h3>Nessun libro trovato</h3>
 					<p>Prova a modificare i termini di ricerca.</p>
 				</div>
+				<?php include "../share/pagination.php"; ?>
 			<?php endif; ?>
 		</div>
 		<div id="right_col" class="admin_dash_right">

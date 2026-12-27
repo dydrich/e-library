@@ -1,3 +1,8 @@
+0.9.8.6
+introdotta paginazione server-side riutilizzabile (share/pagination.php, styled con variabili CSS del tema corrente) su tutti i cataloghi e gli elenchi prestiti/prenotazioni
+paginati a 24 volumi/pagina i cataloghi bibliotecario (librarian/library.php, library.html.php), studente (student/books.php, books.html.php) e bibliotecario di classe (class_librarian/catalog.php, catalog.html.php) con filtro disponibilità spostato in SQL e caricamento disponibilità scoped tramite LoanManager::getBookAvailabilityByIds() senza dati personali
+paginati a 30 righe/pagina prestiti bibliotecario (librarian/loans.php, loans.html.php) e prenotazioni/prestiti di classe (class_librarian/reservations.php, reservations.html.php) rimuovendo i vecchi limiti fissi LIMIT 300 e LIMIT 200
+
 0.9.8.5.1
 aggiunta scansione QR/barcode da fotocamera in librarian/loans.html.php (pulsante "Fotocamera" e modale dedicato con html5-qrcode@2.3.8 client-side, zero upload immagini): legge QR code, Code 39 (LIB-NNNNN), EAN-13/EAN-8 (ISBN) e Code 128, chiude automaticamente la fotocamera a lettura riuscita e avvia immediatamente runDeskLookup() mostrando le azioni rapide sul volume; gestiti anche controllo HTTPS, errori permesso/dispositivo e chiusura con Escape o clic esterno
 

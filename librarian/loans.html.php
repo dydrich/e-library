@@ -238,6 +238,7 @@
 					<h3>Nessun risultato</h3>
 					<p>Nessun elemento corrisponde alla ricerca inserita.</p>
 				</div>
+				<?php include "../share/pagination.php"; ?>
 			<?php endif; ?>
 		</div>
 		<div id="right_col">

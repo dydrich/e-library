@@ -252,6 +252,7 @@
 					<h3>Nessun libro trovato</h3>
 					<p>Nessun volume corrisponde alla ricerca inserita.</p>
 				</div>
+				<?php include "../share/pagination.php"; ?>
 			<?php endif; ?>
 		</div>
 		<div id="right_col">

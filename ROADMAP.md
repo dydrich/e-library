@@ -95,7 +95,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Metadati libro (`isbn`, `pages`, `publication_year`, `language`, `synopsis`, `book_condition`) + lookup ISBN via Open Library (v0.9.8.4)
 - [x] Rinnovo prestiti (`renewLoan()` + impostazioni `rb_settings`) (v0.9.8.4.1)
 - [x] Stampa etichette QR/barcode (`LIB-NNNNN` + segnatura) e scansione rapida al banco (v0.9.8.5)
-- [ ] Paginazione server-side su cataloghi e storico prestiti
+- [x] Paginazione server-side su cataloghi e storico prestiti (v0.9.8.6)
 
 ### Fase 3 — Evoluzione
 - [ ] Copie multiple per opera
