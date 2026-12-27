@@ -70,6 +70,7 @@
                                         $settingHints = [
                                             'student_can_reserve' => 'Prenotazione autonoma studente (0 = disabilitato, 1 = abilitato)',
                                             'expert_reviews_auto_approve' => 'Recensioni degli esperti pubblicate senza moderazione (0 = no, 1 = sì)',
+                                            'teacher_reviews_auto_approve' => 'Recensioni dei docenti pubblicate senza moderazione (0 = no, 1 = sì)',
                                             'max_loans_per_student' => 'Prestiti/prenotazioni attivi massimi per studente',
                                             'reservation_days' => 'Giorni validità prenotazione prima della scadenza',
                                             'loan_days' => 'Durata standard del prestito (giorni)',

@@ -136,6 +136,16 @@ try {
 } catch (Throwable $ex) {
 }
 
+$myReviewsMap = [];
+$teacherAutoApprove = true;
+try {
+	$rm = new \elibrary\ReviewManager($db);
+	$rm->ensureSchema();
+	$myReviewsMap = $rm->getStudentReviewsMap($teacherUid);
+	$teacherAutoApprove = $rm->isTeacherAutoApproveEnabled();
+} catch (Throwable $ex) {
+}
+
 $pgBaseParams = [];
 if ($filterCid > 0) $pgBaseParams['cid'] = $filterCid;
 if ($onlyAvailable) $pgBaseParams['only'] = 'available';

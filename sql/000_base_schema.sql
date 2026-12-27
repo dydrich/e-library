@@ -244,6 +244,7 @@ CREATE TABLE IF NOT EXISTS `rb_reviews` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `bid` INT UNSIGNED NOT NULL,
   `student_uid` INT UNSIGNED NOT NULL,
+  `is_teacher` TINYINT(1) NOT NULL DEFAULT 0,
   `rating` TINYINT UNSIGNED NOT NULL,
   `comment` TEXT NOT NULL,
   `status` ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
@@ -442,4 +443,5 @@ INSERT IGNORE INTO `rb_settings` (`var`, `value`, `readonly`) VALUES
   ('max_renewals_per_loan', '1', 0),
   ('renewal_days', '15', 0),
   ('student_can_reserve', '0', 0),
-  ('expert_reviews_auto_approve', '0', 0);
+  ('expert_reviews_auto_approve', '0', 0),
+  ('teacher_reviews_auto_approve', '1', 0);

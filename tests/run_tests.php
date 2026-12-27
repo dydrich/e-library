@@ -188,6 +188,12 @@ assertTrue($rlmRef->hasMethod('getTargetsForLists'), 'ReadingListManager::getTar
 assertSame('Classi prime', \elibrary\ReadingListManager::formatYearLabel(1), 'formatYearLabel(1) = Classi prime');
 assertSame('Classi seconde', \elibrary\ReadingListManager::formatYearLabel(2), 'formatYearLabel(2) = Classi seconde');
 assertSame('Classi terze', \elibrary\ReadingListManager::formatYearLabel(3), 'formatYearLabel(3) = Classi terze');
+assertTrue(strpos($baseSql, '`is_teacher`') !== false, 'rb_reviews includes is_teacher');
+assertTrue(strpos($baseSql, "('teacher_reviews_auto_approve', '1', 0)") !== false, 'rb_settings seeds teacher_reviews_auto_approve = 1');
+assertTrue(is_file($root . '/sql/017_teacher_reviews.sql'), 'sql/017_teacher_reviews.sql exists');
+assertTrue(is_file($root . '/teacher/review_manager.php'), 'teacher/review_manager.php exists');
+assertTrue($revRef->hasMethod('isTeacherAutoApproveEnabled'), 'ReviewManager::isTeacherAutoApproveEnabled() exists');
+assertTrue($revRef->hasMethod('submitTeacherReview'), 'ReviewManager::submitTeacherReview() exists');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

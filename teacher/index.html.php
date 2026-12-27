@@ -96,13 +96,13 @@
 
 			<div class="admin_info_card" style="margin-bottom: 24px;">
 				<h2 class="admin_info_card_title">
-					<i class="material-icons" aria-hidden="true">construction</i>
-					<span>Prossimi moduli (v0.9.9)</span>
+					<i class="material-icons" aria-hidden="true">check_circle_outline</i>
+					<span>Area Docente completa (v0.9.9)</span>
 				</h2>
 				<p style="margin: 0; color: #546e7a; font-size: 0.95rem; line-height: 1.55;">
-					Il <strong>Catalogo in sola lettura</strong> e le <strong>Richieste di acquisto</strong> sono attivi (<code>0.9.9.2</code>).
-					Nei prossimi rilasci saranno disponibili le <strong>Liste di lettura condivise per classe/scuola</strong> (<code>0.9.9.3</code>) e le
-					<strong>Recensioni docente senza vincolo di prestito</strong> (<code>0.9.9.4</code>).
+					Tutti i moduli principali sono attivi: <strong>Catalogo in sola lettura</strong>, <strong>Richieste di acquisto</strong>,
+					<strong>Liste di lettura condivise</strong> (tutta la scuola, gradi o più classi) e
+					<strong>Recensioni docente senza vincolo di prestito</strong>.
 				</p>
 			</div>
 		</div>

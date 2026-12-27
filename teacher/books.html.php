@@ -211,6 +211,26 @@
 											</select>
 										</div>
 									<?php endif; ?>
+									<?php
+									$myRev = $myReviewsMap[$bid] ?? null;
+									$hasMyRev = ($myRev !== null);
+									?>
+									<div style="margin-top: 6px;">
+										<button
+											type="button"
+											class="admin_btn_ghost"
+											style="width: 100%; justify-content: center; padding: 5px 10px; font-size: 12px;<?php echo $hasMyRev ? ' color: #006064; border-color: #80deea; background: #f0fbfc;' : ''; ?>"
+											data-bid="<?php echo $bid; ?>"
+											data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
+											data-review-id="<?php echo $hasMyRev ? (int) $myRev['id'] : 0; ?>"
+											data-rating="<?php echo $hasMyRev ? (int) $myRev['rating'] : 0; ?>"
+											data-comment="<?php echo $hasMyRev ? htmlspecialchars((string) $myRev['comment'], ENT_QUOTES, 'UTF-8') : ''; ?>"
+											onclick="openTeacherReviewModal(this)"
+										>
+											<i class="material-icons" aria-hidden="true" style="font-size: 15px;">rate_review</i>
+											<span><?php echo $hasMyRev ? ('La tua recensione (' . (int) $myRev['rating'] . '★)') : 'Recensisci'; ?></span>
+										</button>
+									</div>
 								</div>
 							</div>
 						</div>
@@ -231,9 +251,78 @@
 		<div id="right_space"></div>
 	</div>
 	<?php include_once "../share/footer.php" ?>
+
+	<div id="teacher_review_backdrop" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 9998; align-items: center; justify-content: center; padding: 16px;">
+		<div style="background: #fff; border-radius: 14px; border-top: 4px solid #00838f; width: 100%; max-width: 520px; padding: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);">
+			<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+				<h3 id="tr_modal_title" style="margin: 0; font-size: 17px; color: #263238;">Recensione docente</h3>
+				<button type="button" onclick="closeTeacherReviewModal()" style="border: none; background: transparent; cursor: pointer; color: #607d8b; font-size: 20px;" aria-label="Chiudi">×</button>
+			</div>
+			<p id="tr_book_label" style="margin: 0 0 12px 0; font-size: 13px; color: #546e7a;"></p>
+			<div style="margin-bottom: 12px;">
+				<span style="display: block; font-size: 12px; font-weight: 600; color: #37474f; margin-bottom: 4px;">Valutazione *</span>
+				<div id="tr_stars" style="display: flex; gap: 6px; font-size: 28px; cursor: pointer; user-select: none;">
+					<?php for ($s = 1; $s <= 5; $s++): ?>
+						<span data-star="<?php echo $s; ?>" style="color: #cfd8dc;" onclick="setTeacherReviewRating(<?php echo $s; ?>)">★</span>
+					<?php endfor; ?>
+				</div>
+			</div>
+			<div style="margin-bottom: 8px;">
+				<label for="tr_comment" style="display: block; font-size: 12px; font-weight: 600; color: #37474f; margin-bottom: 4px;">Commento (max <?php echo \elibrary\ReviewManager::MAX_EXPERT_LENGTH; ?> caratteri)</label>
+				<textarea id="tr_comment" rows="5" maxlength="<?php echo \elibrary\ReviewManager::MAX_EXPERT_LENGTH; ?>" placeholder="Scrivi un consiglio di lettura per studenti e colleghi..." style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px; font-family: inherit;"></textarea>
+				<div style="display: flex; justify-content: space-between; font-size: 11px; color: #78909c; margin-top: 3px;">
+					<span><?php echo $teacherAutoApprove ? 'Pubblicazione diretta (auto-approvazione attiva).' : 'Sarà verificata dal bibliotecario prima della pubblicazione.'; ?></span>
+					<span id="tr_char_count">0 / <?php echo \elibrary\ReviewManager::MAX_EXPERT_LENGTH; ?></span>
+				</div>
+			</div>
+			<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px;">
+				<button type="button" id="tr_delete_btn" class="admin_btn_danger_ghost" style="display: none; padding: 6px 12px; font-size: 12px;" onclick="confirmDeleteTeacherReview()">Elimina</button>
+				<div style="display: flex; gap: 8px; margin-left: auto;">
+					<button type="button" class="admin_btn_ghost" onclick="closeTeacherReviewModal()">Annulla</button>
+					<button type="button" id="tr_save_btn" class="admin_btn_primary" onclick="submitTeacherReview()">Pubblica recensione</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
 	<script>
 		(function () {
+			var trBid = 0;
+			var trReviewId = 0;
+			var trRating = 0;
+			var pendingConfirmFn = null;
+			var trMaxLen = <?php echo (int) \elibrary\ReviewManager::MAX_EXPERT_LENGTH; ?>;
+
 			document.addEventListener('DOMContentLoaded', function () {
+				var okBtn = document.getElementById('okbutton');
+				var noBtn = document.getElementById('nobutton');
+				if (okBtn) {
+					okBtn.addEventListener('click', function () {
+						if (typeof pendingConfirmFn === 'function') {
+							var fn = pendingConfirmFn;
+							pendingConfirmFn = null;
+							if (typeof fade === 'function') {
+								fade('confirm', 'out', 100, 0);
+								fade('overlay', 'out', 100, 0);
+							}
+							fn();
+						}
+					});
+				}
+				if (noBtn) {
+					noBtn.addEventListener('click', function () {
+						pendingConfirmFn = null;
+					});
+				}
+
+				var commentEl = document.getElementById('tr_comment');
+				var countEl = document.getElementById('tr_char_count');
+				if (commentEl && countEl) {
+					commentEl.addEventListener('input', function () {
+						countEl.textContent = commentEl.value.length + ' / ' + trMaxLen;
+					});
+				}
+
 				var searchInput = document.getElementById('book_search');
 				var grid = document.getElementById('books_grid');
 				var emptyState = document.getElementById('books_search_empty');
@@ -259,6 +348,90 @@
 					applyFilter();
 				}
 			});
+
+			window.setTeacherReviewRating = function (n) {
+				trRating = n;
+				document.querySelectorAll('#tr_stars span').forEach(function (el) {
+					var val = parseInt(el.getAttribute('data-star') || '0', 10);
+					el.style.color = val <= n ? '#f59e0b' : '#cfd8dc';
+				});
+			};
+
+			window.openTeacherReviewModal = function (btn) {
+				trBid = parseInt(btn.getAttribute('data-bid') || '0', 10);
+				trReviewId = parseInt(btn.getAttribute('data-review-id') || '0', 10);
+				var title = btn.getAttribute('data-title') || '';
+				var rating = parseInt(btn.getAttribute('data-rating') || '0', 10);
+				var comment = btn.getAttribute('data-comment') || '';
+
+				document.getElementById('tr_modal_title').textContent = trReviewId > 0 ? 'Modifica recensione docente' : 'Nuova recensione docente';
+				document.getElementById('tr_book_label').textContent = title;
+				var commentEl = document.getElementById('tr_comment');
+				commentEl.value = comment;
+				document.getElementById('tr_char_count').textContent = comment.length + ' / ' + trMaxLen;
+				document.getElementById('tr_delete_btn').style.display = trReviewId > 0 ? 'inline-flex' : 'none';
+				window.setTeacherReviewRating(rating);
+				document.getElementById('teacher_review_backdrop').style.display = 'flex';
+			};
+
+			window.closeTeacherReviewModal = function () {
+				document.getElementById('teacher_review_backdrop').style.display = 'none';
+			};
+
+			window.submitTeacherReview = function () {
+				if (trRating < 1 || trRating > 5) {
+					j_alert('error', 'Seleziona una valutazione da 1 a 5 stelle.');
+					return;
+				}
+				var saveBtn = document.getElementById('tr_save_btn');
+				saveBtn.disabled = true;
+				var xhr = new XMLHttpRequest();
+				xhr.open('POST', 'review_manager.php', true);
+				xhr.responseType = 'json';
+				var fd = new FormData();
+				fd.append('action', 'submit');
+				fd.append('bid', trBid);
+				fd.append('rating', trRating);
+				fd.append('comment', document.getElementById('tr_comment').value || '');
+				xhr.onreadystatechange = function () {
+					if (xhr.readyState !== 4) return;
+					saveBtn.disabled = false;
+					var resp = xhr.response || {};
+					if (xhr.status === 200 && resp.status === 'ok') {
+						window.closeTeacherReviewModal();
+						j_alert('alert', resp.message || 'Recensione salvata.');
+						window.setTimeout(function () { window.location.reload(); }, 800);
+					} else {
+						j_alert('error', resp.message || 'Errore durante il salvataggio.');
+					}
+				};
+				xhr.send(fd);
+			};
+
+			window.confirmDeleteTeacherReview = function () {
+				if (!trReviewId) return;
+				pendingConfirmFn = function () {
+					var xhr = new XMLHttpRequest();
+					xhr.open('POST', 'review_manager.php', true);
+					xhr.responseType = 'json';
+					var fd = new FormData();
+					fd.append('action', 'delete');
+					fd.append('review_id', trReviewId);
+					xhr.onreadystatechange = function () {
+						if (xhr.readyState !== 4) return;
+						var resp = xhr.response || {};
+						if (xhr.status === 200 && resp.status === 'ok') {
+							window.closeTeacherReviewModal();
+							j_alert('alert', resp.message || 'Recensione eliminata.');
+							window.setTimeout(function () { window.location.reload(); }, 700);
+						} else {
+							j_alert('error', resp.message || 'Impossibile eliminare la recensione.');
+						}
+					};
+					xhr.send(fd);
+				};
+				j_alert('confirm', 'Eliminare definitivamente questa recensione?');
+			};
 
 			window.addBookToTeacherList = function (bid, selectEl) {
 				var listId = parseInt(selectEl.value || '0', 10);

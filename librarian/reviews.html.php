@@ -103,10 +103,11 @@
 					<?php foreach ($reviews as $rv):
 						$rid = (int) $rv['id'];
 						$st = (string) ($rv['status'] ?? 'pending');
+						$isTeacherRev = !empty($rv['is_teacher']);
 						$rating = max(1, min(5, (int) ($rv['rating'] ?? 0)));
 						$studentName = trim((string) ($rv['firstname'] ?? '') . ' ' . (string) ($rv['lastname'] ?? ''));
 						if ($studentName === '') {
-							$studentName = 'Studente #' . (int) ($rv['student_uid'] ?? 0);
+							$studentName = ($isTeacherRev ? 'Docente #' : 'Studente #') . (int) ($rv['student_uid'] ?? 0);
 						}
 						$classLabel = trim((string) ($rv['class_label'] ?? ''));
 						$comment = trim((string) ($rv['comment'] ?? ''));
@@ -119,6 +120,11 @@
 									<span class="rev_badge rev_badge--<?php echo htmlspecialchars($st, ENT_QUOTES, 'UTF-8'); ?>">
 										<?php echo htmlspecialchars($statusLabels[$st] ?? $st, ENT_QUOTES, 'UTF-8'); ?>
 									</span>
+									<?php if ($isTeacherRev): ?>
+										<span style="display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e0f7fa; color: #006064;">
+											Docente
+										</span>
+									<?php endif; ?>
 									<a href="book.php?book_id=<?php echo (int) $rv['bid']; ?>" style="font-weight: 600; color: #263238; text-decoration: none;">
 										<?php echo htmlspecialchars((string) $rv['title'], ENT_QUOTES, 'UTF-8'); ?>
 									</a>
@@ -127,7 +133,7 @@
 							</div>
 
 							<div class="rev_meta">
-								<span><strong>Studente:</strong> <?php echo htmlspecialchars($studentName, ENT_QUOTES, 'UTF-8'); ?><?php echo $classLabel !== '' ? (' (' . htmlspecialchars($classLabel, ENT_QUOTES, 'UTF-8') . ')') : ''; ?></span>
+								<span><strong><?php echo $isTeacherRev ? 'Docente:' : 'Studente:'; ?></strong> <?php echo htmlspecialchars($studentName, ENT_QUOTES, 'UTF-8'); ?><?php echo (!$isTeacherRev && $classLabel !== '') ? (' (' . htmlspecialchars($classLabel, ENT_QUOTES, 'UTF-8') . ')') : ''; ?></span>
 								<?php if (!empty($rv['inventory'])): ?>
 									<span><strong>Inventario:</strong> <?php echo htmlspecialchars((string) $rv['inventory'], ENT_QUOTES, 'UTF-8'); ?></span>
 								<?php endif; ?>

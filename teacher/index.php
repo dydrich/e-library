@@ -39,7 +39,7 @@ try {
 }
 
 try {
-	$rvStmt = $db->prepare("SELECT COUNT(*) AS cnt FROM rb_reviews WHERE uid = ?");
+	$rvStmt = $db->prepare("SELECT COUNT(*) AS cnt FROM rb_reviews WHERE student_uid = ?");
 	$rvStmt->bind_param("i", $teacherUid);
 	$rvStmt->execute();
 	$rvRes = $rvStmt->get_result();

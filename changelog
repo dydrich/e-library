@@ -1,3 +1,8 @@
+0.9.9.4
+implementate le recensioni del docente senza vincolo di prestito preventivo (fino a 3000 caratteri, contrassegnate con is_teacher = 1 e badge "Docente"): migrazione sql/017_teacher_reviews.sql, aggiornamento sql/000_base_schema.sql, ReviewManager::ensureSchema(), isTeacherAutoApproveEnabled() e submitTeacherReview()
+aggiunta impostazione teacher_reviews_auto_approve in rb_settings con valore predefinito 1 (pubblicazione immediata senza moderazione), esposta in admin/settings.html.php con descrizione in italiano
+aggiunti endpoint teacher/review_manager.php, pulsante "Recensisci" + modale 1–5 stelle/3000 caratteri in teacher/books.php / books.html.php, badge cyan "Docente" in librarian/reviews.html.php e corretto nome colonna student_uid nel contatore recensioni di teacher/index.php
+
 0.9.9.3-2
 aggiunti destinatari multipli (gradi/anni e più classi contemporaneamente, oltre a "Tutta la scuola") per le liste di lettura del docente: nuova tabella rb_reading_list_targets (sql/016_reading_list_targets.sql, sql/000_base_schema.sql e auto-migrazione in ReadingListManager::ensureSchema()) con retrocompatibilità verso target_class_id
 aggiunti ReadingListManager::formatYearLabel() e getTargetsForLists(), estesi createTeacherList(), updateListSharing(), getSharedListsForStudent($cid, $year), getSharedListBooks($listId, $cid, $year) e deleteList()

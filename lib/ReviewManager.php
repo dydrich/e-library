@@ -33,6 +33,7 @@ class ReviewManager {
 					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
 					bid INT UNSIGNED NOT NULL,
 					student_uid INT UNSIGNED NOT NULL,
+					is_teacher TINYINT(1) NOT NULL DEFAULT 0,
 					rating TINYINT UNSIGNED NOT NULL,
 					comment TEXT NOT NULL,
 					status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
@@ -58,6 +59,14 @@ class ReviewManager {
 				}
 			} catch (\Throwable $ignore) {}
 
+			// Safely add is_teacher column for teacher reviews
+			try {
+				$tColRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_reviews LIKE 'is_teacher'");
+				if (!$tColRes || $tColRes->num_rows === 0) {
+					$this->db->executeUpdate("ALTER TABLE rb_reviews ADD COLUMN is_teacher TINYINT(1) NOT NULL DEFAULT 0 AFTER student_uid");
+				}
+			} catch (\Throwable $ignore) {}
+
 			// Seed expert_reviews_auto_approve setting (default 0 = moderation required)
 			try {
 				$chk = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_settings WHERE var = 'expert_reviews_auto_approve'");
@@ -71,6 +80,23 @@ class ReviewManager {
 					$ins->close();
 					if (isset($_SESSION['__config__']) && is_array($_SESSION['__config__'])) {
 						$_SESSION['__config__']['expert_reviews_auto_approve'] = '0';
+					}
+				}
+			} catch (\Throwable $ignore) {}
+
+			// Seed teacher_reviews_auto_approve setting (default 1 = published immediately)
+			try {
+				$chk = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_settings WHERE var = 'teacher_reviews_auto_approve'");
+				$chk->execute();
+				$res = $chk->get_result();
+				$row = $res ? $res->fetch_assoc() : null;
+				$chk->close();
+				if (!$row || (int) $row['cnt'] === 0) {
+					$ins = $this->db->prepare("INSERT INTO rb_settings (var, value, readonly) VALUES ('teacher_reviews_auto_approve', '1', 0)");
+					$ins->execute();
+					$ins->close();
+					if (isset($_SESSION['__config__']) && is_array($_SESSION['__config__'])) {
+						$_SESSION['__config__']['teacher_reviews_auto_approve'] = '1';
 					}
 				}
 			} catch (\Throwable $ignore) {}
@@ -92,6 +118,22 @@ class ReviewManager {
 			return ((int) trim((string) $val)) === 1;
 		} catch (\Throwable $e) {
 			return false;
+		}
+	}
+
+	/**
+	 * Reads whether reviews written by teachers bypass moderation (default enabled).
+	 */
+	public function isTeacherAutoApproveEnabled(): bool {
+		$this->ensureSchema();
+		try {
+			$res = $this->db->executeQuery("SELECT value FROM rb_settings WHERE var = 'teacher_reviews_auto_approve' LIMIT 1");
+			if ($res && ($row = $res->fetch_assoc())) {
+				return ((int) trim((string) $row['value'])) === 1;
+			}
+			return true;
+		} catch (\Throwable $e) {
+			return true;
 		}
 	}
 
@@ -210,6 +252,71 @@ class ReviewManager {
 	}
 
 	/**
+	 * Inserts or updates a teacher's review for any catalog book (no prior loan required).
+	 * Supports up to MAX_EXPERT_LENGTH characters, marks is_teacher = 1, and honors teacher_reviews_auto_approve (default 1).
+	 */
+	public function submitTeacherReview(int $teacherUid, int $bid, int $rating, string $comment = ''): array {
+		$this->ensureSchema();
+		$rating = (int) $rating;
+		$comment = trim($comment);
+
+		if (mb_strlen($comment, 'UTF-8') > self::MAX_EXPERT_LENGTH) {
+			$comment = mb_substr($comment, 0, self::MAX_EXPERT_LENGTH, 'UTF-8');
+		}
+
+		if ($bid <= 0 || $teacherUid <= 0) {
+			return ['ok' => false, 'message' => 'Dati non validi.'];
+		}
+		if ($rating < 1 || $rating > 5) {
+			return ['ok' => false, 'message' => 'Seleziona una valutazione da 1 a 5 stelle.'];
+		}
+
+		$autoApprove = $this->isTeacherAutoApproveEnabled();
+		$initialStatus = $autoApprove ? 'approved' : 'pending';
+
+		try {
+			if ($autoApprove) {
+				$stmt = $this->db->prepare("
+					INSERT INTO rb_reviews (bid, student_uid, is_teacher, rating, comment, status, created_at, moderated_by_uid, moderated_at)
+					VALUES (?, ?, 1, ?, ?, 'approved', NOW(), NULL, NOW())
+					ON DUPLICATE KEY UPDATE
+						is_teacher = 1,
+						rating = VALUES(rating),
+						comment = VALUES(comment),
+						status = 'approved',
+						moderated_by_uid = NULL,
+						moderated_at = NOW()
+				");
+			} else {
+				$stmt = $this->db->prepare("
+					INSERT INTO rb_reviews (bid, student_uid, is_teacher, rating, comment, status, created_at)
+					VALUES (?, ?, 1, ?, ?, 'pending', NOW())
+					ON DUPLICATE KEY UPDATE
+						is_teacher = 1,
+						rating = VALUES(rating),
+						comment = VALUES(comment),
+						status = 'pending',
+						moderated_by_uid = NULL,
+						moderated_at = NULL
+				");
+			}
+			$stmt->bind_param("iiis", $bid, $teacherUid, $rating, $comment);
+			$stmt->execute();
+			$stmt->close();
+
+			return [
+				'ok' => true,
+				'status' => $initialStatus,
+				'message' => $autoApprove
+					? 'Recensione docente pubblicata.'
+					: 'Recensione docente inviata ed in attesa di moderazione.',
+			];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante il salvataggio della recensione.'];
+		}
+	}
+
+	/**
 	 * Returns a map bid => review row for the given student.
 	 */
 	public function getStudentReviewsMap(int $studentUid): array {
@@ -281,14 +388,14 @@ class ReviewManager {
 		$rows = [];
 		try {
 			$stmt = $this->db->prepare("
-				SELECT r.id, r.bid, r.rating, r.comment, r.created_at,
+				SELECT r.id, r.bid, r.is_teacher, r.rating, r.comment, r.created_at,
 				       u.firstname, u.lastname,
 				       CONCAT(c.year, c.section) AS class_label
 				FROM rb_reviews r
 				LEFT JOIN rb_users u ON u.uid = r.student_uid
 				LEFT JOIN rb_classes c ON c.cid = u.class
 				WHERE r.bid = ? AND r.status = 'approved'
-				ORDER BY r.id DESC
+				ORDER BY r.is_teacher DESC, r.id DESC
 				LIMIT ?
 			");
 			$stmt->bind_param("ii", $bid, $limit);
