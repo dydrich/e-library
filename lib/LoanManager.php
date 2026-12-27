@@ -370,6 +370,108 @@ class LoanManager {
 	}
 
 	/**
+	 * Read-only summary report of active loans, reservations, and overdue items for a class.
+	 * Returns ['students' => array, 'summary' => array].
+	 */
+	public function getClassLoansReport(int $cid): array {
+		$this->expireStaleReservations();
+		$students = [];
+		$summary = [
+			'total_students' => 0,
+			'students_with_loans' => 0,
+			'active_loans' => 0,
+			'reserved_loans' => 0,
+			'overdue_loans' => 0,
+		];
+		if ($cid <= 0) {
+			return ['students' => [], 'summary' => $summary];
+		}
+		try {
+			$stmt = $this->db->prepare("
+				SELECT u.uid, u.firstname, u.lastname, u.username, u.active
+				FROM rb_users u
+				WHERE u.class = ?
+				ORDER BY u.lastname ASC, u.firstname ASC
+			");
+			$stmt->bind_param("i", $cid);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$uid = (int) $row['uid'];
+					$row['uid'] = $uid;
+					$row['reserved_count'] = 0;
+					$row['active_count'] = 0;
+					$row['overdue_count'] = 0;
+					$row['total_open'] = 0;
+					$row['open_books'] = [];
+					$students[$uid] = $row;
+				}
+			}
+			$stmt->close();
+
+			$summary['total_students'] = count($students);
+
+			if (count($students) > 0) {
+				$lStmt = $this->db->prepare("
+					SELECT l.id, l.bid, l.student_uid, l.status, l.requested_at, l.expires_at, l.loaned_at, l.due_date,
+					       b.title, b.author, b.inventory_code,
+					       CASE
+					           WHEN l.status = 'active' AND l.due_date IS NOT NULL AND l.due_date < NOW() THEN 1
+					           ELSE 0
+					       END AS is_overdue,
+					       CASE
+					           WHEN l.status = 'active' AND l.due_date IS NOT NULL AND l.due_date < NOW() THEN DATEDIFF(NOW(), l.due_date)
+					           ELSE 0
+					       END AS days_overdue
+					FROM rb_loans l
+					INNER JOIN rb_books b ON b.bid = l.bid
+					INNER JOIN rb_users u ON u.uid = l.student_uid
+					WHERE u.class = ? AND l.status IN ('reserved', 'active')
+					ORDER BY is_overdue DESC, l.due_date ASC, l.id DESC
+				");
+				$lStmt->bind_param("i", $cid);
+				$lStmt->execute();
+				$lRes = $lStmt->get_result();
+				if ($lRes) {
+					while ($lr = $lRes->fetch_assoc()) {
+						$suid = (int) $lr['student_uid'];
+						if (!isset($students[$suid])) {
+							continue;
+						}
+						$isOverdue = ((int) ($lr['is_overdue'] ?? 0) === 1);
+						$lr['is_overdue'] = $isOverdue;
+						$lr['days_overdue'] = max(0, (int) ($lr['days_overdue'] ?? 0));
+						if ($lr['status'] === self::STATUS_RESERVED) {
+							$students[$suid]['reserved_count']++;
+							$summary['reserved_loans']++;
+						} else if ($lr['status'] === self::STATUS_ACTIVE) {
+							$students[$suid]['active_count']++;
+							$summary['active_loans']++;
+							if ($isOverdue) {
+								$students[$suid]['overdue_count']++;
+								$summary['overdue_loans']++;
+							}
+						}
+						$students[$suid]['total_open']++;
+						$students[$suid]['open_books'][] = $lr;
+					}
+				}
+				$lStmt->close();
+			}
+
+			foreach ($students as $st) {
+				if ($st['total_open'] > 0) {
+					$summary['students_with_loans']++;
+				}
+			}
+		} catch (\Throwable $e) {
+			// Return whatever was loaded
+		}
+		return ['students' => array_values($students), 'summary' => $summary];
+	}
+
+	/**
 	 * Creates a reservation on behalf of a classmate.
 	 * Returns ['ok' => bool, 'message' => string, 'loan_id' => int|null].
 	 */

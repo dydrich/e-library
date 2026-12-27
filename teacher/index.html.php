@@ -97,12 +97,13 @@
 			<div class="admin_info_card" style="margin-bottom: 24px;">
 				<h2 class="admin_info_card_title">
 					<i class="material-icons" aria-hidden="true">check_circle_outline</i>
-					<span>Area Docente completa (v0.9.9)</span>
+					<span>Area Docente completa (v0.9.11)</span>
 				</h2>
 				<p style="margin: 0; color: #546e7a; font-size: 0.95rem; line-height: 1.55;">
-					Tutti i moduli principali sono attivi: <strong>Catalogo in sola lettura</strong>, <strong>Richieste di acquisto</strong>,
-					<strong>Liste di lettura condivise</strong> (tutta la scuola, gradi o più classi) e
-					<strong>Recensioni docente senza vincolo di prestito</strong>.
+					Tutti i moduli sono attivi: <strong>Catalogo in sola lettura</strong>, <strong>Richieste di acquisto</strong>,
+					<strong>Liste di lettura condivise</strong> (tutta la scuola, gradi o più classi),
+					<strong>Recensioni docente senza vincolo di prestito</strong> e
+					<a href="class_loans.php" style="color: #006064; font-weight: 600;">Prestiti e ritardi classe</a>.
 				</p>
 			</div>
 		</div>

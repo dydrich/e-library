@@ -1,3 +1,7 @@
+0.9.11
+aggiunta vista sintetica in sola lettura di prestiti, prenotazioni e ritardi per classe nell'Area Docente: nuovo metodo LoanManager::getClassLoansReport($cid) con conteggio giorni di ritardo, nuove pagine teacher/class_loans.php e teacher/class_loans.html.php (selettore classe, KPI riepilogativi, filtri Tutti/Con prestiti/In ritardo, ricerca rapida e pulsante Stampa con @media print)
+aggiornati teacher/menu.php, teacher/index.html.php, ROADMAP.md (sistemata anche la nota obsoleta sulla riga Studente) e tests/run_tests.php
+
 0.9.10.3
 completata autenticazione a due fattori (2FA): pagina personale di gestione account_2fa.php / account_2fa.html.php e endpoint AJAX account_2fa_manager.php (attivazione con QR code tramite qrcode-generator@1.4.4 e segreto testuale, verifica codice iniziale, 8 codici di recupero monouso con copia/stampa, rigenerazione e disattivazione con conferma), link "Sicurezza (2FA)" nel menu profilo (share/footer.php)
 esposta policy two_factor_mode in admin/settings.php / settings.html.php con descrizione in italiano, aggiunti badge "2FA" e azione "Reset 2FA" (con j_alert confirm) in admin/users.php, admin/users.html.php e admin/user_manager.php; aggiornati ROADMAP.md e tests/run_tests.php

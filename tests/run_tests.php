@@ -173,9 +173,10 @@ require_once $root . '/lib/functions.lib.php';
 assertSame('cyan', getTheme('teacher'), "getTheme('teacher') = cyan");
 assertTrue(strpos($baseSql, "(5, 'teacher')") !== false, "Schema seeds rb_roles (5, 'teacher')");
 assertTrue(is_file($root . '/sql/014_add_teacher_role.sql'), 'sql/014_add_teacher_role.sql exists');
-foreach (['teacher/_bootstrap.php', 'teacher/menu.php', 'teacher/index.php', 'teacher/index.html.php', 'teacher/books.php', 'teacher/books.html.php', 'teacher/book_requests.php', 'teacher/book_requests.html.php', 'teacher/book_request_manager.php', 'teacher/lists.php', 'teacher/lists.html.php', 'teacher/list_manager.php'] as $tf) {
+foreach (['teacher/_bootstrap.php', 'teacher/menu.php', 'teacher/index.php', 'teacher/index.html.php', 'teacher/books.php', 'teacher/books.html.php', 'teacher/book_requests.php', 'teacher/book_requests.html.php', 'teacher/book_request_manager.php', 'teacher/lists.php', 'teacher/lists.html.php', 'teacher/list_manager.php', 'teacher/class_loans.php', 'teacher/class_loans.html.php'] as $tf) {
 	assertTrue(is_file($root . '/' . $tf), "{$tf} exists");
 }
+assertTrue($loanRef->hasMethod('getClassLoansReport'), 'LoanManager::getClassLoansReport() exists');
 foreach (['createTeacherList', 'updateListSharing', 'getSharedListsForStudent', 'getSharedListBooks'] as $m) {
 	assertTrue($rlmRef->hasMethod($m), "ReadingListManager::{$m}() exists");
 }
