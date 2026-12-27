@@ -1,3 +1,6 @@
+1.0
+rilascio stabile v1.0: include tutte le funzionalità delle Fasi 1–4 della roadmap, Area Docente completa (v0.9.9–v0.9.11), vista compatta (v0.9.9.5), autenticazione a due fattori 2FA con TOTP, codici di recupero e fallback Email OTP (v0.9.10), e report sintetico stampabile/CSV per il bibliotecario di classe (v0.9.12)
+
 0.9.12
 aggiunto report sintetico stampabile ed esportabile in CSV nell'area Bibliotecario di classe (class_librarian/report.php, class_librarian/report.html.php): riusa LoanManager::getClassLoansReport() con isolamento di classe ($managedCid), KPI riepilogativi, filtri Tutti/Con prestiti/In ritardo, ricerca rapida, stampa ottimizzata (@media print con intestazione dedicata) ed export CSV UTF-8 BOM compatibile Excel senza esporre email altrui; aggiornati class_librarian/menu.php, ROADMAP.md e tests/run_tests.php
 
