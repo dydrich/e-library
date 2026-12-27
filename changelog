@@ -1,3 +1,6 @@
+0.9.8.7.5-1
+rinnovato import massivo studenti da CSV in Area Amministrazione (admin/insert_users.php, admin/insert_users.html.php): email e classe obbligatorie (verifica esistenza classe e validità email), nome e cognome facoltativi, rimosso vecchio uploader iframe (che aveva discordanza tra separatore ';' documentato e ',' nel codice), aggiunti modello CSV scaricabile (?export=template), auto-rilevamento separatore/BOM UTF-8, alias intestazioni italiano/inglese, scelta stato iniziale account, salto email duplicate e modalità simulazione (dry-run) con anteprima e log credenziali
+
 0.9.8.7.5
 aggiunta pagina Import / Export e Reportistica in Area Biblioteca (librarian/import_export.php, import_export.html.php e voce "Import / Export" in librarian/menu.php)
 export CSV compatibili Excel (UTF-8 con BOM, separatore ';', protezione da formula injection): catalogo completo, prestiti attivi/prenotazioni, ritardi per classe, inventario annuale e modello CSV pronto per l'importazione
