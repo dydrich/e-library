@@ -200,6 +200,7 @@ require_once $root . '/lib/Venue.php';
 $venueRef = new ReflectionClass(\elibrary\Venue::class);
 assertTrue($venueRef->hasMethod('getRoomsNumber'), 'Venue::getRoomsNumber() exists');
 assertTrue($venueRef->hasMethod('getRooomsNumber'), 'Venue::getRooomsNumber() deprecated alias kept');
+assertTrue(is_file($root . '/share/view_mode_toggle.php'), 'share/view_mode_toggle.php exists');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

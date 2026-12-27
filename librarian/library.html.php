@@ -9,10 +9,10 @@
 	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
 	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
 	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('librarian') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
-	<link rel="stylesheet" href="../css/base/reg.css?v=14" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" href="../css/base/reg.css?v=15" type="text/css" media="screen,projection" />
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
-	<script type="application/javascript" src="../js/page.js"></script>
+	<script type="application/javascript" src="../js/page.js?v=2"></script>
 </head>
 <body class="admin_dash_body">
 <div id="page" class="page admin_dash_page">
@@ -88,6 +88,7 @@
 					<i class="material-icons" aria-hidden="true">search</i>
 					<input type="search" id="book_search" placeholder="Cerca per titolo, autore, tag, editore o codice..." aria-label="Cerca libri">
 				</div>
+				<?php $viewToggleKey = 'elibrary_view_librarian_books'; include "../share/view_mode_toggle.php"; ?>
 			</div>
 
 			<?php if (count($books) === 0): ?>
@@ -109,6 +110,7 @@
 				</div>
 			<?php else: ?>
 				<div class="lib_books_grid" id="books_grid">
+					<script>try{if(localStorage.getItem('elibrary_view_librarian_books')==='compact'){document.getElementById('books_grid').classList.add('is_compact');}}catch(e){}</script>
 					<?php foreach ($books as $row):
 						$bid = (int) $row['bid'];
 						$title = (string) ($row['title'] ?? 'Senza titolo');

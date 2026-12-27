@@ -646,3 +646,52 @@ var scroll_button = function (btn) {
         }
     });
 })();
+
+/**
+ * Shared grid/compact view mode toggle with per-view localStorage persistence.
+ * Default is always 'grid' (existing card layout).
+ */
+window.initViewModeToggle = function (options) {
+    if (!options || !options.targetId || !options.storageKey) {
+        return;
+    }
+    var target = document.getElementById(options.targetId);
+    if (!target) {
+        return;
+    }
+    var storageKey = String(options.storageKey);
+    var buttons = options.toggleSelector
+        ? document.querySelectorAll(options.toggleSelector)
+        : [];
+
+    function applyMode(mode) {
+        var isCompact = (mode === 'compact');
+        target.classList.toggle('is_compact', isCompact);
+        for (var i = 0; i < buttons.length; i++) {
+            var b = buttons[i];
+            var active = (b.getAttribute('data-view-mode') === (isCompact ? 'compact' : 'grid'));
+            b.classList.toggle('is_active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+    }
+
+    var saved = 'grid';
+    try {
+        var raw = window.localStorage.getItem(storageKey);
+        if (raw === 'compact' || raw === 'grid') {
+            saved = raw;
+        }
+    } catch (e) {}
+    applyMode(saved);
+
+    for (var j = 0; j < buttons.length; j++) {
+        buttons[j].addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var mode = this.getAttribute('data-view-mode') === 'compact' ? 'compact' : 'grid';
+            applyMode(mode);
+            try {
+                window.localStorage.setItem(storageKey, mode);
+            } catch (e) {}
+        });
+    }
+};

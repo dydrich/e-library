@@ -1,3 +1,7 @@
+0.9.9.5
+aggiunta vista "compatta" (una riga per elemento, senza copertina per i libri e senza avatar grande per utenti/alunni) mantenendo la vista a schede come default: stili centralizzati in css/base/reg.css, helper window.initViewModeToggle() in js/page.js e partial riutilizzabile share/view_mode_toggle.php con preferenze separate in localStorage e anti-flash al caricamento
+toggle Griglia/Compatta attivato su tutti i cataloghi libri (librarian/library.html.php, student/books.html.php, class_librarian/catalog.html.php, teacher/books.html.php), sulla lista utenti (admin/users.html.php) e sugli elenchi alunni di classe (admin/class_students.html.php); aggiornati cache-busting (reg.css?v=15, page.js?v=2), ROADMAP.md e tests/run_tests.php
+
 0.9.9.4-1
 pulizia debito tecnico minore (sezioni 3.A e 3.C della ROADMAP): rimossi file legacy non referenziati login.php e login.html.php (il login attivo usa index.php -> do_login.php)
 rese compatibili le entità legacy con entrambi i wrapper DB (MySQLDataLoader e MySQLConnection): Archive::normalizeSingleRow() in Room::loadFields() e Venue::loadFields(), rimosso typehint rigido MySQLDataLoader in SchoolClass::__construct(), e aggiunto alias Venue::getRoomsNumber() (mantenendo getRooomsNumber() deprecato)
