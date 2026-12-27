@@ -90,6 +90,7 @@ class LoanManager {
 				'loan_days' => '30',
 				'max_renewals_per_loan' => '1',
 				'renewal_days' => '15',
+				'student_can_reserve' => '0',
 			];
 			$checkStmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_settings WHERE var = ?");
 			$insStmt = $this->db->prepare("INSERT INTO rb_settings (var, value, readonly) VALUES (?, ?, 0)");
@@ -126,18 +127,21 @@ class LoanManager {
 			'loan_days' => 30,
 			'max_renewals_per_loan' => 1,
 			'renewal_days' => 15,
+			'student_can_reserve' => 0,
 		];
 		try {
 			$res = $this->db->executeQuery("
 				SELECT var, value
 				FROM rb_settings
-				WHERE var IN ('max_loans_per_student', 'reservation_days', 'loan_days', 'max_renewals_per_loan', 'renewal_days')
+				WHERE var IN ('max_loans_per_student', 'reservation_days', 'loan_days', 'max_renewals_per_loan', 'renewal_days', 'student_can_reserve')
 			");
 			if ($res) {
 				while ($row = $res->fetch_assoc()) {
 					$key = (string) $row['var'];
 					$val = (int) trim((string) $row['value']);
-					if ($key === 'max_loans_per_student' || $key === 'max_renewals_per_loan') {
+					if ($key === 'student_can_reserve') {
+						$config[$key] = ($val === 1) ? 1 : 0;
+					} else if ($key === 'max_loans_per_student' || $key === 'max_renewals_per_loan') {
 						$config[$key] = max(0, $val);
 					} else if ($val > 0) {
 						$config[$key] = $val;

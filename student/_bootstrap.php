@@ -9,12 +9,14 @@ $loanManager->ensureSchema();
 $loanManager->expireStaleReservations();
 
 $studentUid = (int) $user->getUid();
+$studentCid = 0;
 $studentClassCode = '';
 $loanConfig = $loanManager->getConfig();
+$canSelfReserve = !empty($loanConfig['student_can_reserve']);
 
 try {
 	$clsStmt = $db->prepare("
-		SELECT c.year, c.section
+		SELECT u.class AS cid, c.year, c.section
 		FROM rb_users u
 		LEFT JOIN rb_classes c ON c.cid = u.class
 		WHERE u.uid = ?
@@ -24,6 +26,7 @@ try {
 	$clsStmt->execute();
 	$clsRes = $clsStmt->get_result();
 	if ($clsRes && ($clsRow = $clsRes->fetch_assoc())) {
+		$studentCid = (int) ($clsRow['cid'] ?? 0);
 		$studentClassCode = trim((string) ($clsRow['year'] ?? '') . (string) ($clsRow['section'] ?? ''));
 	}
 	$clsStmt->close();

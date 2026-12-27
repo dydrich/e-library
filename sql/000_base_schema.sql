@@ -356,4 +356,5 @@ INSERT IGNORE INTO `rb_settings` (`var`, `value`, `description`) VALUES
   ('reservation_expiry_days', '5', 'Giorni di validità di una prenotazione prima della scadenza automatica'),
   ('max_active_loans_per_student', '2', 'Numero massimo di prestiti/prenotazioni attivi contemporaneamente per studente'),
   ('max_renewals_per_loan', '1', 'Numero massimo di rinnovi per prestito (0 = disabilitato)'),
-  ('renewal_days', '15', 'Giorni di estensione concessi per ogni rinnovo');
+  ('renewal_days', '15', 'Giorni di estensione concessi per ogni rinnovo'),
+  ('student_can_reserve', '0', 'Consente agli studenti di prenotare libri in autonomia (0 = disabilitato, 1 = abilitato)');

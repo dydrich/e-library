@@ -34,7 +34,11 @@
 							echo ' nella categoria <strong>' . htmlspecialchars($categories[$filterCid]['category'], ENT_QUOTES, 'UTF-8') . '</strong>';
 						}
 						?>
-						· Per prenotare un volume disponibile rivolgiti al bibliotecario della tua classe o al docente bibliotecario.
+						<?php if (!empty($canSelfReserve)): ?>
+							· Puoi prenotare direttamente i volumi disponibili cliccando su <strong>Prenota</strong>.
+						<?php else: ?>
+							· Per prenotare un volume disponibile rivolgiti al bibliotecario della tua classe o al docente bibliotecario.
+						<?php endif; ?>
 					</p>
 				</div>
 				<a href="loans.php" class="admin_btn_ghost">
@@ -200,6 +204,19 @@
 											<?php endforeach; ?>
 										</div>
 									<?php endif; ?>
+									<?php if (!empty($canSelfReserve) && $statusKey === 'available'): ?>
+										<div style="margin-top: 8px;">
+											<button
+												type="button"
+												class="admin_btn_primary"
+												style="width: 100%; justify-content: center; padding: 6px 12px; font-size: 13px;"
+												onclick="reserveStudentBook(<?php echo $bid; ?>, <?php echo htmlspecialchars(json_encode($title), ENT_QUOTES, 'UTF-8'); ?>, this)"
+											>
+												<i class="material-icons" aria-hidden="true" style="font-size: 16px;">bookmark_add</i>
+												<span>Prenota</span>
+											</button>
+										</div>
+									<?php endif; ?>
 								</div>
 							</div>
 						</div>
@@ -249,6 +266,30 @@
 				}
 			});
 		})();
+		<?php if (!empty($canSelfReserve)): ?>
+		function reserveStudentBook(bid, title, btn) {
+			if (!window.confirm('Vuoi prenotare "' + title + '"?')) return;
+			if (btn) btn.disabled = true;
+			var fd = new FormData();
+			fd.append('action', 'create_reservation');
+			fd.append('bid', bid);
+			var xhr = new XMLHttpRequest();
+			xhr.open('POST', 'reservation_manager.php', true);
+			xhr.onreadystatechange = function () {
+				if (xhr.readyState !== 4) return;
+				if (btn) btn.disabled = false;
+				var res = null;
+				try { res = JSON.parse(xhr.responseText); } catch (e) {}
+				if (res && res.status === 'ok') {
+					j_alert('alert', res.message || 'Prenotazione registrata.');
+					setTimeout(function () { window.location.reload(); }, 800);
+				} else {
+					j_alert('error', (res && res.message) ? res.message : 'Errore durante la prenotazione.');
+				}
+			};
+			xhr.send(fd);
+		}
+		<?php endif; ?>
 	</script>
 </div>
 </body>

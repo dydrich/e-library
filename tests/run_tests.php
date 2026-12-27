@@ -117,6 +117,8 @@ foreach ($requiredTables as $tbl) {
 assertTrue(strpos($baseSql, '`renewals_count`') !== false, 'rb_loans includes renewals_count');
 assertTrue(strpos($baseSql, '`work_id`') !== false, 'rb_books includes work_id');
 assertTrue(strpos($baseSql, '`book_condition`') !== false, 'rb_books includes book_condition');
+assertTrue(strpos($baseSql, "'student_can_reserve'") !== false, 'rb_settings seeds student_can_reserve');
+assertTrue(is_file($root . '/student/reservation_manager.php'), 'student/reservation_manager.php exists');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage
