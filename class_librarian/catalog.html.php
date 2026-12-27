@@ -239,8 +239,36 @@
 										<i class="material-icons" aria-hidden="true">visibility</i>
 										<span>Gestisci in classe</span>
 									</a>
+									<button
+										type="button"
+										class="admin_btn_ghost js-open-reserve"
+										data-mode="create_hold"
+										data-bid="<?php echo $bid; ?>"
+										data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
+										data-author="<?php echo htmlspecialchars($author, ENT_QUOTES, 'UTF-8'); ?>"
+										data-inventory="<?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?>"
+										data-location="<?php echo htmlspecialchars($locationText, ENT_QUOTES, 'UTF-8'); ?>"
+										data-cover="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>"
+										title="Metti un altro compagno in lista d'attesa"
+									>
+										<i class="material-icons" aria-hidden="true">hourglass_empty</i>
+									</button>
 								<?php else: ?>
-									<span class="loan_badge loan_badge--muted" style="width: 100%; justify-content: center;">Non disponibile</span>
+									<button
+										type="button"
+										class="admin_btn_soft js-open-reserve"
+										style="flex: 1; justify-content: center;"
+										data-mode="create_hold"
+										data-bid="<?php echo $bid; ?>"
+										data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
+										data-author="<?php echo htmlspecialchars($author, ENT_QUOTES, 'UTF-8'); ?>"
+										data-inventory="<?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?>"
+										data-location="<?php echo htmlspecialchars($locationText, ENT_QUOTES, 'UTF-8'); ?>"
+										data-cover="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>"
+									>
+										<i class="material-icons" aria-hidden="true">hourglass_empty</i>
+										<span>Lista d'attesa</span>
+									</button>
 								<?php endif; ?>
 							</div>
 						</div>
@@ -343,9 +371,43 @@
 			var studentSelect = null;
 			var notesInput = null;
 			var submitBtn = null;
+			var modalMode = 'reserve';
+			var defaultTitleText = 'Prenota per un compagno';
+			var defaultSubmitText = 'Conferma prenotazione';
+			var defaultHintHtml = '';
 
 			var openModal = function (btn) {
 				if (!modal || !backdrop) return;
+				modalMode = (btn.getAttribute('data-mode') === 'create_hold') ? 'create_hold' : 'reserve';
+				var isHold = (modalMode === 'create_hold');
+				var titleEl = document.getElementById('res_modal_title');
+				var hintEl = modal.querySelector('.cl_modal_hint span');
+				var submitSpan = submitBtn ? submitBtn.querySelector('span') : null;
+				if (titleEl) {
+					titleEl.textContent = isHold ? 'Metti in lista d\'attesa' : defaultTitleText;
+				}
+				if (submitSpan) {
+					submitSpan.textContent = isHold ? 'Aggiungi in coda' : defaultSubmitText;
+				}
+				if (hintEl) {
+					if (!defaultHintHtml) defaultHintHtml = hintEl.innerHTML;
+					hintEl.innerHTML = isHold
+						? 'Quando il libro verrà restituito, passerà <strong>automaticamente</strong> al primo studente in lista d\'attesa (ordine FIFO).'
+						: defaultHintHtml;
+				}
+				if (studentSelect) {
+					for (var i = 0; i < studentSelect.options.length; i++) {
+						var opt = studentSelect.options[i];
+						if (!opt.hasAttribute('data-orig-disabled')) {
+							opt.setAttribute('data-orig-disabled', opt.disabled ? '1' : '0');
+						}
+						opt.disabled = isHold ? false : (opt.getAttribute('data-orig-disabled') === '1');
+					}
+					if (studentSelect.selectedOptions.length && studentSelect.selectedOptions[0].disabled) {
+						studentSelect.value = '';
+					}
+				}
+
 				bidInput.value = btn.getAttribute('data-bid') || '0';
 				document.getElementById('res_book_title').textContent = btn.getAttribute('data-title') || '';
 				var metaParts = [];
@@ -439,7 +501,7 @@
 						var xhr = new XMLHttpRequest();
 						var fd = new FormData();
 						xhr.open('post', 'reservation_manager.php');
-						fd.append('action', 'reserve');
+						fd.append('action', modalMode);
 						fd.append('bid', bid);
 						fd.append('student_uid', studentUid);
 						fd.append('notes', notesInput ? notesInput.value : '');
@@ -447,14 +509,15 @@
 						xhr.onerror = function () {
 							if (submitBtn) submitBtn.disabled = false;
 							closeModal();
-							j_alert('error', 'Errore di rete durante la prenotazione.');
+							j_alert('error', 'Errore di rete durante l\'operazione.');
 						};
 						xhr.onreadystatechange = function () {
 							if (xhr.readyState === 4) {
 								if (submitBtn) submitBtn.disabled = false;
 								closeModal();
 								if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
-									j_alert('alert', xhr.response.message || 'Prenotazione registrata');
+									var okFallback = (modalMode === 'create_hold') ? 'Aggiunto alla lista d\'attesa' : 'Prenotazione registrata';
+									j_alert('alert', xhr.response.message || okFallback);
 									window.setTimeout(function () { window.location.reload(); }, 1100);
 								} else {
 									var msg = (xhr.response && xhr.response.message)

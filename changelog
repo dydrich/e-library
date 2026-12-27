@@ -1,3 +1,6 @@
+0.9.8.7.2-1
+aggiunto pulsante "Lista d'attesa" direttamente sulle card dei libri occupati nel catalogo del bibliotecario di classe (class_librarian/catalog.html.php), riutilizzando il modale esistente in modalità create_hold (con titolo, pulsante e testo informativo adattati e opzioni studente abilitate per chi è già al limite prestiti)
+
 0.9.8.7.2
 implementata lista d'attesa (Hold Queue) FIFO con tabella rb_holds (sql/007_create_rb_holds.sql e creazione automatica in lib/LoanManager.php::ensureSchema()): nuovi metodi createHold(), cancelHold(), getWaitingHoldsCount() e getHoldsList()
 promozione automatica alla restituzione (LoanManager::returnLoan()): quando un libro con studenti in coda viene restituito, il primo in attesa (FIFO) riceve automaticamente una prenotazione attiva in rb_loans (stato hold -> promoted); bloccato anche il rinnovo prestito (LoanManager::renewLoan()) se esiste almeno una voce in lista d'attesa per lo stesso libro
