@@ -139,6 +139,9 @@ if (isset($db) && $user && $user->getUid() > 0) {
 		];
 	}
 }
+if (in_array(User::$TEACHER, $roles, true)) {
+	$profileItems[] = ['href' => '../teacher/index.php', 'icon' => 'auto_stories', 'label' => 'Area Docente'];
+}
 if (in_array(User::$STUDENT, $roles, true)) {
 	$profileItems[] = ['href' => '../student/index.php', 'icon' => 'menu_book', 'label' => 'Area Studente'];
 }
@@ -155,20 +158,40 @@ foreach ($profileItems as $pi):
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     var profileBtn = document.getElementById('profile');
-    if (profileBtn) {
-        profileBtn.addEventListener('click', function (ev) {
-            show_profile_menu(ev);
-        });
+    var pm = document.getElementById('profile_menu');
+
+    function hideProfileMenu() {
+        if (pm && pm.style.display === 'block') {
+            fade('profile_menu', 'out', 150, 0);
+        }
     }
-    var leftCol = document.getElementById('left_col');
-    if (leftCol) {
-        leftCol.addEventListener('click', function (ev) {
-            var pm = document.getElementById('profile_menu');
-            if (pm && pm.style.display === 'block') {
-                clear_context_menu(ev, "profile_menu");
+
+    if (profileBtn && pm) {
+        profileBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (pm.style.display === 'block') {
+                hideProfileMenu();
+            } else {
+                show_profile_menu(ev);
             }
         });
     }
+
+    document.addEventListener('click', function (ev) {
+        if (!pm || pm.style.display !== 'block') {
+            return;
+        }
+        if (pm.contains(ev.target) || (profileBtn && profileBtn.contains(ev.target))) {
+            return;
+        }
+        hideProfileMenu();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+            hideProfileMenu();
+        }
+    });
 });
 </script>
 

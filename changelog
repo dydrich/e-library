@@ -1,3 +1,7 @@
+0.9.9.1-2
+aggiunta voce "Area Docente" nel menu di cambio profilo (share/footer.php) ed etichetta "Area Docente" nell'header (share/header.php) quando $_SESSION['area'] === 'teacher'
+corretto comportamento chiusura del menu #profile_menu in share/footer.php: toggle cliccando sul profilo, chiusura cliccando in qualsiasi punto della pagina (senza bloccare i link con preventDefault()) e chiusura con tasto Escape
+
 0.9.9.1-1
 uniformato il nome del ruolo in rb_roles (rid = 5) da 'Docente' a 'teacher' in sql/014_add_teacher_role.sql (con ON DUPLICATE KEY UPDATE per aggiornare anche i DB già migrati), sql/000_base_schema.sql, bin/migrate.php e tests/run_tests.php; lasciata invariata l'etichetta italiana 'Docente' nell'interfaccia (User::getHumanReadableRole(), welcome.php, teacher/)
 
