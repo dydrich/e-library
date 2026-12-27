@@ -1,3 +1,6 @@
+0.9.9.3-1
+miglioramento UX/raggruppamento visivo delle liste di lettura (Opzione A): in teacher/lists.html.php reso richiudibile il form "Nuova lista o percorso tematico" e racchiusi intestazione lista, toolbar impostazioni/libro esterno ed elenco volumi in un'unica card con accento cyan; in student/lists.html.php racchiusi i "Percorsi consigliati dai docenti" in un riquadro dedicato cyan e il contenuto della lista attiva in un'unica card
+
 0.9.9.3
 estesa tabella rb_reading_lists con description, is_shared e target_class_id (sql/015_reading_lists_sharing.sql, sql/000_base_schema.sql e migrazione automatica in ReadingListManager::ensureSchema())
 aggiunti in ReadingListManager: createTeacherList(), updateListSharing(), getSharedListsForStudent() e getSharedListBooks() (riutilizzando il merge PHP collation-safe)

@@ -85,6 +85,114 @@
 			background: #eceff1;
 			color: #546e7a;
 		}
+		.tl_collapsible_summary {
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			font-weight: 600;
+			color: #006064;
+			font-size: 14px;
+			list-style: none;
+		}
+		.tl_collapsible_summary::-webkit-details-marker {
+			display: none;
+		}
+		.tl_collapsible_summary_left {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.tl_active_list_card {
+			background: #fff;
+			border: 1px solid #d7e6ea;
+			border-top: 3px solid #00838f;
+			border-radius: 12px;
+			overflow: hidden;
+			box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+			margin-bottom: 20px;
+		}
+		.tl_active_list_head {
+			padding: 16px 18px 12px 18px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 12px;
+			border-bottom: 1px solid #eef2f5;
+		}
+		.tl_active_list_head h2 {
+			margin: 0;
+			font-size: 18px;
+			color: #263238;
+			display: flex;
+			align-items: center;
+			gap: 7px;
+			flex-wrap: wrap;
+		}
+		.tl_active_list_desc {
+			margin: 4px 0 0 0;
+			font-size: 13px;
+			color: #546e7a;
+		}
+		.tl_active_list_toolbar {
+			padding: 9px 18px;
+			background: #f7fbfc;
+			border-bottom: 1px solid #e6eff2;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			align-items: center;
+		}
+		.tl_tool_btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			padding: 6px 11px;
+			border: 1px solid #cfe3e8;
+			border-radius: 8px;
+			background: #fff;
+			color: #006064;
+			font-size: 12px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: background 0.15s ease, border-color 0.15s ease;
+		}
+		.tl_tool_btn:hover,
+		.tl_tool_btn.is_open {
+			background: #e0f7fa;
+			border-color: #4dd0e1;
+		}
+		.tl_tool_drawer {
+			display: none;
+			padding: 14px 18px;
+			background: #fafdfe;
+			border-bottom: 1px solid #e6eff2;
+		}
+		.tl_tool_drawer.is_open {
+			display: block;
+		}
+		.tl_active_list_body .lib_recent_card {
+			border: none;
+			border-radius: 0;
+			box-shadow: none;
+			margin: 0;
+		}
+		.tl_active_list_body .lib_recent_item {
+			border-radius: 0;
+			border-bottom: 1px solid #eef2f5;
+		}
+		.tl_active_list_body .lib_recent_item:last-child {
+			border-bottom: none;
+		}
+		.tl_active_list_body .admin_empty_state {
+			border: none;
+			box-shadow: none;
+			margin: 0;
+			border-radius: 0;
+			padding: 28px 18px;
+		}
 	</style>
 </head>
 <body class="admin_dash_body">
@@ -104,12 +212,15 @@
 				</a>
 			</div>
 
-			<form id="create_teacher_list_form" class="tl_card">
-				<div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-weight: 600; color: #006064; font-size: 14px;">
-					<i class="material-icons" aria-hidden="true" style="font-size: 18px;">playlist_add</i>
-					<span>Nuova lista o percorso tematico</span>
-				</div>
-				<div class="tl_grid">
+			<details class="tl_card" style="padding: 12px 16px;">
+				<summary class="tl_collapsible_summary">
+					<span class="tl_collapsible_summary_left">
+						<i class="material-icons" aria-hidden="true" style="font-size: 19px;">playlist_add</i>
+						<span>Nuova lista o percorso tematico</span>
+					</span>
+					<i class="material-icons" aria-hidden="true" style="font-size: 18px; color: #78909c;">expand_more</i>
+				</summary>
+				<form id="create_teacher_list_form" class="tl_grid" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f5;">
 					<div class="tl_field">
 						<label for="new_list_name">Titolo lista *</label>
 						<input type="text" id="new_list_name" maxlength="80" placeholder="es. Educazione civica 3A" required>
@@ -138,8 +249,8 @@
 							<span>Crea lista</span>
 						</button>
 					</div>
-				</div>
-			</form>
+				</form>
+			</details>
 
 			<div class="admin_filter_bar">
 				<div class="admin_filter_pills" role="tablist" aria-label="Le tue liste">
@@ -172,198 +283,207 @@
 				$selClassCode = trim((string) ($selectedList['target_class_code'] ?? ''));
 				$selDesc = trim((string) ($selectedList['description'] ?? ''));
 			?>
-				<div class="sl_list_header">
-					<div>
-						<h2>
-							<i class="material-icons" aria-hidden="true" style="color: <?php echo $isSelDefault ? '#e53935' : '#00838f'; ?>;">
-								<?php echo $isSelDefault ? 'favorite' : 'auto_stories'; ?>
-							</i>
-							<span><?php echo htmlspecialchars((string) $selectedList['name'], ENT_QUOTES, 'UTF-8'); ?></span>
-							<?php if (!$isSelDefault): ?>
-								<?php if ($isSelShared): ?>
-									<span class="tl_scope_badge">
-										<i class="material-icons" aria-hidden="true" style="font-size: 13px;">public</i>
-										<span><?php echo $selClassCode !== '' ? ('Condivisa · Classe ' . htmlspecialchars($selClassCode, ENT_QUOTES, 'UTF-8')) : 'Condivisa · Tutta la scuola'; ?></span>
-									</span>
-								<?php else: ?>
-									<span class="tl_scope_badge tl_scope_badge--private">
-										<i class="material-icons" aria-hidden="true" style="font-size: 13px;">lock</i>
-										<span>Privata</span>
-									</span>
+				<div class="tl_active_list_card">
+					<div class="tl_active_list_head">
+						<div>
+							<h2>
+								<i class="material-icons" aria-hidden="true" style="color: <?php echo $isSelDefault ? '#e53935' : '#00838f'; ?>;">
+									<?php echo $isSelDefault ? 'favorite' : 'auto_stories'; ?>
+								</i>
+								<span><?php echo htmlspecialchars((string) $selectedList['name'], ENT_QUOTES, 'UTF-8'); ?></span>
+								<?php if (!$isSelDefault): ?>
+									<?php if ($isSelShared): ?>
+										<span class="tl_scope_badge">
+											<i class="material-icons" aria-hidden="true" style="font-size: 13px;">public</i>
+											<span><?php echo $selClassCode !== '' ? ('Condivisa · Classe ' . htmlspecialchars($selClassCode, ENT_QUOTES, 'UTF-8')) : 'Condivisa · Tutta la scuola'; ?></span>
+										</span>
+									<?php else: ?>
+										<span class="tl_scope_badge tl_scope_badge--private">
+											<i class="material-icons" aria-hidden="true" style="font-size: 13px;">lock</i>
+											<span>Privata</span>
+										</span>
+									<?php endif; ?>
 								<?php endif; ?>
+							</h2>
+							<?php if ($selDesc !== ''): ?>
+								<p class="tl_active_list_desc"><?php echo htmlspecialchars($selDesc, ENT_QUOTES, 'UTF-8'); ?></p>
 							<?php endif; ?>
-						</h2>
-						<?php if ($selDesc !== ''): ?>
-							<p style="margin: 4px 0 0 0; font-size: 13px; color: #546e7a;"><?php echo htmlspecialchars($selDesc, ENT_QUOTES, 'UTF-8'); ?></p>
+						</div>
+						<?php if (!$isSelDefault): ?>
+							<button type="button" class="admin_btn_danger_ghost" style="padding: 5px 10px; font-size: 12px;" onclick="deleteCustomList(<?php echo $selectedListId; ?>, <?php echo htmlspecialchars(json_encode((string) $selectedList['name']), ENT_QUOTES, 'UTF-8'); ?>)">
+								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">delete_outline</i>
+								<span>Elimina lista</span>
+							</button>
 						<?php endif; ?>
 					</div>
-					<?php if (!$isSelDefault): ?>
-						<button type="button" class="admin_btn_danger_ghost" style="padding: 5px 10px; font-size: 12px;" onclick="deleteCustomList(<?php echo $selectedListId; ?>, <?php echo htmlspecialchars(json_encode((string) $selectedList['name']), ENT_QUOTES, 'UTF-8'); ?>)">
-							<i class="material-icons" aria-hidden="true" style="font-size: 15px;">delete_outline</i>
-							<span>Elimina lista</span>
-						</button>
-					<?php endif; ?>
-				</div>
 
-				<?php if (!$isSelDefault): ?>
-					<details class="tl_card" style="padding: 10px 14px;">
-						<summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: #006064; display: flex; align-items: center; gap: 6px; list-style: none;">
-							<i class="material-icons" aria-hidden="true" style="font-size: 18px;">tune</i>
-							<span>Impostazioni e condivisione lista</span>
-						</summary>
-						<form id="edit_list_form" class="tl_grid" style="margin-top: 12px;">
-							<input type="hidden" id="edit_list_id" value="<?php echo $selectedListId; ?>">
+					<div class="tl_active_list_toolbar">
+						<?php if (!$isSelDefault): ?>
+							<button type="button" class="tl_tool_btn" data-drawer="drawer_edit_list" onclick="toggleTeacherListDrawer(this)">
+								<i class="material-icons" aria-hidden="true" style="font-size: 16px;">tune</i>
+								<span>Impostazioni e condivisione</span>
+							</button>
+						<?php endif; ?>
+						<button type="button" class="tl_tool_btn" data-drawer="drawer_add_ext" onclick="toggleTeacherListDrawer(this)">
+							<i class="material-icons" aria-hidden="true" style="font-size: 16px;">post_add</i>
+							<span>Aggiungi libro non in catalogo</span>
+						</button>
+					</div>
+
+					<?php if (!$isSelDefault): ?>
+						<div id="drawer_edit_list" class="tl_tool_drawer">
+							<form id="edit_list_form" class="tl_grid">
+								<input type="hidden" id="edit_list_id" value="<?php echo $selectedListId; ?>">
+								<div class="tl_field">
+									<label for="edit_list_name">Titolo *</label>
+									<input type="text" id="edit_list_name" maxlength="80" required value="<?php echo htmlspecialchars((string) $selectedList['name'], ENT_QUOTES, 'UTF-8'); ?>">
+								</div>
+								<div class="tl_field">
+									<label for="edit_list_desc">Descrizione</label>
+									<input type="text" id="edit_list_desc" maxlength="255" value="<?php echo htmlspecialchars($selDesc, ENT_QUOTES, 'UTF-8'); ?>">
+								</div>
+								<div class="tl_field">
+									<label for="edit_list_class">Destinatari</label>
+									<select id="edit_list_class">
+										<option value="0" <?php echo $selClassId === 0 ? 'selected' : ''; ?>>Tutta la scuola</option>
+										<?php foreach ($classes as $cl): ?>
+											<option value="<?php echo (int) $cl['cid']; ?>" <?php echo $selClassId === (int) $cl['cid'] ? 'selected' : ''; ?>>
+												Classe <?php echo htmlspecialchars($cl['code'], ENT_QUOTES, 'UTF-8'); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+								</div>
+								<div>
+									<label class="tl_check">
+										<input type="checkbox" id="edit_list_shared" <?php echo $isSelShared ? 'checked' : ''; ?>>
+										<span>Condivisa con gli studenti</span>
+									</label>
+								</div>
+								<div>
+									<button type="submit" class="admin_btn_primary" style="width: 100%; justify-content: center;">
+										<span>Salva</span>
+									</button>
+								</div>
+							</form>
+						</div>
+					<?php endif; ?>
+
+					<div id="drawer_add_ext" class="tl_tool_drawer">
+						<form id="add_external_book_form" class="tl_grid">
+							<input type="hidden" id="ext_list_id" value="<?php echo $selectedListId; ?>">
 							<div class="tl_field">
-								<label for="edit_list_name">Titolo *</label>
-								<input type="text" id="edit_list_name" maxlength="80" required value="<?php echo htmlspecialchars((string) $selectedList['name'], ENT_QUOTES, 'UTF-8'); ?>">
+								<label for="ext_title">Titolo *</label>
+								<input type="text" id="ext_title" maxlength="255" required placeholder="Titolo del libro">
 							</div>
 							<div class="tl_field">
-								<label for="edit_list_desc">Descrizione</label>
-								<input type="text" id="edit_list_desc" maxlength="255" value="<?php echo htmlspecialchars($selDesc, ENT_QUOTES, 'UTF-8'); ?>">
+								<label for="ext_author">Autore</label>
+								<input type="text" id="ext_author" maxlength="255" placeholder="Facoltativo">
 							</div>
 							<div class="tl_field">
-								<label for="edit_list_class">Destinatari</label>
-								<select id="edit_list_class">
-									<option value="0" <?php echo $selClassId === 0 ? 'selected' : ''; ?>>Tutta la scuola</option>
-									<?php foreach ($classes as $cl): ?>
-										<option value="<?php echo (int) $cl['cid']; ?>" <?php echo $selClassId === (int) $cl['cid'] ? 'selected' : ''; ?>>
-											Classe <?php echo htmlspecialchars($cl['code'], ENT_QUOTES, 'UTF-8'); ?>
-										</option>
-									<?php endforeach; ?>
-								</select>
+								<label for="ext_isbn">ISBN</label>
+								<input type="text" id="ext_isbn" maxlength="32" placeholder="Facoltativo">
 							</div>
-							<div>
-								<label class="tl_check">
-									<input type="checkbox" id="edit_list_shared" <?php echo $isSelShared ? 'checked' : ''; ?>>
-									<span>Condivisa con gli studenti</span>
-								</label>
+							<div class="tl_field">
+								<label for="ext_notes">Note</label>
+								<input type="text" id="ext_notes" maxlength="255" placeholder="Es. lettura obbligatoria">
 							</div>
 							<div>
 								<button type="submit" class="admin_btn_primary" style="width: 100%; justify-content: center;">
-									<span>Salva</span>
+									<span>Aggiungi</span>
 								</button>
 							</div>
 						</form>
-					</details>
-				<?php endif; ?>
+					</div>
 
-				<details class="tl_card" style="padding: 10px 14px;">
-					<summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: #006064; display: flex; align-items: center; gap: 6px; list-style: none;">
-						<i class="material-icons" aria-hidden="true" style="font-size: 18px;">post_add</i>
-						<span>Aggiungi un libro non presente in catalogo</span>
-					</summary>
-					<form id="add_external_book_form" class="tl_grid" style="margin-top: 12px;">
-						<input type="hidden" id="ext_list_id" value="<?php echo $selectedListId; ?>">
-						<div class="tl_field">
-							<label for="ext_title">Titolo *</label>
-							<input type="text" id="ext_title" maxlength="255" required placeholder="Titolo del libro">
-						</div>
-						<div class="tl_field">
-							<label for="ext_author">Autore</label>
-							<input type="text" id="ext_author" maxlength="255" placeholder="Facoltativo">
-						</div>
-						<div class="tl_field">
-							<label for="ext_isbn">ISBN</label>
-							<input type="text" id="ext_isbn" maxlength="32" placeholder="Facoltativo">
-						</div>
-						<div class="tl_field">
-							<label for="ext_notes">Note</label>
-							<input type="text" id="ext_notes" maxlength="255" placeholder="Es. lettura obbligatoria">
-						</div>
-						<div>
-							<button type="submit" class="admin_btn_primary" style="width: 100%; justify-content: center;">
-								<span>Aggiungi</span>
-							</button>
-						</div>
-					</form>
-				</details>
-			<?php endif; ?>
-
-			<?php if (empty($books)): ?>
-				<div class="admin_empty_state">
-					<i class="material-icons" aria-hidden="true">auto_stories</i>
-					<h3>Questa lista è ancora vuota</h3>
-					<p>Apri il catalogo e aggiungi volumi con il menu "+ Lista...", oppure inserisci qui sopra un titolo non ancora presente in catalogo.</p>
-					<a href="books.php" class="admin_btn_primary">
-						<i class="material-icons" aria-hidden="true">search</i>
-						<span>Vai al catalogo</span>
-					</a>
-				</div>
-			<?php else: ?>
-				<div class="lib_recent_card">
-					<?php foreach ($books as $b):
-						$itemId = (int) ($b['item_id'] ?? 0);
-						$bid = (int) ($b['bid'] ?? 0);
-						$isExternal = !empty($b['is_external']);
-						$coverFile = basename((string) ($b['cover'] ?? 'blankbook_th.jpg'));
-						$loanInfo = (!$isExternal && $bid > 0) ? ($availability[$bid] ?? null) : null;
-						$isAvail = (!$isExternal && !$loanInfo);
-						$extNotes = trim((string) ($b['ext_notes'] ?? ''));
-						$isbnVal = trim((string) ($b['isbn'] ?? ''));
-					?>
-						<div class="lib_recent_item" style="cursor: default;">
-							<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="lib_recent_cover" loading="lazy">
-							<div class="lib_recent_info">
-								<span class="lib_recent_title"><?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?></span>
-								<span class="lib_recent_meta">
-									<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
-									<?php if (!empty($b['inventory'])): ?>
-										· Cod. <?php echo htmlspecialchars((string) $b['inventory'], ENT_QUOTES, 'UTF-8'); ?>
-									<?php elseif ($isbnVal !== ''): ?>
-										· ISBN <?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>
-									<?php endif; ?>
-									<?php if ($isExternal && $extNotes !== ''): ?>
-										· <em><?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?></em>
-									<?php endif; ?>
-								</span>
+					<div class="tl_active_list_body">
+						<?php if (empty($books)): ?>
+							<div class="admin_empty_state">
+								<i class="material-icons" aria-hidden="true">auto_stories</i>
+								<h3>Questa lista è ancora vuota</h3>
+								<p>Apri il catalogo e aggiungi volumi con il menu "+ Aggiungi a lista...", oppure usa il pulsante qui sopra per inserire un titolo non ancora presente in catalogo.</p>
+								<a href="books.php" class="admin_btn_primary">
+									<i class="material-icons" aria-hidden="true">search</i>
+									<span>Vai al catalogo</span>
+								</a>
 							</div>
-							<span class="lib_recent_right" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-								<?php if ($isExternal):
-									$match = $isbnMatches[$itemId] ?? null;
+						<?php else: ?>
+							<div class="lib_recent_card">
+								<?php foreach ($books as $b):
+									$itemId = (int) ($b['item_id'] ?? 0);
+									$bid = (int) ($b['bid'] ?? 0);
+									$isExternal = !empty($b['is_external']);
+									$coverFile = basename((string) ($b['cover'] ?? 'blankbook_th.jpg'));
+									$loanInfo = (!$isExternal && $bid > 0) ? ($availability[$bid] ?? null) : null;
+									$isAvail = (!$isExternal && !$loanInfo);
+									$extNotes = trim((string) ($b['ext_notes'] ?? ''));
+									$isbnVal = trim((string) ($b['isbn'] ?? ''));
 								?>
-									<?php if ($match): ?>
-										<span class="loan_badge loan_badge--available">
-											In catalogo<?php echo !empty($match['inventory']) ? (' (' . htmlspecialchars((string) $match['inventory'], ENT_QUOTES, 'UTF-8') . ')') : ''; ?>
+									<div class="lib_recent_item" style="cursor: default;">
+										<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="lib_recent_cover" loading="lazy">
+										<div class="lib_recent_info">
+											<span class="lib_recent_title"><?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?></span>
+											<span class="lib_recent_meta">
+												<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
+												<?php if (!empty($b['inventory'])): ?>
+													· Cod. <?php echo htmlspecialchars((string) $b['inventory'], ENT_QUOTES, 'UTF-8'); ?>
+												<?php elseif ($isbnVal !== ''): ?>
+													· ISBN <?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>
+												<?php endif; ?>
+												<?php if ($isExternal && $extNotes !== ''): ?>
+													· <em><?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?></em>
+												<?php endif; ?>
+											</span>
+										</div>
+										<span class="lib_recent_right" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+											<?php if ($isExternal):
+												$match = $isbnMatches[$itemId] ?? null;
+											?>
+												<?php if ($match): ?>
+													<span class="loan_badge loan_badge--available">
+														In catalogo<?php echo !empty($match['inventory']) ? (' (' . htmlspecialchars((string) $match['inventory'], ENT_QUOTES, 'UTF-8') . ')') : ''; ?>
+													</span>
+													<button
+														type="button"
+														class="admin_btn_primary"
+														style="padding: 4px 10px; font-size: 12px;"
+														data-list-id="<?php echo $selectedListId; ?>"
+														data-item-id="<?php echo $itemId; ?>"
+														data-bid="<?php echo (int) $match['bid']; ?>"
+														data-title="<?php echo htmlspecialchars((string) $match['title'], ENT_QUOTES, 'UTF-8'); ?>"
+														data-inv="<?php echo htmlspecialchars((string) $match['inventory'], ENT_QUOTES, 'UTF-8'); ?>"
+														onclick="confirmLinkExternalBook(this)"
+													>
+														Collega al catalogo
+													</button>
+												<?php else: ?>
+													<span class="loan_badge loan_badge--muted">Non in catalogo</span>
+													<button
+														type="button"
+														class="admin_btn_ghost"
+														style="padding: 4px 9px; font-size: 12px;"
+														data-title="<?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?>"
+														data-author="<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
+														data-isbn="<?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>"
+														data-notes="<?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?>"
+														onclick="confirmRequestPurchase(this)"
+													>
+														Richiedi acquisto
+													</button>
+												<?php endif; ?>
+											<?php elseif ($isAvail): ?>
+												<span class="loan_badge loan_badge--available">Disponibile</span>
+											<?php else: ?>
+												<span class="loan_badge loan_badge--active"><?php echo ($loanInfo['status'] === 'active') ? 'In prestito' : 'Prenotato'; ?></span>
+											<?php endif; ?>
+											<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeItemFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $itemId; ?>, this)">
+												Rimuovi
+											</button>
 										</span>
-										<button
-											type="button"
-											class="admin_btn_primary"
-											style="padding: 4px 10px; font-size: 12px;"
-											data-list-id="<?php echo $selectedListId; ?>"
-											data-item-id="<?php echo $itemId; ?>"
-											data-bid="<?php echo (int) $match['bid']; ?>"
-											data-title="<?php echo htmlspecialchars((string) $match['title'], ENT_QUOTES, 'UTF-8'); ?>"
-											data-inv="<?php echo htmlspecialchars((string) $match['inventory'], ENT_QUOTES, 'UTF-8'); ?>"
-											onclick="confirmLinkExternalBook(this)"
-										>
-											Collega al catalogo
-										</button>
-									<?php else: ?>
-										<span class="loan_badge loan_badge--muted">Non in catalogo</span>
-										<button
-											type="button"
-											class="admin_btn_ghost"
-											style="padding: 4px 9px; font-size: 12px;"
-											data-title="<?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?>"
-											data-author="<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
-											data-isbn="<?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>"
-											data-notes="<?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?>"
-											onclick="confirmRequestPurchase(this)"
-										>
-											Richiedi acquisto
-										</button>
-									<?php endif; ?>
-								<?php elseif ($isAvail): ?>
-									<span class="loan_badge loan_badge--available">Disponibile</span>
-								<?php else: ?>
-									<span class="loan_badge loan_badge--active"><?php echo ($loanInfo['status'] === 'active') ? 'In prestito' : 'Prenotato'; ?></span>
-								<?php endif; ?>
-								<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeItemFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $itemId; ?>, this)">
-									Rimuovi
-								</button>
-							</span>
-						</div>
-					<?php endforeach; ?>
+									</div>
+								<?php endforeach; ?>
+							</div>
+						<?php endif; ?>
+					</div>
 				</div>
 			<?php endif; ?>
 		</div>
@@ -496,6 +616,19 @@
 			});
 		});
 	}
+
+	window.toggleTeacherListDrawer = function (btn) {
+		var drawerId = btn.getAttribute('data-drawer');
+		var target = drawerId ? document.getElementById(drawerId) : null;
+		if (!target) return;
+		var wasOpen = target.classList.contains('is_open');
+		document.querySelectorAll('.tl_tool_drawer.is_open').forEach(function (d) { d.classList.remove('is_open'); });
+		document.querySelectorAll('.tl_tool_btn.is_open').forEach(function (b) { b.classList.remove('is_open'); });
+		if (!wasOpen) {
+			target.classList.add('is_open');
+			btn.classList.add('is_open');
+		}
+	};
 
 	window.deleteCustomList = function (listId, name) {
 		openConfirm('Eliminare definitivamente la lista <strong>' + escapeHtml(name) + '</strong>?', function () {
