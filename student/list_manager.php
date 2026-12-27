@@ -80,6 +80,38 @@ if ($action === 'add_book') {
 	exit;
 }
 
+if ($action === 'add_external_book') {
+	$listId = (int) ($_POST['list_id'] ?? 0);
+	$title = (string) ($_POST['title'] ?? '');
+	$author = (string) ($_POST['author'] ?? '');
+	$isbn = (string) ($_POST['isbn'] ?? '');
+	$notes = (string) ($_POST['notes'] ?? '');
+	$res = $manager->addExternalBookToList($uid, $listId, $title, $author, $isbn, $notes);
+	if (empty($res['ok'])) {
+		http_response_code(400);
+	}
+	echo json_encode([
+		'status' => !empty($res['ok']) ? 'ok' : 'ko',
+		'item_id' => $res['item_id'] ?? null,
+		'message' => (string) ($res['message'] ?? ''),
+	]);
+	exit;
+}
+
+if ($action === 'remove_item') {
+	$listId = (int) ($_POST['list_id'] ?? 0);
+	$itemId = (int) ($_POST['item_id'] ?? 0);
+	$res = $manager->removeItemFromList($uid, $listId, $itemId);
+	if (empty($res['ok'])) {
+		http_response_code(400);
+	}
+	echo json_encode([
+		'status' => !empty($res['ok']) ? 'ok' : 'ko',
+		'message' => (string) ($res['message'] ?? ''),
+	]);
+	exit;
+}
+
 if ($action === 'remove_book') {
 	$listId = (int) ($_POST['list_id'] ?? 0);
 	$bid = (int) ($_POST['bid'] ?? 0);

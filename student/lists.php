@@ -23,8 +23,10 @@ if ($selectedList === null && !empty($lists)) {
 $books = $selectedList ? $listManager->getListBooks($studentUid, $selectedListId) : [];
 $availability = [];
 if (!empty($books)) {
-	$bids = array_column($books, 'bid');
-	$availability = $loanManager->getBookAvailabilityByIds($bids, false);
+	$bids = array_values(array_filter(array_map('intval', array_column($books, 'bid')), fn($id) => $id > 0));
+	if (!empty($bids)) {
+		$availability = $loanManager->getBookAvailabilityByIds($bids, false);
+	}
 }
 
 $covers_home = "../images/covers/";

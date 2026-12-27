@@ -40,13 +40,43 @@ class ReadingListManager {
 				CREATE TABLE IF NOT EXISTS rb_reading_list_items (
 					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
 					list_id INT UNSIGNED NOT NULL,
-					bid INT UNSIGNED NOT NULL,
+					bid INT UNSIGNED NULL DEFAULT NULL,
+					ext_title VARCHAR(255) NULL DEFAULT NULL,
+					ext_author VARCHAR(255) NULL DEFAULT NULL,
+					ext_isbn VARCHAR(32) NULL DEFAULT NULL,
+					ext_notes VARCHAR(255) NULL DEFAULT NULL,
 					added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 					PRIMARY KEY (id),
 					UNIQUE KEY uq_list_book (list_id, bid),
 					KEY idx_rli_bid (bid)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
+
+			// Migrate existing tables without external book columns
+			try {
+				$cols = [];
+				$colRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_reading_list_items");
+				if ($colRes instanceof \mysqli_result) {
+					while ($c = $colRes->fetch_assoc()) {
+						$cols[strtolower((string) $c['Field'])] = $c;
+					}
+				}
+				if (isset($cols['bid']) && strtoupper((string) ($cols['bid']['Null'] ?? '')) !== 'YES') {
+					$this->db->executeUpdate("ALTER TABLE rb_reading_list_items MODIFY bid INT UNSIGNED NULL DEFAULT NULL");
+				}
+				$alters = [
+					'ext_title' => "ADD COLUMN ext_title VARCHAR(255) NULL DEFAULT NULL AFTER bid",
+					'ext_author' => "ADD COLUMN ext_author VARCHAR(255) NULL DEFAULT NULL AFTER ext_title",
+					'ext_isbn' => "ADD COLUMN ext_isbn VARCHAR(32) NULL DEFAULT NULL AFTER ext_author",
+					'ext_notes' => "ADD COLUMN ext_notes VARCHAR(255) NULL DEFAULT NULL AFTER ext_isbn",
+				];
+				foreach ($alters as $colName => $ddl) {
+					if (!isset($cols[$colName])) {
+						$this->db->executeUpdate("ALTER TABLE rb_reading_list_items {$ddl}");
+					}
+				}
+			} catch (\Throwable $ignore) {}
+
 			self::$schemaChecked = true;
 			return true;
 		} catch (\Throwable $e) {
@@ -323,6 +353,76 @@ class ReadingListManager {
 		}
 	}
 
+	/**
+	 * Adds an off-catalog (external) book to a list owned by the user.
+	 */
+	public function addExternalBookToList(int $uid, int $listId, string $title, string $author = '', string $isbn = '', string $notes = ''): array {
+		$this->ensureSchema();
+		$title = mb_substr(trim($title), 0, 255, 'UTF-8');
+		$author = mb_substr(trim($author), 0, 255, 'UTF-8');
+		$isbn = mb_substr(preg_replace('/[^0-9Xx\-]/', '', trim($isbn)), 0, 32, 'UTF-8');
+		$notes = mb_substr(trim($notes), 0, 255, 'UTF-8');
+
+		if ($uid <= 0 || $listId <= 0 || !$this->ownsList($uid, $listId)) {
+			return ['ok' => false, 'message' => 'Lista non valida.'];
+		}
+		if ($title === '') {
+			return ['ok' => false, 'message' => 'Inserisci almeno il titolo del libro.'];
+		}
+
+		try {
+			$titleLower = mb_strtolower($title, 'UTF-8');
+			$chk = $this->db->prepare("
+				SELECT id FROM rb_reading_list_items
+				WHERE list_id = ? AND bid IS NULL AND LOWER(ext_title) = ?
+				LIMIT 1
+			");
+			$chk->bind_param("is", $listId, $titleLower);
+			$chk->execute();
+			$res = $chk->get_result();
+			$exists = (bool) ($res && $res->fetch_assoc());
+			$chk->close();
+			if ($exists) {
+				return ['ok' => false, 'message' => 'Questo titolo è già presente in questa lista.'];
+			}
+
+			$authorVal = $author !== '' ? $author : null;
+			$isbnVal = $isbn !== '' ? $isbn : null;
+			$notesVal = $notes !== '' ? $notes : null;
+
+			$stmt = $this->db->prepare("
+				INSERT INTO rb_reading_list_items (list_id, bid, ext_title, ext_author, ext_isbn, ext_notes)
+				VALUES (?, NULL, ?, ?, ?, ?)
+			");
+			$stmt->bind_param("issss", $listId, $title, $authorVal, $isbnVal, $notesVal);
+			$stmt->execute();
+			$itemId = (int) $stmt->insert_id;
+			$stmt->close();
+			return ['ok' => true, 'item_id' => $itemId, 'message' => 'Libro esterno aggiunto alla lista.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante l\'aggiunta del libro esterno.'];
+		}
+	}
+
+	/**
+	 * Removes an entry by its rb_reading_list_items.id (works for both catalog and external books).
+	 */
+	public function removeItemFromList(int $uid, int $listId, int $itemId): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $listId <= 0 || $itemId <= 0 || !$this->ownsList($uid, $listId)) {
+			return ['ok' => false, 'message' => 'Lista o elemento non valido.'];
+		}
+		try {
+			$stmt = $this->db->prepare("DELETE FROM rb_reading_list_items WHERE id = ? AND list_id = ?");
+			$stmt->bind_param("ii", $itemId, $listId);
+			$stmt->execute();
+			$stmt->close();
+			return ['ok' => true, 'message' => 'Libro rimosso dalla lista.'];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante la rimozione del libro.'];
+		}
+	}
+
 	public function removeBookFromList(int $uid, int $listId, int $bid): array {
 		$this->ensureSchema();
 		if ($uid <= 0 || $listId <= 0 || $bid <= 0 || !$this->ownsList($uid, $listId)) {
@@ -340,7 +440,7 @@ class ReadingListManager {
 	}
 
 	/**
-	 * Lists books contained in a reading list owned by the user.
+	 * Lists books (both catalog and off-catalog external books) contained in a list owned by the user.
 	 */
 	public function getListBooks(int $uid, int $listId): array {
 		$this->ensureSchema();
@@ -350,23 +450,35 @@ class ReadingListManager {
 		$rows = [];
 		try {
 			$stmt = $this->db->prepare("
-				SELECT b.bid, b.title, b.author, b.publisher, b.inventory,
+				SELECT rli.id AS item_id,
+				       rli.bid,
+				       rli.ext_title,
+				       rli.ext_author,
+				       rli.ext_isbn,
+				       rli.ext_notes,
+				       COALESCE(b.title, rli.ext_title) AS title,
+				       COALESCE(NULLIF(b.author, ''), rli.ext_author, '') AS author,
+				       COALESCE(b.publisher, '') AS publisher,
+				       COALESCE(b.inventory, '') AS inventory,
+				       COALESCE(NULLIF(b.isbn, ''), rli.ext_isbn, '') AS isbn,
 				       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
 				       MIN(c.category) AS category_name,
 				       rli.added_at
 				FROM rb_reading_list_items rli
-				INNER JOIN rb_books b ON b.bid = rli.bid
+				LEFT JOIN rb_books b ON b.bid = rli.bid
 				LEFT JOIN rb_categories_book cb ON cb.bid = b.bid
 				LEFT JOIN rb_categories c ON c.cid = cb.cid
 				WHERE rli.list_id = ?
-				GROUP BY b.bid, b.title, b.author, b.publisher, b.inventory, b.cover, rli.added_at
-				ORDER BY rli.added_at DESC
+				GROUP BY rli.id, rli.bid, rli.ext_title, rli.ext_author, rli.ext_isbn, rli.ext_notes,
+				         b.title, b.author, b.publisher, b.inventory, b.isbn, b.cover, rli.added_at
+				ORDER BY rli.added_at DESC, rli.id DESC
 			");
 			$stmt->bind_param("i", $listId);
 			$stmt->execute();
 			$res = $stmt->get_result();
 			if ($res) {
 				while ($r = $res->fetch_assoc()) {
+					$r['is_external'] = empty($r['bid']);
 					$rows[] = $r;
 				}
 			}

@@ -116,13 +116,44 @@
 						</div>
 					<?php endif; ?>
 				</div>
+
+				<details style="background: #fff; border: 1px solid #e6e8ec; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;">
+					<summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: #00695c; display: flex; align-items: center; gap: 6px; list-style: none;">
+						<i class="material-icons" aria-hidden="true" style="font-size: 18px;">post_add</i>
+						<span>Aggiungi un libro non presente in catalogo</span>
+					</summary>
+					<form id="add_external_book_form" style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: end;">
+						<input type="hidden" id="ext_list_id" value="<?php echo $selectedListId; ?>">
+						<div>
+							<label for="ext_title" style="display: block; font-size: 11px; font-weight: 600; color: #546e7a; margin-bottom: 3px;">Titolo *</label>
+							<input type="text" id="ext_title" maxlength="255" required placeholder="Titolo del libro" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px;">
+						</div>
+						<div>
+							<label for="ext_author" style="display: block; font-size: 11px; font-weight: 600; color: #546e7a; margin-bottom: 3px;">Autore</label>
+							<input type="text" id="ext_author" maxlength="255" placeholder="Facoltativo" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px;">
+						</div>
+						<div>
+							<label for="ext_isbn" style="display: block; font-size: 11px; font-weight: 600; color: #546e7a; margin-bottom: 3px;">ISBN</label>
+							<input type="text" id="ext_isbn" maxlength="32" placeholder="Facoltativo" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px;">
+						</div>
+						<div>
+							<label for="ext_notes" style="display: block; font-size: 11px; font-weight: 600; color: #546e7a; margin-bottom: 3px;">Note</label>
+							<input type="text" id="ext_notes" maxlength="255" placeholder="Es. consigliato da un amico" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px;">
+						</div>
+						<div>
+							<button type="submit" class="admin_btn_primary" style="width: 100%; justify-content: center; padding: 8px 12px;">
+								<span>Aggiungi</span>
+							</button>
+						</div>
+					</form>
+				</details>
 			<?php endif; ?>
 
 			<?php if (empty($books)): ?>
 				<div class="admin_empty_state">
 					<i class="material-icons" aria-hidden="true">favorite_border</i>
 					<h3>Questa lista è ancora vuota</h3>
-					<p>Apri il catalogo e clicca sul cuoricino ♥ o su "Salva in lista" per aggiungere libri.</p>
+					<p>Apri il catalogo e clicca sul cuoricino ♥ o su "Salva in lista", oppure aggiungi qui sopra un titolo non ancora presente in catalogo.</p>
 					<a href="books.php" class="admin_btn_primary">
 						<i class="material-icons" aria-hidden="true">search</i>
 						<span>Vai al catalogo</span>
@@ -131,10 +162,14 @@
 			<?php else: ?>
 				<div class="lib_recent_card">
 					<?php foreach ($books as $b):
-						$bid = (int) $b['bid'];
+						$itemId = (int) ($b['item_id'] ?? 0);
+						$bid = (int) ($b['bid'] ?? 0);
+						$isExternal = !empty($b['is_external']);
 						$coverFile = basename((string) ($b['cover'] ?? 'blankbook_th.jpg'));
-						$loanInfo = $availability[$bid] ?? null;
-						$isAvail = !$loanInfo;
+						$loanInfo = (!$isExternal && $bid > 0) ? ($availability[$bid] ?? null) : null;
+						$isAvail = (!$isExternal && !$loanInfo);
+						$extNotes = trim((string) ($b['ext_notes'] ?? ''));
+						$isbnVal = trim((string) ($b['isbn'] ?? ''));
 					?>
 						<div class="lib_recent_item" style="cursor: default;">
 							<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="lib_recent_cover" loading="lazy">
@@ -144,16 +179,26 @@
 									<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
 									<?php if (!empty($b['inventory'])): ?>
 										· Cod. <?php echo htmlspecialchars((string) $b['inventory'], ENT_QUOTES, 'UTF-8'); ?>
+									<?php elseif ($isbnVal !== ''): ?>
+										· ISBN <?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>
+									<?php endif; ?>
+									<?php if ($isExternal && $extNotes !== ''): ?>
+										· <em><?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?></em>
 									<?php endif; ?>
 								</span>
 							</div>
 							<span class="lib_recent_right" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-								<?php if ($isAvail): ?>
+								<?php if ($isExternal): ?>
+									<span class="loan_badge loan_badge--muted">Non in catalogo</span>
+									<a href="book_requests.php" class="admin_btn_ghost" style="padding: 4px 9px; font-size: 12px; text-decoration: none;" title="Proponi l'acquisto alla biblioteca">
+										Richiedi acquisto
+									</a>
+								<?php elseif ($isAvail): ?>
 									<span class="loan_badge loan_badge--available">Disponibile</span>
 								<?php else: ?>
 									<span class="loan_badge loan_badge--active"><?php echo ($loanInfo['status'] === 'active') ? 'In prestito' : 'Prenotato'; ?></span>
 								<?php endif; ?>
-								<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeBookFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $bid; ?>, this)">
+								<button type="button" class="admin_btn_danger_ghost" style="padding: 4px 9px; font-size: 12px;" onclick="removeItemFromCurrentList(<?php echo $selectedListId; ?>, <?php echo $itemId; ?>, this)">
 									Rimuovi
 								</button>
 							</span>
@@ -175,6 +220,7 @@
 	var okBtn = document.getElementById('okbutton');
 	var noBtn = document.getElementById('nobutton');
 	var createForm = document.getElementById('create_list_form');
+	var extForm = document.getElementById('add_external_book_form');
 
 	function escapeHtml(str) {
 		return String(str || '').replace(/[&<>"']/g, function (c) {
@@ -236,6 +282,28 @@
 		});
 	}
 
+	if (extForm) {
+		extForm.addEventListener('submit', function (ev) {
+			ev.preventDefault();
+			var listId = document.getElementById('ext_list_id').value;
+			var title = document.getElementById('ext_title').value.trim();
+			var author = document.getElementById('ext_author').value.trim();
+			var isbn = document.getElementById('ext_isbn').value.trim();
+			var notes = document.getElementById('ext_notes').value.trim();
+			if (!title) return;
+			postListAction({
+				action: 'add_external_book',
+				list_id: listId,
+				title: title,
+				author: author,
+				isbn: isbn,
+				notes: notes
+			}, function () {
+				setTimeout(function () { window.location.reload(); }, 500);
+			});
+		});
+	}
+
 	window.deleteCustomList = function (listId, name) {
 		pendingConfirmFn = function () {
 			postListAction({ action: 'delete_list', list_id: listId }, function () {
@@ -245,9 +313,9 @@
 		j_alert('confirm', 'Eliminare definitivamente la lista <strong>"' + escapeHtml(name) + '"</strong>?');
 	};
 
-	window.removeBookFromCurrentList = function (listId, bid, btn) {
+	window.removeItemFromCurrentList = function (listId, itemId, btn) {
 		if (btn) btn.disabled = true;
-		postListAction({ action: 'remove_book', list_id: listId, bid: bid }, function () {
+		postListAction({ action: 'remove_item', list_id: listId, item_id: itemId }, function () {
 			setTimeout(function () { window.location.reload(); }, 450);
 		});
 	};

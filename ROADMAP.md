@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v0.9.8.15)
+# Analisi funzionale e roadmap — e-Library (v0.9.8.16)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 
@@ -6,7 +6,7 @@ Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove 
 
 ## 1. Analisi delle funzionalità attuali
 
-L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v0.9.8.15):
+L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v0.9.8.16):
 
 | Area | Funzionalità principali | Punti di forza | Stato lacune / cosa resta da fare |
 | :--- | :--- | :--- | :--- |
@@ -54,6 +54,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 12. **Liste di lettura / Percorsi tematici** curati dai docenti (es. *"Consigliati per la 3ª media"*, *"Educazione civica"*) collegati a classi o anni scolastici.
 13. **Recensioni brevi e valutazioni moderate** dagli studenti (esiste già una proprietà stub `$reviews` in `lib/Book.php`), con approvazione opzionale del bibliotecario.
 14. **Badge / traguardi di lettura** opzionali nell'Area Studente per incentivare la lettura.
+15. **Libri non presenti in catalogo nelle liste di lettura** (personali e future liste docente): consentire di aggiungere titoli esterni con titolo/autore/ISBN/note (senza sporcare `rb_books`) e pulsante opzionale *"Richiedi acquisto"* collegato a `rb_book_requests`.
 
 ---
 
@@ -115,3 +116,4 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
   - Recensioni del docente senza vincolo di prestito preventivo (fino a 3000 caratteri, contrassegnate con badge *"Docente"*, con pubblicazione diretta o moderazione opzionale)
   - Catalogo in sola lettura + invio richieste di acquisto (`rb_book_requests`)
   - *(Opzionale)* Vista sintetica sola lettura di prestiti e ritardi della propria classe
+- [x] **Libri non presenti in catalogo nelle liste di lettura** (v0.9.8.16): estensione di `rb_reading_list_items` (`bid NULL` + campi `ext_title`, `ext_author`, `ext_isbn`, `ext_notes`), badge *"Non in catalogo"* e link *"Richiedi acquisto"* verso `student/book_requests.php`

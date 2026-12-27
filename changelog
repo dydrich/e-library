@@ -1,3 +1,7 @@
+0.9.8.16
+aggiunto supporto per libri non presenti in catalogo nelle liste di lettura (Opzione A): rb_reading_list_items.bid ora nullable + colonne ext_title, ext_author, ext_isbn, ext_notes (sql/013_reading_list_external_books.sql, sql/000_base_schema.sql e migrazione automatica in ReadingListManager::ensureSchema())
+aggiunti addExternalBookToList(), removeItemFromList() e LEFT JOIN rb_books in ReadingListManager::getListBooks(); aggiunte azioni add_external_book / remove_item in student/list_manager.php e form compatto "Aggiungi un libro non presente in catalogo" con badge "Non in catalogo" e link "Richiedi acquisto" in student/lists.html.php; aggiornata ROADMAP.md
+
 0.9.8.15
 implementati preferiti e liste di lettura personali lato studente con tabelle rb_reading_lists e rb_reading_list_items (sql/012_create_rb_reading_lists.sql, sql/000_base_schema.sql, bin/migrate.php) e classe lib/ReadingListManager.php (lista predefinita "Preferiti" non eliminabile, liste personalizzate, owner_uid già pronto per future liste docente v0.9.9)
 aggiunti endpoint AJAX student/list_manager.php, pagina student/lists.php / lists.html.php ("Preferiti e liste" in student/menu.php, eliminazione liste con modale j_alert('confirm')) e pulsante cuoricino + selettore "+ Lista..." sulle card di student/books.php / books.html.php; aggiornata ROADMAP.md
