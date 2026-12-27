@@ -101,6 +101,6 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Copie multiple per opera (`work_id` + duplicazione rapida copie) (v0.9.8.7.1)
 - [x] Lista d'attesa (Hold Queue) (`rb_holds`, promozione FIFO automatica) (v0.9.8.7.2)
 - [x] Notifiche email (scadenze, ritiri, ritardi, disponibilità) (v0.9.8.7.3)
-- [ ] Statistiche avanzate e procedura di passaggio anno scolastico
+- [x] Statistiche avanzate e procedura di passaggio anno scolastico (v0.9.8.7.4)
 - [ ] Import/export massivo libri (CSV/Excel) e reportistica
 - [ ] `sql/000_base_schema.sql`, `openapi.yaml` e suite di test automatici

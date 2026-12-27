@@ -5,6 +5,7 @@ $adminMenuItems = [
 	['file' => 'users.php', 'href' => ROOT_SITE . '/admin/users.php?active=1', 'icon' => 'person', 'label' => 'Utenti', 'match' => ['users.php', 'user.php']],
 	['file' => 'classes.php', 'href' => ROOT_SITE . '/admin/classes.php', 'icon' => 'group', 'label' => 'Classi', 'match' => ['classes.php', 'class.php', 'class_students.php']],
 	['file' => 'years.php', 'href' => ROOT_SITE . '/admin/years.php', 'icon' => 'calendar_today', 'label' => 'Anni scolastici', 'match' => ['years.php', 'year.php']],
+	['file' => 'year_rollover.php', 'href' => ROOT_SITE . '/admin/year_rollover.php', 'icon' => 'fast_forward', 'label' => 'Passaggio anno', 'match' => ['year_rollover.php']],
 	['file' => 'libraries.php', 'href' => ROOT_SITE . '/admin/libraries.php', 'icon' => 'local_library', 'label' => 'Librerie', 'match' => ['libraries.php', 'school_complexes.php', 'school_complex.php', 'rooms.php', 'room.php', 'bookcases.php', 'bookcase.php']],
 	['file' => 'utilities.php', 'href' => ROOT_SITE . '/admin/utilities.php', 'icon' => 'build', 'label' => 'Utility', 'match' => ['utilities.php', 'insert_users.php']],
 	['file' => 'settings.php', 'href' => ROOT_SITE . '/admin/settings.php', 'icon' => 'settings', 'label' => 'Impostazioni', 'match' => ['settings.php', 'setting.php']],

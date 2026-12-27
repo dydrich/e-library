@@ -1,3 +1,7 @@
+0.9.8.7.4
+implementate statistiche avanzate biblioteca (lib/StatsService.php, librarian/stats.php, librarian/stats.html.php e voce "Statistiche" in librarian/menu.php): filtri periodo (1/3/6/12 mesi o tutto), KPI riepilogativi, grafico andamento mensile prestiti/restituzioni in CSS puro (zero CDN esterni), classifiche libri più prestati, classi più attive, categorie, tag e volumi mai prestati, con supporto stampa report
+implementata procedura guidata di passaggio anno scolastico in Area Amministrazione (admin/year_rollover.php, year_rollover.html.php, year_rollover_manager.php e voce "Passaggio anno" in admin/menu.php): creazione/attivazione nuovo anno, promozione automatica o archiviazione personalizzabile per singola classe (con preset grado finale 3ª/5ª/max), elenco e blocco di sicurezza su prestiti/prenotazioni ancora aperti ed esecuzione atomica in transazione MySQL
+
 0.9.8.7.3-2
 rimossa chiamata duplicata xhr.setRequestHeader('X-CSRF-Token', ...) in librarian/notifications.html.php che concatenava due volte il token ("token, token") insieme all'hook globale di lib/csrf.php (csrf_script())
 

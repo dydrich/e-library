@@ -9,6 +9,7 @@ $libMenuItems = [
 	['file' => 'tags.php', 'href' => ROOT_SITE . '/librarian/tags.php', 'icon' => 'label', 'label' => 'Tag', 'match' => ['tags.php', 'tag.php']],
 	['file' => 'book_requests.php', 'href' => ROOT_SITE . '/librarian/book_requests.php', 'icon' => 'bookmark_add', 'label' => 'Richieste acquisto', 'match' => ['book_requests.php']],
 	['file' => 'notifications.php', 'href' => ROOT_SITE . '/librarian/notifications.php', 'icon' => 'notifications', 'label' => 'Notifiche email', 'match' => ['notifications.php']],
+	['file' => 'stats.php', 'href' => ROOT_SITE . '/librarian/stats.php', 'icon' => 'bar_chart', 'label' => 'Statistiche', 'match' => ['stats.php']],
 	['file' => 'classes.php', 'href' => ROOT_SITE . '/librarian/classes.php', 'icon' => 'group', 'label' => 'Classi', 'match' => ['classes.php', 'class_students.php']],
 ];
 ?>
