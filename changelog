@@ -1,3 +1,6 @@
+0.9.11-1
+corretto nome colonna SQL in LoanManager::getClassLoansReport(): usato b.inventory AS inventory_code al posto di b.inventory_code (che causava il fallimento silenzioso della query dei prestiti nella vista docente teacher/class_loans.php)
+
 0.9.11
 aggiunta vista sintetica in sola lettura di prestiti, prenotazioni e ritardi per classe nell'Area Docente: nuovo metodo LoanManager::getClassLoansReport($cid) con conteggio giorni di ritardo, nuove pagine teacher/class_loans.php e teacher/class_loans.html.php (selettore classe, KPI riepilogativi, filtri Tutti/Con prestiti/In ritardo, ricerca rapida e pulsante Stampa con @media print)
 aggiornati teacher/menu.php, teacher/index.html.php, ROADMAP.md (sistemata anche la nota obsoleta sulla riga Studente) e tests/run_tests.php
