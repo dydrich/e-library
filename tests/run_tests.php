@@ -160,9 +160,10 @@ assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_reading_lists`') !==
 assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_reading_list_items`') !== false, 'Schema defines rb_reading_list_items');
 require_once $root . '/lib/ReadingListManager.php';
 $rlmRef = new ReflectionClass(\elibrary\ReadingListManager::class);
-foreach (['ensureSchema', 'ensureDefaultList', 'getUserLists', 'getFavoriteBookIdsMap', 'toggleFavorite', 'createList', 'renameList', 'deleteList', 'addBookToList', 'addExternalBookToList', 'removeItemFromList', 'removeBookFromList', 'getListBooks'] as $m) {
+foreach (['ensureSchema', 'ensureDefaultList', 'getUserLists', 'getFavoriteBookIdsMap', 'toggleFavorite', 'createList', 'renameList', 'deleteList', 'addBookToList', 'addExternalBookToList', 'removeItemFromList', 'removeBookFromList', 'getListBooks', 'findCatalogMatchesByIsbn', 'linkExternalItemToBook'] as $m) {
 	assertTrue($rlmRef->hasMethod($m), "ReadingListManager::{$m}() exists");
 }
+assertSame('9788845292613', \elibrary\ReadingListManager::normalizeIsbn('978-88 452-9261-3'), 'ReadingListManager::normalizeIsbn strips separators');
 assertTrue(strpos($baseSql, '`ext_title`') !== false, 'rb_reading_list_items includes ext_title');
 
 // -------------------------------------------------------------------------

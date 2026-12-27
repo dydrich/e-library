@@ -1,3 +1,7 @@
+0.9.8.17
+aggiunti in ReadingListManager: normalizeIsbn(), findCatalogMatchesByIsbn() (rileva automaticamente se un libro esterno inserito in lista è entrato nel frattempo in rb_books confrontando l'ISBN) e linkExternalItemToBook() (collega la voce al libro a catalogo e gestisce automaticamente eventuali duplicati nella stessa lista)
+aggiunta azione link_external_book in student/list_manager.php e aggiornata student/lists.php / lists.html.php: pulsante diretto "Richiedi acquisto" (invia titolo/autore/ISBN/note a student/book_request_manager.php -> rb_book_requests previa conferma j_alert('confirm')) e badge + pulsante "Collega al catalogo" quando viene trovata una corrispondenza ISBN; aggiornata ROADMAP.md
+
 0.9.8.16-1
 correzione bug liste di lettura mostrate vuote nonostante il contatore > 0 in ReadingListManager::getListBooks(): eliminati COALESCE/NULLIF cross-tabella tra rb_books e rb_reading_list_items (che causavano errore MySQL "Illegal mix of collations"), spostando il merge dei campi in PHP con fallback automatico se le colonne ext_* non sono ancora presenti
 

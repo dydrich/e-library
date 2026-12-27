@@ -98,6 +98,22 @@ if ($action === 'add_external_book') {
 	exit;
 }
 
+if ($action === 'link_external_book') {
+	$listId = (int) ($_POST['list_id'] ?? 0);
+	$itemId = (int) ($_POST['item_id'] ?? 0);
+	$bid = (int) ($_POST['bid'] ?? 0);
+	$res = $manager->linkExternalItemToBook($uid, $listId, $itemId, $bid);
+	if (empty($res['ok'])) {
+		http_response_code(400);
+	}
+	echo json_encode([
+		'status' => !empty($res['ok']) ? 'ok' : 'ko',
+		'deduplicated' => !empty($res['deduplicated']),
+		'message' => (string) ($res['message'] ?? ''),
+	]);
+	exit;
+}
+
 if ($action === 'remove_item') {
 	$listId = (int) ($_POST['list_id'] ?? 0);
 	$itemId = (int) ($_POST['item_id'] ?? 0);

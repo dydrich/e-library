@@ -551,4 +551,142 @@ class ReadingListManager {
 
 		return $rows;
 	}
+
+	/**
+	 * Normalizes an ISBN string (keeps digits and uppercase X only).
+	 */
+	public static function normalizeIsbn(string $isbn): string {
+		return strtoupper((string) preg_replace('/[^0-9Xx]/', '', trim($isbn)));
+	}
+
+	/**
+	 * Checks external (off-catalog) items with an ISBN against rb_books.
+	 * Returns map: item_id => ['bid' => int, 'title' => string, 'author' => string, 'inventory' => string, 'isbn' => string].
+	 */
+	public function findCatalogMatchesByIsbn(array $items): array {
+		$this->ensureSchema();
+		$isbnByItem = [];
+		$uniqueIsbns = [];
+
+		foreach ($items as $item) {
+			if (empty($item['is_external'])) {
+				continue;
+			}
+			$itemId = (int) ($item['item_id'] ?? 0);
+			$norm = self::normalizeIsbn((string) ($item['ext_isbn'] ?? ($item['isbn'] ?? '')));
+			if ($itemId > 0 && strlen($norm) >= 10) {
+				$isbnByItem[$itemId] = $norm;
+				$uniqueIsbns[$norm] = true;
+			}
+		}
+
+		if (empty($uniqueIsbns)) {
+			return [];
+		}
+
+		$catalogByIsbn = [];
+		try {
+			$res = $this->db->executeQuery("
+				SELECT bid, title, author, inventory, isbn
+				FROM rb_books
+				WHERE isbn IS NOT NULL AND isbn <> ''
+				ORDER BY bid ASC
+			");
+			if ($res) {
+				while ($r = $res->fetch_assoc()) {
+					$norm = self::normalizeIsbn((string) ($r['isbn'] ?? ''));
+					if ($norm !== '' && isset($uniqueIsbns[$norm]) && !isset($catalogByIsbn[$norm])) {
+						$catalogByIsbn[$norm] = [
+							'bid' => (int) $r['bid'],
+							'title' => (string) ($r['title'] ?? ''),
+							'author' => (string) ($r['author'] ?? ''),
+							'inventory' => (string) ($r['inventory'] ?? ''),
+							'isbn' => (string) ($r['isbn'] ?? ''),
+						];
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+			return [];
+		}
+
+		$matches = [];
+		foreach ($isbnByItem as $itemId => $norm) {
+			if (isset($catalogByIsbn[$norm])) {
+				$matches[$itemId] = $catalogByIsbn[$norm];
+			}
+		}
+		return $matches;
+	}
+
+	/**
+	 * Links an external (off-catalog) list entry to a real book in rb_books.
+	 * If that book is already present in the same list, removes the duplicate external row.
+	 */
+	public function linkExternalItemToBook(int $uid, int $listId, int $itemId, int $bid): array {
+		$this->ensureSchema();
+		if ($uid <= 0 || $listId <= 0 || $itemId <= 0 || $bid <= 0 || !$this->ownsList($uid, $listId)) {
+			return ['ok' => false, 'message' => 'Parametri non validi.'];
+		}
+		try {
+			// Verify item belongs to list
+			$chkItem = $this->db->prepare("SELECT id FROM rb_reading_list_items WHERE id = ? AND list_id = ? LIMIT 1");
+			$chkItem->bind_param("ii", $itemId, $listId);
+			$chkItem->execute();
+			$rItem = $chkItem->get_result();
+			$itemExists = (bool) ($rItem && $rItem->fetch_assoc());
+			$chkItem->close();
+			if (!$itemExists) {
+				return ['ok' => false, 'message' => 'Voce non trovata nella lista.'];
+			}
+
+			// Verify book exists in rb_books
+			$chkBook = $this->db->prepare("SELECT bid FROM rb_books WHERE bid = ? LIMIT 1");
+			$chkBook->bind_param("i", $bid);
+			$chkBook->execute();
+			$rBook = $chkBook->get_result();
+			$bookExists = (bool) ($rBook && $rBook->fetch_assoc());
+			$chkBook->close();
+			if (!$bookExists) {
+				return ['ok' => false, 'message' => 'Libro non trovato nel catalogo.'];
+			}
+
+			// Avoid unique key conflict if the book is already in the list
+			$chkDup = $this->db->prepare("SELECT id FROM rb_reading_list_items WHERE list_id = ? AND bid = ? AND id <> ? LIMIT 1");
+			$chkDup->bind_param("iii", $listId, $bid, $itemId);
+			$chkDup->execute();
+			$rDup = $chkDup->get_result();
+			$dupExists = (bool) ($rDup && $rDup->fetch_assoc());
+			$chkDup->close();
+
+			if ($dupExists) {
+				$del = $this->db->prepare("DELETE FROM rb_reading_list_items WHERE id = ? AND list_id = ?");
+				$del->bind_param("ii", $itemId, $listId);
+				$del->execute();
+				$del->close();
+				return [
+					'ok' => true,
+					'deduplicated' => true,
+					'message' => 'Il libro era già presente in questa lista: voce esterna unita al catalogo.',
+				];
+			}
+
+			$upd = $this->db->prepare("
+				UPDATE rb_reading_list_items
+				SET bid = ?, ext_title = NULL, ext_author = NULL, ext_isbn = NULL, ext_notes = NULL
+				WHERE id = ? AND list_id = ?
+			");
+			$upd->bind_param("iii", $bid, $itemId, $listId);
+			$upd->execute();
+			$upd->close();
+
+			return [
+				'ok' => true,
+				'deduplicated' => false,
+				'message' => 'Voce collegata con successo al libro in catalogo!',
+			];
+		} catch (\Throwable $e) {
+			return ['ok' => false, 'message' => 'Errore durante il collegamento al catalogo.'];
+		}
+	}
 }

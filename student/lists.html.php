@@ -188,11 +188,42 @@
 								</span>
 							</div>
 							<span class="lib_recent_right" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-								<?php if ($isExternal): ?>
-									<span class="loan_badge loan_badge--muted">Non in catalogo</span>
-									<a href="book_requests.php" class="admin_btn_ghost" style="padding: 4px 9px; font-size: 12px; text-decoration: none;" title="Proponi l'acquisto alla biblioteca">
-										Richiedi acquisto
-									</a>
+								<?php if ($isExternal):
+									$match = $isbnMatches[$itemId] ?? null;
+								?>
+									<?php if ($match): ?>
+										<span class="loan_badge loan_badge--available" title="Corrispondenza trovata tramite ISBN nel catalogo">
+											In catalogo<?php echo !empty($match['inventory']) ? (' (' . htmlspecialchars((string) $match['inventory'], ENT_QUOTES, 'UTF-8') . ')') : ''; ?>
+										</span>
+										<button
+											type="button"
+											class="admin_btn_primary"
+											style="padding: 4px 10px; font-size: 12px;"
+											data-list-id="<?php echo $selectedListId; ?>"
+											data-item-id="<?php echo $itemId; ?>"
+											data-bid="<?php echo (int) $match['bid']; ?>"
+											data-title="<?php echo htmlspecialchars((string) $match['title'], ENT_QUOTES, 'UTF-8'); ?>"
+											data-inv="<?php echo htmlspecialchars((string) $match['inventory'], ENT_QUOTES, 'UTF-8'); ?>"
+											onclick="confirmLinkExternalBook(this)"
+										>
+											Collega al catalogo
+										</button>
+									<?php else: ?>
+										<span class="loan_badge loan_badge--muted">Non in catalogo</span>
+										<button
+											type="button"
+											class="admin_btn_ghost"
+											style="padding: 4px 9px; font-size: 12px;"
+											data-title="<?php echo htmlspecialchars((string) $b['title'], ENT_QUOTES, 'UTF-8'); ?>"
+											data-author="<?php echo htmlspecialchars((string) ($b['author'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
+											data-isbn="<?php echo htmlspecialchars($isbnVal, ENT_QUOTES, 'UTF-8'); ?>"
+											data-notes="<?php echo htmlspecialchars($extNotes, ENT_QUOTES, 'UTF-8'); ?>"
+											onclick="confirmRequestPurchase(this)"
+											title="Invia richiesta di acquisto alla biblioteca"
+										>
+											Richiedi acquisto
+										</button>
+									<?php endif; ?>
 								<?php elseif ($isAvail): ?>
 									<span class="loan_badge loan_badge--available">Disponibile</span>
 								<?php else: ?>
@@ -318,6 +349,56 @@
 		postListAction({ action: 'remove_item', list_id: listId, item_id: itemId }, function () {
 			setTimeout(function () { window.location.reload(); }, 450);
 		});
+	};
+
+	window.confirmLinkExternalBook = function (btn) {
+		var listId = btn.getAttribute('data-list-id');
+		var itemId = btn.getAttribute('data-item-id');
+		var bid = btn.getAttribute('data-bid');
+		var title = btn.getAttribute('data-title') || '';
+		var inv = btn.getAttribute('data-inv') || '';
+		var label = inv ? (title + ' (' + inv + ')') : title;
+		pendingConfirmFn = function () {
+			btn.disabled = true;
+			postListAction({ action: 'link_external_book', list_id: listId, item_id: itemId, bid: bid }, function () {
+				setTimeout(function () { window.location.reload(); }, 500);
+			});
+		};
+		j_alert('confirm', 'Collegare questa voce al libro in catalogo <strong>"' + escapeHtml(label) + '"</strong>?');
+	};
+
+	window.confirmRequestPurchase = function (btn) {
+		var title = btn.getAttribute('data-title') || '';
+		var author = btn.getAttribute('data-author') || '';
+		var isbn = btn.getAttribute('data-isbn') || '';
+		var notes = btn.getAttribute('data-notes') || '';
+		if (!title) return;
+		pendingConfirmFn = function () {
+			btn.disabled = true;
+			var fd = new FormData();
+			fd.append('action', 'create');
+			fd.append('title', title);
+			fd.append('author', author);
+			fd.append('isbn', isbn);
+			fd.append('notes', notes);
+			var xhr = new XMLHttpRequest();
+			xhr.open('POST', 'book_request_manager.php', true);
+			xhr.onreadystatechange = function () {
+				if (xhr.readyState !== 4) return;
+				btn.disabled = false;
+				var res = null;
+				try { res = JSON.parse(xhr.responseText); } catch (e) {}
+				if (res && res.status === 'ok') {
+					btn.textContent = 'Richiesta inviata';
+					btn.disabled = true;
+					j_alert('alert', res.message || 'Richiesta di acquisto inviata!');
+				} else {
+					j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'invio della richiesta.');
+				}
+			};
+			xhr.send(fd);
+		};
+		j_alert('confirm', 'Inviare una richiesta di acquisto alla biblioteca per <strong>"' + escapeHtml(title) + '"</strong>?');
 	};
 })();
 </script>

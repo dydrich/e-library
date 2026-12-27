@@ -22,11 +22,13 @@ if ($selectedList === null && !empty($lists)) {
 
 $books = $selectedList ? $listManager->getListBooks($studentUid, $selectedListId) : [];
 $availability = [];
+$isbnMatches = [];
 if (!empty($books)) {
 	$bids = array_values(array_filter(array_map('intval', array_column($books, 'bid')), fn($id) => $id > 0));
 	if (!empty($bids)) {
 		$availability = $loanManager->getBookAvailabilityByIds($bids, false);
 	}
+	$isbnMatches = $listManager->findCatalogMatchesByIsbn($books);
 }
 
 $covers_home = "../images/covers/";
