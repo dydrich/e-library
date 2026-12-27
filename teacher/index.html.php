@@ -32,18 +32,22 @@
 						<i class="material-icons" aria-hidden="true">calendar_today</i>
 						<span>A.S. <strong><?php echo htmlspecialchars($stats['current_year'], ENT_QUOTES, 'UTF-8'); ?></strong></span>
 					</span>
+					<a href="books.php" class="admin_btn_primary">
+						<i class="material-icons" aria-hidden="true">local_library</i>
+						<span>Sfoglia catalogo</span>
+					</a>
 				</div>
 			</div>
 
 			<div class="admin_dash_kpis">
-				<div class="admin_kpi_card" style="--kpi-color: #00838f; --kpi-bg: #e0f7fa;">
+				<a href="books.php?only=available" class="admin_kpi_card" style="--kpi-color: #00838f; --kpi-bg: #e0f7fa;">
 					<div class="admin_kpi_top">
 						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">local_library</i></span>
 						<span class="admin_kpi_label">Volumi disponibili</span>
 					</div>
 					<div class="admin_kpi_value"><?php echo (int) $stats['available_books']; ?></div>
 					<div class="admin_kpi_meta">su <?php echo (int) $stats['total_books']; ?> in catalogo</div>
-				</div>
+				</a>
 
 				<div class="admin_kpi_card" style="--kpi-color: #006064; --kpi-bg: #e0f7fa;">
 					<div class="admin_kpi_top">
@@ -63,25 +67,41 @@
 					<div class="admin_kpi_meta">Consigli di lettura</div>
 				</div>
 
-				<div class="admin_kpi_card" style="--kpi-color: #d97706; --kpi-bg: #fffbeb;">
+				<a href="book_requests.php" class="admin_kpi_card" style="--kpi-color: #d97706; --kpi-bg: #fffbeb;">
 					<div class="admin_kpi_top">
 						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">bookmark_add</i></span>
 						<span class="admin_kpi_label">Richieste acquisto</span>
 					</div>
 					<div class="admin_kpi_value"><?php echo (int) $stats['my_requests']; ?></div>
 					<div class="admin_kpi_meta">Titoli suggeriti</div>
-				</div>
+				</a>
+			</div>
+
+			<div class="admin_info_card" style="margin-bottom: 24px;">
+				<h2 class="admin_info_card_title">
+					<i class="material-icons" aria-hidden="true">search</i>
+					<span>Ricerca rapida nel catalogo</span>
+				</h2>
+				<form action="books.php" method="get" class="cl_quick_search_form">
+					<div class="admin_search_box" style="max-width: none; flex: 1;">
+						<i class="material-icons" aria-hidden="true">search</i>
+						<input type="search" name="q" placeholder="Cerca per titolo, autore, editore o codice inventario..." aria-label="Cerca nel catalogo">
+					</div>
+					<button type="submit" class="admin_btn_primary">
+						<i class="material-icons" aria-hidden="true">search</i>
+						<span>Cerca</span>
+					</button>
+				</form>
 			</div>
 
 			<div class="admin_info_card" style="margin-bottom: 24px;">
 				<h2 class="admin_info_card_title">
 					<i class="material-icons" aria-hidden="true">construction</i>
-					<span>Moduli in attivazione (v0.9.9)</span>
+					<span>Prossimi moduli (v0.9.9)</span>
 				</h2>
 				<p style="margin: 0; color: #546e7a; font-size: 0.95rem; line-height: 1.55;">
-					La struttura base dell'Area Docente e il ruolo <strong>Docente</strong> sono attivi. Nei prossimi rilasci della serie <code>0.9.9</code> verranno abilitati in sequenza:
-					<strong>Catalogo e richieste di acquisto</strong> (<code>0.9.9.2</code>),
-					<strong>Liste di lettura condivise per classe/scuola</strong> (<code>0.9.9.3</code>) e
+					Il <strong>Catalogo in sola lettura</strong> e le <strong>Richieste di acquisto</strong> sono attivi (<code>0.9.9.2</code>).
+					Nei prossimi rilasci saranno disponibili le <strong>Liste di lettura condivise per classe/scuola</strong> (<code>0.9.9.3</code>) e le
 					<strong>Recensioni docente senza vincolo di prestito</strong> (<code>0.9.9.4</code>).
 				</p>
 			</div>

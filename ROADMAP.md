@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v0.9.9.1)
+# Analisi funzionale e roadmap — e-Library (v0.9.9.2)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 
@@ -113,7 +113,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Badge / traguardi di lettura + badge speciale *Recensore esperto* (recensioni fino a 3000 caratteri e auto-approvazione opzionale `expert_reviews_auto_approve`) (v0.9.8.10)
 - [ ] **Area Docente (`teacher/`, nuovo ruolo `DOCENTE` `rid = 5`, tema `cyan`)** *(in corso — `v0.9.9`)*:
   - [x] Ruolo `Docente` (`rid = 5`), tema `cyan`, card in `welcome.php`, gestione ruolo in `admin/`, shell `teacher/` (`v0.9.9.1`)
-  - [ ] Catalogo in sola lettura + invio richieste di acquisto (`rb_book_requests`) (`v0.9.9.2`)
+  - [x] Catalogo in sola lettura + invio richieste di acquisto (`rb_book_requests`) (`v0.9.9.2`)
   - [ ] Liste di lettura / percorsi tematici (per singole classi o tutta la scuola), consultabili dagli studenti in `student/lists.php` (`v0.9.9.3`)
   - [ ] Recensioni del docente senza vincolo di prestito preventivo (fino a 3000 caratteri, badge *"Docente"*, `teacher_reviews_auto_approve` default `1`) (`v0.9.9.4`)
   - *(Opzionale)* Vista sintetica sola lettura di prestiti e ritardi della propria classe

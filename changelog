@@ -1,3 +1,7 @@
+0.9.9.2
+aggiunti Catalogo in sola lettura (teacher/books.php, teacher/books.html.php) con filtri per categoria/disponibilità, paginazione server-side, ricerca rapida, tag, segnatura, valutazioni medie e privacy garantita (getBookAvailabilityByIds senza dati nominativi)
+aggiunto modulo Richieste di acquisto docente (teacher/book_requests.php, teacher/book_requests.html.php, teacher/book_request_manager.php) su rb_book_requests con annullamento delle richieste in attesa tramite j_alert('confirm') e aggiornamento di teacher/menu.php e teacher/index.html.php (KPI cliccabili e ricerca rapida)
+
 0.9.9.1-2
 aggiunta voce "Area Docente" nel menu di cambio profilo (share/footer.php) ed etichetta "Area Docente" nell'header (share/header.php) quando $_SESSION['area'] === 'teacher'
 corretto comportamento chiusura del menu #profile_menu in share/footer.php: toggle cliccando sul profilo, chiusura cliccando in qualsiasi punto della pagina (senza bloccare i link con preventDefault()) e chiusura con tasto Escape

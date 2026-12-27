@@ -2,6 +2,8 @@
 $currentTeacherPage = basename($_SERVER['PHP_SELF'] ?? '');
 $teacherMenuItems = [
 	['file' => 'index.php', 'href' => ROOT_SITE . '/teacher/index.php', 'icon' => 'home', 'label' => 'Home', 'match' => ['index.php']],
+	['file' => 'books.php', 'href' => ROOT_SITE . '/teacher/books.php', 'icon' => 'local_library', 'label' => 'Catalogo libri', 'match' => ['books.php']],
+	['file' => 'book_requests.php', 'href' => ROOT_SITE . '/teacher/book_requests.php', 'icon' => 'bookmark_add', 'label' => 'Richieste acquisto', 'match' => ['book_requests.php']],
 ];
 $menuTitle = 'Area Docente';
 ?>
