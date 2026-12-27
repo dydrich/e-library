@@ -8,6 +8,7 @@
 require_once "../lib/start.php";
 require_once "../lib/LoanManager.php";
 require_once "../lib/ReviewManager.php";
+require_once "../lib/TwoFactorManager.php";
 
 check_session();
 $user->setCurrentRole(User::$ADMIN);
@@ -18,6 +19,7 @@ $_SESSION['area'] = 'admin';
 $loanManager = new \elibrary\LoanManager($db);
 $loanManager->ensureSchema();
 (new \elibrary\ReviewManager($db))->ensureSchema();
+(new \elibrary\TwoFactorManager($db))->ensureSchema();
 
 $settings = [];
 try {

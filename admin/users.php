@@ -74,6 +74,16 @@ try {
 	$ex->redirect();
 }
 
+require_once "../lib/TwoFactorManager.php";
+$tfaEnabledMap = [];
+if (!empty($users)) {
+	try {
+		$tfaMgr = new \elibrary\TwoFactorManager($db);
+		$tfaEnabledMap = $tfaMgr->getEnabledMapForUsers(array_column($users, 'uid'));
+	} catch (Throwable $ex) {
+	}
+}
+
 $drawer_label = "Utenti";
 
 include "users.html.php";

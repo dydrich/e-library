@@ -1,3 +1,7 @@
+0.9.10.3
+completata autenticazione a due fattori (2FA): pagina personale di gestione account_2fa.php / account_2fa.html.php e endpoint AJAX account_2fa_manager.php (attivazione con QR code tramite qrcode-generator@1.4.4 e segreto testuale, verifica codice iniziale, 8 codici di recupero monouso con copia/stampa, rigenerazione e disattivazione con conferma), link "Sicurezza (2FA)" nel menu profilo (share/footer.php)
+esposta policy two_factor_mode in admin/settings.php / settings.html.php con descrizione in italiano, aggiunti badge "2FA" e azione "Reset 2FA" (con j_alert confirm) in admin/users.php, admin/users.html.php e admin/user_manager.php; aggiornati ROADMAP.md e tests/run_tests.php
+
 0.9.10.2
 implementato flusso di login in 2 step per gli utenti con 2FA attiva: do_login.php crea la sessione pendente __pending_2fa__ (scadenza 5 minuti, senza promuovere __user__), nuovo endpoint do_login_2fa.php (verifica TOTP, codici di recupero monouso, invio e verifica email OTP con cooldown 30s, rate-limiting e audit su rb_login_attempts)
 aggiornati index-html.php e front.js?v=3 con modulo di verifica a 6 cifre, banner informativo, pulsante "Invia codice via email" (se MAIL_ENABLED), switch per codici di recupero e pulsante "Torna al login"

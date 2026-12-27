@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v0.9.10.2)
+# Analisi funzionale e roadmap — e-Library (v0.9.10.3)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 
@@ -6,11 +6,11 @@ Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove 
 
 ## 1. Analisi delle funzionalità attuali
 
-L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v0.9.8.17):
+L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v0.9.10.3):
 
 | Area | Funzionalità principali | Punti di forza | Stato lacune / cosa resta da fare |
 | :--- | :--- | :--- | :--- |
-| **Accesso e Sicurezza** | Login con **rate-limiting e log tentativi**, recupero password, attivazione account studente guidata in 3 passi con OTP, cambio profilo | `password_hash()` con upgrade trasparente da MD5, CSRF di sessione, `check_role()`, `.env`, blocco automatico 429 su tentativi ripetuti (`rb_login_attempts`) | **Risolte**: rate-limiting login web e log tentativi falliti (`v0.9.8.13`, `admin/login_logs.php`). **Da fare**: 2FA per admin/bibliotecari |
+| **Accesso e Sicurezza** | Login con **rate-limiting e log tentativi**, **autenticazione a due fattori (2FA)** TOTP con codici di recupero e fallback Email OTP (`account_2fa.php`, `do_login_2fa.php`, `two_factor_mode`), recupero password, attivazione account studente guidata in 3 passi con OTP, cambio profilo | `password_hash()` con upgrade trasparente da MD5, CSRF di sessione, `check_role()`, `.env`, blocco automatico 429 (`rb_login_attempts`), segreti 2FA cifrati AES-256-GCM | **Tutte le lacune originarie risolte**: rate-limiting (`v0.9.8.13`), 2FA completa opzionale/configurabile con reset admin e CLI (`v0.9.10.1`–`v0.9.10.3`). *Opzionale futuro*: dispositivo fidato ("Ricorda per 30 giorni") |
 | **Admin** (`admin/`) | Gestione anni scolastici, **passaggio anno scolastico**, utenti, classi e spostamento alunni, sedi/locali/armadi, import CSV studenti rinnovato, **backup completo DB (`admin/backup.php`)**, impostazioni (`student_can_reserve`, `expert_reviews_auto_approve`), client/log API, **log accessi** | Dashboard KPI chiara, filtri a pillole, gestione API con scope/CORS/IP allowlist e hash SHA-256, rollover classi transazionale, dump SQL/.sql.gz puro PHP | **Tutte le lacune originarie risolte**: passaggio anno (`v0.9.8.7.4`), import CSV libri (`v0.9.8.7.5`, in Area Biblioteca), backup/export DB da web (`v0.9.8.14`) |
 | **Bibliotecario** (`librarian/`) | Dashboard KPI, catalogo libri con metadati estesi + lookup ISBN, copie multiple (`work_id`), etichette QR/barcode + scan fotocamera, tag, segnatura, `LIB-NNNNN`, prestiti/prenotazioni/rinnovi/lista d'attesa FIFO, notifiche email, statistiche, import/export CSV, richieste acquisto, moderazione recensioni, gestione badge | Flusso prestiti transazionale con `FOR UPDATE`, scadenza prenotazioni con throttle, paginazione server-side, modali uniformi | **Tutte le lacune originarie risolte** (`v0.9.8.1`–`v0.9.8.10`). *Opzionale*: soft-delete/archiviazione libri (`archived = 1`) |
 | **Bibliotecario di classe** (`class_librarian/`) | Dashboard KPI, catalogo privacy-safe paginato, prenotazione e **lista d'attesa** per compagni, annullamento prenotazioni, **suggerimenti acquisto**, elenco compagni | Ottimo modello organizzativo scolastico con isolamento di classe (`enforceClassScope`) | **Risolta**: suggerimenti d'acquisto (`v0.9.8.2`). **Da fare**: rinnovi prestiti lato classe (se desiderati); report sintetico della classe stampabile/esportabile |

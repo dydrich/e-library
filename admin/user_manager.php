@@ -134,6 +134,16 @@ switch ($action) {
 		}
 		$msg = "Utente ripristinato";
 		break;
+	case 'reset_2fa':
+		require_once "../lib/TwoFactorManager.php";
+		$tfaMgr = new \elibrary\TwoFactorManager($db);
+		if ($uid <= 0 || !$tfaMgr->disable($uid)) {
+			http_response_code(400);
+			echo json_encode(['status' => 'ko', 'message' => 'Impossibile resettare la 2FA per questo utente.']);
+			exit;
+		}
+		$msg = "2FA resettata per l'utente";
+		break;
 }
 
 $response['message'] = $msg;

@@ -154,6 +154,12 @@ foreach ($profileItems as $pi):
         </a>
     </div>
 <?php endforeach; ?>
+    <div class="profile_item" style="border-top: 1px solid rgba(0, 0, 0, .08);">
+        <a href="../account_2fa.php">
+            <i class="material-icons" aria-hidden="true">verified_user</i>
+            <span>Sicurezza (2FA)</span>
+        </a>
+    </div>
 </div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {

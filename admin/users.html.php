@@ -100,7 +100,8 @@
                                     $roleIcon = 'school';
                                 }
 
-                                $searchBlob = strtolower($fullName . ' ' . $username . ' ' . $roleLabel);
+                                $has2fa = !empty($tfaEnabledMap[$uid]);
+                                $searchBlob = strtolower($fullName . ' ' . $username . ' ' . $roleLabel . ($has2fa ? ' 2fa' : ''));
                             ?>
                             <div
                                 class="admin_user_card<?php echo $isActive ? '' : ' is_inactive'; ?>"
@@ -131,6 +132,12 @@
                                             <?php else: ?>
                                                 <span class="admin_badge_muted">Non attivo</span>
                                             <?php endif; ?>
+                                            <?php if ($has2fa): ?>
+                                                <span class="admin_badge_active" title="Autenticazione a due fattori attiva" style="background: #e0f7fa; color: #006064;">
+                                                    <i class="material-icons" aria-hidden="true">verified_user</i>
+                                                    2FA
+                                                </span>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </div>
@@ -140,6 +147,18 @@
                                         <i class="material-icons" aria-hidden="true">edit</i>
                                         <span>Modifica</span>
                                     </a>
+                                    <?php if ($has2fa): ?>
+                                        <button
+                                            type="button"
+                                            class="admin_btn_warn_ghost js-reset-2fa"
+                                            data-id="<?php echo $uid; ?>"
+                                            data-name="<?php echo htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8'); ?>"
+                                            title="Reimposta 2FA dell'utente"
+                                        >
+                                            <i class="material-icons" aria-hidden="true">phonelink_erase</i>
+                                            <span>Reset 2FA</span>
+                                        </button>
+                                    <?php endif; ?>
                                     <?php if ($isActive): ?>
                                         <button
                                             type="button"
@@ -226,6 +245,17 @@
                                 pendingAction = <?php echo ACTION_DESTROY; ?>;
                                 var name = ev.currentTarget.getAttribute('data-name') || '';
                                 j_alert("confirm", "Eliminare definitivamente l'utente <strong>" + name + "</strong>?");
+                            });
+                        }
+
+                        var reset2faBtns = document.querySelectorAll('.js-reset-2fa');
+                        for (var r = 0; r < reset2faBtns.length; r++) {
+                            reset2faBtns[r].addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                pendingUid = parseInt(ev.currentTarget.getAttribute('data-id'), 10);
+                                pendingAction = 'reset_2fa';
+                                var name = ev.currentTarget.getAttribute('data-name') || '';
+                                j_alert("confirm", "Reimpostare l'autenticazione a due fattori (2FA) per <strong>" + name + "</strong>? L'utente potrà accedere solo con password finché non la riattiva.");
                             });
                         }
 
