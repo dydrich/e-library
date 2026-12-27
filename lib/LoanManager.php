@@ -586,6 +586,115 @@ class LoanManager {
 	}
 
 	/**
+	 * Renews an active loan by extending due_date (active -> active, renewals_count + 1).
+	 * Blocks renewal if disabled in config, max renewals reached, or another reservation is pending.
+	 */
+	public function renewLoan(int $loanId, int $librarianUid): array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		$cfg = $this->getConfig();
+		$maxRenewals = (int) ($cfg['max_renewals_per_loan'] ?? 1);
+		$renewalDays = (int) ($cfg['renewal_days'] ?? 15);
+
+		if ($loanId <= 0) {
+			return ['ok' => false, 'message' => 'Prestito non valido.'];
+		}
+		if ($maxRenewals <= 0) {
+			return ['ok' => false, 'message' => 'I rinnovi dei prestiti sono disabilitati nelle impostazioni.'];
+		}
+		if ($renewalDays <= 0) {
+			$renewalDays = 15;
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+			$stmt = $this->db->prepare("
+				SELECT id, bid, status, due_date, renewals_count
+				FROM rb_loans
+				WHERE id = ?
+				LIMIT 1
+				FOR UPDATE
+			");
+			$stmt->bind_param("i", $loanId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+
+			if (!$row) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Prestito non trovato.'];
+			}
+			if ($row['status'] !== self::STATUS_ACTIVE) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Solo i prestiti in corso possono essere rinnovati.'];
+			}
+
+			$currentRenewals = (int) ($row['renewals_count'] ?? 0);
+			if ($currentRenewals >= $maxRenewals) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Limite massimo di rinnovi raggiunto (' . $currentRenewals . '/' . $maxRenewals . ').'];
+			}
+
+			$bid = (int) $row['bid'];
+			$resStmt = $this->db->prepare("SELECT id FROM rb_loans WHERE bid = ? AND status = 'reserved' AND id <> ? LIMIT 1 FOR UPDATE");
+			$resStmt->bind_param("ii", $bid, $loanId);
+			$resStmt->execute();
+			$resCheck = $resStmt->get_result();
+			$hasPendingReservation = ($resCheck && $resCheck->fetch_assoc());
+			$resStmt->close();
+
+			if ($hasPendingReservation) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Impossibile rinnovare: il libro ha già una prenotazione in attesa.'];
+			}
+
+			// Extend from due_date if still in the future, otherwise from NOW()
+			$upd = $this->db->prepare("
+				UPDATE rb_loans
+				SET due_date = DATE_ADD(
+					CASE WHEN due_date IS NOT NULL AND due_date > NOW() THEN due_date ELSE NOW() END,
+					INTERVAL ? DAY
+				),
+				    renewals_count = renewals_count + 1,
+				    handled_by_uid = ?
+				WHERE id = ?
+			");
+			$upd->bind_param("iii", $renewalDays, $librarianUid, $loanId);
+			$upd->execute();
+			$upd->close();
+
+			$afterStmt = $this->db->prepare("SELECT due_date, renewals_count FROM rb_loans WHERE id = ? LIMIT 1");
+			$afterStmt->bind_param("i", $loanId);
+			$afterStmt->execute();
+			$afterRes = $afterStmt->get_result();
+			$afterRow = $afterRes ? $afterRes->fetch_assoc() : null;
+			$afterStmt->close();
+
+			$this->db->executeUpdate("COMMIT");
+
+			$newDueDate = $afterRow['due_date'] ?? null;
+			$newRenewals = (int) ($afterRow['renewals_count'] ?? ($currentRenewals + 1));
+			$dueFormatted = self::formatDate($newDueDate);
+			$msg = $dueFormatted !== ''
+				? ('Prestito rinnovato fino al ' . $dueFormatted . ' (+' . $renewalDays . ' gg).')
+				: ('Prestito rinnovato (+' . $renewalDays . ' gg).');
+
+			return [
+				'ok' => true,
+				'message' => $msg,
+				'due_date' => $newDueDate,
+				'renewals_count' => $newRenewals,
+			];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante il rinnovo del prestito.'];
+		}
+	}
+
+	/**
 	 * Creates an immediate active loan at the librarian desk.
 	 */
 	public function createDirectLoan(int $bid, int $studentUid, int $librarianUid, string $notes = ''): array {

@@ -1,3 +1,6 @@
+0.9.8.4.2
+correzione errore HTTP 500 in librarian/loan_manager.php su action=renew_loan: ripristinato il metodo renewLoan() mancante in lib/LoanManager.php (andato perso durante l'edit precedente)
+
 0.9.8.4.1
 implementato il rinnovo prestiti in lib/LoanManager.php (renewLoan() con lock FOR UPDATE, controllo limite rinnovi, blocco se esiste una prenotazione in attesa ed estensione dalla scadenza se futura o da oggi se scaduto), con colonna renewals_count su rb_loans (sql/001_create_rb_loans.sql e migrazione automatica ALTER TABLE in ensureSchema()) e variabili configurabili in rb_settings: max_renewals_per_loan (default 1, 0 = disabilitato) e renewal_days (default 15)
 aggiunto action renew_loan in librarian/loan_manager.php e aggiornata la UI librarian/loans.html.php con riepilogo policy rinnovi in testata, badge "Rinnovato X/Y", pulsante "Rinnova" con conferma e inclusione di renewals_count in getLoanById() / getStudentLoans()
