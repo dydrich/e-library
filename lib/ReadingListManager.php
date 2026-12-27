@@ -441,6 +441,8 @@ class ReadingListManager {
 
 	/**
 	 * Lists books (both catalog and off-catalog external books) contained in a list owned by the user.
+	 * Avoids cross-table COALESCE() in SQL to prevent MySQL collation mismatch errors
+	 * between legacy rb_books and utf8mb4 rb_reading_list_items.
 	 */
 	public function getListBooks(int $uid, int $listId): array {
 		$this->ensureSchema();
@@ -448,42 +450,105 @@ class ReadingListManager {
 			return [];
 		}
 		$rows = [];
-		try {
-			$stmt = $this->db->prepare("
+		$queries = [
+			"
 				SELECT rli.id AS item_id,
 				       rli.bid,
 				       rli.ext_title,
 				       rli.ext_author,
 				       rli.ext_isbn,
 				       rli.ext_notes,
-				       COALESCE(b.title, rli.ext_title) AS title,
-				       COALESCE(NULLIF(b.author, ''), rli.ext_author, '') AS author,
-				       COALESCE(b.publisher, '') AS publisher,
-				       COALESCE(b.inventory, '') AS inventory,
-				       COALESCE(NULLIF(b.isbn, ''), rli.ext_isbn, '') AS isbn,
-				       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
-				       MIN(c.category) AS category_name,
-				       rli.added_at
+				       rli.added_at,
+				       b.title AS book_title,
+				       b.author AS book_author,
+				       b.publisher AS book_publisher,
+				       b.inventory AS book_inventory,
+				       b.isbn AS book_isbn,
+				       b.cover AS book_cover,
+				       MIN(c.category) AS category_name
 				FROM rb_reading_list_items rli
 				LEFT JOIN rb_books b ON b.bid = rli.bid
 				LEFT JOIN rb_categories_book cb ON cb.bid = b.bid
 				LEFT JOIN rb_categories c ON c.cid = cb.cid
 				WHERE rli.list_id = ?
-				GROUP BY rli.id, rli.bid, rli.ext_title, rli.ext_author, rli.ext_isbn, rli.ext_notes,
-				         b.title, b.author, b.publisher, b.inventory, b.isbn, b.cover, rli.added_at
+				GROUP BY rli.id, rli.bid, rli.ext_title, rli.ext_author, rli.ext_isbn, rli.ext_notes, rli.added_at,
+				         b.title, b.author, b.publisher, b.inventory, b.isbn, b.cover
 				ORDER BY rli.added_at DESC, rli.id DESC
-			");
-			$stmt->bind_param("i", $listId);
-			$stmt->execute();
-			$res = $stmt->get_result();
-			if ($res) {
-				while ($r = $res->fetch_assoc()) {
-					$r['is_external'] = empty($r['bid']);
-					$rows[] = $r;
+			",
+			"
+				SELECT rli.id AS item_id,
+				       rli.bid,
+				       NULL AS ext_title,
+				       NULL AS ext_author,
+				       NULL AS ext_isbn,
+				       NULL AS ext_notes,
+				       rli.added_at,
+				       b.title AS book_title,
+				       b.author AS book_author,
+				       b.publisher AS book_publisher,
+				       b.inventory AS book_inventory,
+				       b.isbn AS book_isbn,
+				       b.cover AS book_cover,
+				       MIN(c.category) AS category_name
+				FROM rb_reading_list_items rli
+				LEFT JOIN rb_books b ON b.bid = rli.bid
+				LEFT JOIN rb_categories_book cb ON cb.bid = b.bid
+				LEFT JOIN rb_categories c ON c.cid = cb.cid
+				WHERE rli.list_id = ?
+				GROUP BY rli.id, rli.bid, rli.added_at,
+				         b.title, b.author, b.publisher, b.inventory, b.isbn, b.cover
+				ORDER BY rli.added_at DESC, rli.id DESC
+			",
+		];
+
+		foreach ($queries as $sql) {
+			try {
+				$stmt = $this->db->prepare($sql);
+				if (!$stmt) {
+					continue;
 				}
+				$stmt->bind_param("i", $listId);
+				$stmt->execute();
+				$res = $stmt->get_result();
+				if ($res) {
+					while ($r = $res->fetch_assoc()) {
+						$bid = !empty($r['bid']) ? (int) $r['bid'] : 0;
+						$isExternal = ($bid <= 0);
+						$bookTitle = trim((string) ($r['book_title'] ?? ''));
+						$extTitle = trim((string) ($r['ext_title'] ?? ''));
+						$bookAuthor = trim((string) ($r['book_author'] ?? ''));
+						$extAuthor = trim((string) ($r['ext_author'] ?? ''));
+						$bookIsbn = trim((string) ($r['book_isbn'] ?? ''));
+						$extIsbn = trim((string) ($r['ext_isbn'] ?? ''));
+						$bookCover = trim((string) ($r['book_cover'] ?? ''));
+
+						$rows[] = [
+							'item_id' => (int) ($r['item_id'] ?? 0),
+							'bid' => $bid > 0 ? $bid : null,
+							'is_external' => $isExternal,
+							'ext_title' => $extTitle,
+							'ext_author' => $extAuthor,
+							'ext_isbn' => $extIsbn,
+							'ext_notes' => trim((string) ($r['ext_notes'] ?? '')),
+							'title' => $bookTitle !== '' ? $bookTitle : $extTitle,
+							'author' => $bookAuthor !== '' ? $bookAuthor : $extAuthor,
+							'publisher' => trim((string) ($r['book_publisher'] ?? '')),
+							'inventory' => trim((string) ($r['book_inventory'] ?? '')),
+							'isbn' => $bookIsbn !== '' ? $bookIsbn : $extIsbn,
+							'cover' => $bookCover !== '' ? $bookCover : 'blankbook_th.jpg',
+							'category_name' => trim((string) ($r['category_name'] ?? '')),
+							'added_at' => (string) ($r['added_at'] ?? ''),
+						];
+					}
+				}
+				$stmt->close();
+				return $rows;
+			} catch (\Throwable $e) {
+				// Try fallback query if ext_* columns are not yet present
+				$rows = [];
 			}
-			$stmt->close();
-		} catch (\Throwable $e) {}
+		}
+
 		return $rows;
 	}
 }

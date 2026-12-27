@@ -1,3 +1,6 @@
+0.9.8.16-1
+correzione bug liste di lettura mostrate vuote nonostante il contatore > 0 in ReadingListManager::getListBooks(): eliminati COALESCE/NULLIF cross-tabella tra rb_books e rb_reading_list_items (che causavano errore MySQL "Illegal mix of collations"), spostando il merge dei campi in PHP con fallback automatico se le colonne ext_* non sono ancora presenti
+
 0.9.8.16
 aggiunto supporto per libri non presenti in catalogo nelle liste di lettura (Opzione A): rb_reading_list_items.bid ora nullable + colonne ext_title, ext_author, ext_isbn, ext_notes (sql/013_reading_list_external_books.sql, sql/000_base_schema.sql e migrazione automatica in ReadingListManager::ensureSchema())
 aggiunti addExternalBookToList(), removeItemFromList() e LEFT JOIN rb_books in ReadingListManager::getListBooks(); aggiunte azioni add_external_book / remove_item in student/list_manager.php e form compatto "Aggiungi un libro non presente in catalogo" con badge "Non in catalogo" e link "Richiedi acquisto" in student/lists.html.php; aggiornata ROADMAP.md
