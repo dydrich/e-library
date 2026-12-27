@@ -36,6 +36,18 @@ if ($action === 'return_loan') {
 	exit;
 }
 
+if ($action === 'renew_loan') {
+	$loanId = (int) ($_POST['loan_id'] ?? 0);
+	$res = $loanManager->renewLoan($loanId, $librarianUid);
+	echo json_encode([
+		'status' => $res['ok'] ? 'ok' : 'ko',
+		'message' => $res['message'],
+		'due_date' => $res['due_date'] ?? null,
+		'renewals_count' => $res['renewals_count'] ?? null,
+	]);
+	exit;
+}
+
 if ($action === 'cancel_reservation') {
 	$loanId = (int) ($_POST['loan_id'] ?? 0);
 	$res = $loanManager->cancelReservation($loanId, $librarianUid, true, 0);

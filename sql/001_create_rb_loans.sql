@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS `rb_loans` (
     `loan_date` DATETIME NULL DEFAULT NULL,
     `due_date` DATETIME NULL DEFAULT NULL,
     `return_date` DATETIME NULL DEFAULT NULL,
+    `renewals_count` INT UNSIGNED NOT NULL DEFAULT 0,
     `notes` VARCHAR(255) NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     KEY `idx_loans_bid_status` (`bid`, `status`),
@@ -35,3 +36,14 @@ WHERE NOT EXISTS (SELECT 1 FROM `rb_settings` WHERE `var` = 'reservation_days');
 INSERT INTO `rb_settings` (`var`, `value`, `readonly`)
 SELECT 'loan_days', '30', 0
 WHERE NOT EXISTS (SELECT 1 FROM `rb_settings` WHERE `var` = 'loan_days');
+
+INSERT INTO `rb_settings` (`var`, `value`, `readonly`)
+SELECT 'max_renewals_per_loan', '1', 0
+WHERE NOT EXISTS (SELECT 1 FROM `rb_settings` WHERE `var` = 'max_renewals_per_loan');
+
+INSERT INTO `rb_settings` (`var`, `value`, `readonly`)
+SELECT 'renewal_days', '15', 0
+WHERE NOT EXISTS (SELECT 1 FROM `rb_settings` WHERE `var` = 'renewal_days');
+
+-- Migrazione per installazioni esistenti (v0.9.8.4.1):
+-- ALTER TABLE `rb_loans` ADD COLUMN `renewals_count` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `return_date`;

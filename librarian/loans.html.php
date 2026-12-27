@@ -27,8 +27,11 @@
 						Conferma la consegna dei libri prenotati dai bibliotecari di classe, registra le restituzioni o avvia un prestito diretto.
 						<?php
 						$lim = (int) $loanConfig['max_loans_per_student'];
+						$maxRen = (int) ($loanConfig['max_renewals_per_loan'] ?? 1);
+						$renDays = (int) ($loanConfig['renewal_days'] ?? 15);
 						echo ' · Limite: ' . ($lim > 0 ? ($lim . ($lim === 1 ? ' libro' : ' libri') . '/alunno') : 'illimitato');
 						echo ' · Durata prestito: ' . (int) $loanConfig['loan_days'] . ' gg';
+						echo ' · Rinnovi: ' . ($maxRen > 0 ? ('max ' . $maxRen . ' (+' . $renDays . ' gg)') : 'disabilitati');
 						?>
 					</p>
 				</div>
@@ -148,9 +151,21 @@
 									<button type="button" class="admin_btn_danger_ghost js-cancel-res" data-id="<?php echo $loanId; ?>" data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>" title="Annulla prenotazione">
 										<i class="material-icons" aria-hidden="true">close</i>
 									</button>
-								<?php elseif ($status === 'active'): ?>
+								<?php elseif ($status === 'active'):
+									$renewalsCount = (int) ($loan['renewals_count'] ?? 0);
+									$canRenew = ($maxRen > 0 && $renewalsCount < $maxRen);
+								?>
 									<?php if ($isOverdue): ?>
 										<span class="loan_badge loan_badge--overdue">In ritardo</span>
+									<?php endif; ?>
+									<?php if ($renewalsCount > 0): ?>
+										<span class="loan_badge loan_badge--muted" title="Rinnovi utilizzati">Rinnovato <?php echo $renewalsCount; ?><?php echo $maxRen > 0 ? ('/' . $maxRen) : ''; ?></span>
+									<?php endif; ?>
+									<?php if ($canRenew): ?>
+										<button type="button" class="admin_btn_ghost js-renew-loan" data-id="<?php echo $loanId; ?>" data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>" data-days="<?php echo $renDays; ?>" title="Estendi scadenza di <?php echo $renDays; ?> giorni">
+											<i class="material-icons" aria-hidden="true">autorenew</i>
+											<span>Rinnova</span>
+										</button>
 									<?php endif; ?>
 									<button type="button" class="admin_btn_soft js-return-loan" data-id="<?php echo $loanId; ?>" data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>">
 										<i class="material-icons" aria-hidden="true">assignment_return</i>
@@ -335,6 +350,19 @@
 							postAction('confirm_loan', { loan_id: confirmBtn.getAttribute('data-id') }, function () {
 								confirmBtn.disabled = false;
 							});
+							return;
+						}
+
+						var renewBtn = ev.target.closest('.js-renew-loan');
+						if (renewBtn) {
+							ev.preventDefault();
+							var renId = renewBtn.getAttribute('data-id');
+							var renTitle = renewBtn.getAttribute('data-title') || 'questo libro';
+							var renDays = renewBtn.getAttribute('data-days') || '15';
+							pendingAction = function () {
+								postAction('renew_loan', { loan_id: renId });
+							};
+							j_alert('confirm', 'Rinnovare il prestito di "' + renTitle + '" (+' + renDays + ' giorni)?');
 							return;
 						}
 

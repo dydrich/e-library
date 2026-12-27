@@ -1,3 +1,7 @@
+0.9.8.4.1
+implementato il rinnovo prestiti in lib/LoanManager.php (renewLoan() con lock FOR UPDATE, controllo limite rinnovi, blocco se esiste una prenotazione in attesa ed estensione dalla scadenza se futura o da oggi se scaduto), con colonna renewals_count su rb_loans (sql/001_create_rb_loans.sql e migrazione automatica ALTER TABLE in ensureSchema()) e variabili configurabili in rb_settings: max_renewals_per_loan (default 1, 0 = disabilitato) e renewal_days (default 15)
+aggiunto action renew_loan in librarian/loan_manager.php e aggiornata la UI librarian/loans.html.php con riepilogo policy rinnovi in testata, badge "Rinnovato X/Y", pulsante "Rinnova" con conferma e inclusione di renewals_count in getLoanById() / getStudentLoans()
+
 0.9.8.4
 estesi metadati del catalogo libri (sql/005_add_book_metadata.sql e migrazione automatica Book::ensureSchema() in lib/Book.php): aggiunte e persistite le colonne isbn (con indice idx_books_isbn), pages, publication_year, language, synopsis e book_condition (good/worn/damaged/lost); aggiornati lib/Archive.php, librarian/book.php e librarian/book_manager.php
 nuovo endpoint server-side di lookup ISBN (librarian/isbn_lookup.php) basato su Open Library Books API e nuova barra ISBN con pulsante "Cerca da ISBN" in librarian/book.html.php (precompilazione automatica di titolo, autore, editore, anno, pagine, lingua e sinossi; precompilazione ISBN anche dalla conversione di una richiesta di acquisto)

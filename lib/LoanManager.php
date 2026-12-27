@@ -39,6 +39,7 @@ class LoanManager {
 					loan_date DATETIME NULL DEFAULT NULL,
 					due_date DATETIME NULL DEFAULT NULL,
 					return_date DATETIME NULL DEFAULT NULL,
+					renewals_count INT UNSIGNED NOT NULL DEFAULT 0,
 					notes VARCHAR(255) NULL DEFAULT NULL,
 					PRIMARY KEY (id),
 					KEY idx_loans_bid_status (bid, status),
@@ -48,10 +49,28 @@ class LoanManager {
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
 
+			// Migrazione automatica se rb_loans esisteva senza renewals_count
+			try {
+				$cols = [];
+				$colRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_loans");
+				if ($colRes) {
+					while ($col = $colRes->fetch_assoc()) {
+						$cols[strtolower((string) $col['Field'])] = true;
+					}
+				}
+				if (!empty($cols) && !isset($cols['renewals_count'])) {
+					$this->db->executeUpdate("ALTER TABLE rb_loans ADD COLUMN renewals_count INT UNSIGNED NOT NULL DEFAULT 0 AFTER return_date");
+				}
+			} catch (\Throwable $migEx) {
+				// Ignora se permessi DDL insufficienti
+			}
+
 			$defaults = [
 				'max_loans_per_student' => '1',
 				'reservation_days' => '5',
 				'loan_days' => '30',
+				'max_renewals_per_loan' => '1',
+				'renewal_days' => '15',
 			];
 			$checkStmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_settings WHERE var = ?");
 			$insStmt = $this->db->prepare("INSERT INTO rb_settings (var, value, readonly) VALUES (?, ?, 0)");
@@ -86,18 +105,20 @@ class LoanManager {
 			'max_loans_per_student' => 1,
 			'reservation_days' => 5,
 			'loan_days' => 30,
+			'max_renewals_per_loan' => 1,
+			'renewal_days' => 15,
 		];
 		try {
 			$res = $this->db->executeQuery("
 				SELECT var, value
 				FROM rb_settings
-				WHERE var IN ('max_loans_per_student', 'reservation_days', 'loan_days')
+				WHERE var IN ('max_loans_per_student', 'reservation_days', 'loan_days', 'max_renewals_per_loan', 'renewal_days')
 			");
 			if ($res) {
 				while ($row = $res->fetch_assoc()) {
 					$key = (string) $row['var'];
 					$val = (int) trim((string) $row['value']);
-					if ($key === 'max_loans_per_student') {
+					if ($key === 'max_loans_per_student' || $key === 'max_renewals_per_loan') {
 						$config[$key] = max(0, $val);
 					} else if ($val > 0) {
 						$config[$key] = $val;
@@ -664,7 +685,7 @@ class LoanManager {
 		try {
 			$stmt = $this->db->prepare("
 				SELECT l.id, l.bid, l.student_uid, l.requested_by_uid, l.handled_by_uid, l.cid,
-				       l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.notes,
+				       l.status, l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.renewals_count, l.notes,
 				       b.title AS book_title, b.author AS book_author, b.inventory AS book_inventory
 				FROM rb_loans l
 				LEFT JOIN rb_books b ON b.bid = l.bid
@@ -683,6 +704,7 @@ class LoanManager {
 			$row['bid'] = (int) $row['bid'];
 			$row['student_uid'] = (int) $row['student_uid'];
 			$row['cid'] = $row['cid'] !== null ? (int) $row['cid'] : null;
+			$row['renewals_count'] = (int) ($row['renewals_count'] ?? 0);
 			return $row;
 		} catch (\Throwable $e) {
 			return null;
@@ -716,7 +738,7 @@ class LoanManager {
 			if ($filterStatus !== null) {
 				$stmt = $this->db->prepare("
 					SELECT l.id, l.bid, l.student_uid, l.cid, l.status,
-					       l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.notes,
+					       l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.renewals_count, l.notes,
 					       b.title AS book_title, b.author AS book_author, b.inventory AS book_inventory
 					FROM rb_loans l
 					LEFT JOIN rb_books b ON b.bid = l.bid
@@ -727,7 +749,7 @@ class LoanManager {
 			} else {
 				$stmt = $this->db->prepare("
 					SELECT l.id, l.bid, l.student_uid, l.cid, l.status,
-					       l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.notes,
+					       l.reserved_at, l.expires_at, l.loan_date, l.due_date, l.return_date, l.renewals_count, l.notes,
 					       b.title AS book_title, b.author AS book_author, b.inventory AS book_inventory
 					FROM rb_loans l
 					LEFT JOIN rb_books b ON b.bid = l.bid
@@ -744,6 +766,7 @@ class LoanManager {
 					$row['bid'] = (int) $row['bid'];
 					$row['student_uid'] = (int) $row['student_uid'];
 					$row['cid'] = $row['cid'] !== null ? (int) $row['cid'] : null;
+					$row['renewals_count'] = (int) ($row['renewals_count'] ?? 0);
 					$rows[] = $row;
 				}
 			}
