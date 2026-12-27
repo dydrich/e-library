@@ -50,6 +50,7 @@ $steps = [
 	'BadgeManager (rb_user_badges)' => fn() => (new \elibrary\BadgeManager($db))->ensureSchema(true),
 	'LoginSecurityManager (rb_login_attempts)' => fn() => (new \elibrary\LoginSecurityManager($db))->ensureSchema(true),
 	'ReadingListManager (rb_reading_lists*)' => fn() => (new \elibrary\ReadingListManager($db))->ensureSchema(true),
+	'Roles (rb_roles Docente rid=5)' => fn() => (bool) $db->executeUpdate("INSERT IGNORE INTO rb_roles (rid, role) VALUES (5, 'Docente')"),
 ];
 
 echo "=== e-Library Schema Migration ===\n";

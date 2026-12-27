@@ -103,6 +103,9 @@
                                         else if (in_array(User::$LIBRARIAN, $uRoles, true)) {
                                             $selectedRole = User::$LIBRARIAN;
                                         }
+                                        else if (in_array(User::$TEACHER, $uRoles, true)) {
+                                            $selectedRole = User::$TEACHER;
+                                        }
                                         else if (!empty($uRoles)) {
                                             $selectedRole = (int) $uRoles[0];
                                         }

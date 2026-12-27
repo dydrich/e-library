@@ -52,12 +52,15 @@ try {
 				$roleIds[] = (int) $r['rid'];
 			}
 
-			// Determine primary display role (Admin > Librarian > Student)
+			// Determine primary display role (Admin > Librarian > Teacher > Student)
 			if (in_array(User::$ADMIN, $roleIds, true)) {
 				$row['role'] = User::$ADMIN;
 			}
 			else if (in_array(User::$LIBRARIAN, $roleIds, true)) {
 				$row['role'] = User::$LIBRARIAN;
+			}
+			else if (in_array(User::$TEACHER, $roleIds, true)) {
+				$row['role'] = User::$TEACHER;
 			}
 			else {
 				$row['role'] = User::$STUDENT;

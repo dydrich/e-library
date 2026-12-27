@@ -23,6 +23,7 @@ class User {
     public static $ADMIN = 1;
     public static $LIBRARIAN = 2;
     public static $STUDENT = 3;
+    public static $TEACHER = 5;
 
 	public static $NO_EMAIL = 0;
 	public static $ACTIVATION_EMAIL = 1;
@@ -239,13 +240,17 @@ class User {
     }
 
     public static function getHumanReadableRole($r) {
-    	switch ($r) {
+    	switch ((int) $r) {
 			case 1:
 				return "Amministratore";
 			case 2:
 				return "Bibliotecario";
 			case 3:
 				return "Studente";
+			case 4:
+				return "Bibliotecario di classe";
+			case 5:
+				return "Docente";
 			default:
 				return "Studente";
 		}

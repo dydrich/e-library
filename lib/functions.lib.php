@@ -350,7 +350,7 @@ function formatBytes($bytes, $precision = 2) {
  * getTheme
  *
  * @desc restituisce il tema fisso per il ruolo/area corrente, con fallback a light_blue
- * @param string|null $role ('base'|'admin'|'student'|'class_librarian'|'librarian')
+ * @param string|null $role ('base'|'admin'|'student'|'class_librarian'|'librarian'|'teacher')
  * @return string (directory tema selezionato)
  *
  */
@@ -361,6 +361,7 @@ function getTheme($role = null) {
 		'student'         => 'teal',
 		'class_librarian' => 'indigo',
 		'librarian'       => 'purple',
+		'teacher'         => 'cyan',
 	);
 
 	if ($role === null) {
@@ -373,6 +374,9 @@ function getTheme($role = null) {
 		}
 		else if (strpos($script, '/librarian/') !== false) {
 			$role = 'librarian';
+		}
+		else if (strpos($script, '/teacher/') !== false) {
+			$role = 'teacher';
 		}
 		else if (strpos($script, '/student/') !== false) {
 			$role = 'student';

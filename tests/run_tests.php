@@ -165,6 +165,17 @@ foreach (['ensureSchema', 'ensureDefaultList', 'getUserLists', 'getFavoriteBookI
 }
 assertSame('9788845292613', \elibrary\ReadingListManager::normalizeIsbn('978-88 452-9261-3'), 'ReadingListManager::normalizeIsbn strips separators');
 assertTrue(strpos($baseSql, '`ext_title`') !== false, 'rb_reading_list_items includes ext_title');
+require_once $root . '/lib/User.php';
+assertSame(5, User::$TEACHER, 'User::$TEACHER = 5');
+assertSame('Docente', User::getHumanReadableRole(5), 'User::getHumanReadableRole(5) = Docente');
+assertSame('Bibliotecario di classe', User::getHumanReadableRole(4), 'User::getHumanReadableRole(4) = Bibliotecario di classe');
+require_once $root . '/lib/functions.lib.php';
+assertSame('cyan', getTheme('teacher'), "getTheme('teacher') = cyan");
+assertTrue(strpos($baseSql, "(5, 'Docente')") !== false, "Schema seeds rb_roles (5, 'Docente')");
+assertTrue(is_file($root . '/sql/014_add_teacher_role.sql'), 'sql/014_add_teacher_role.sql exists');
+foreach (['teacher/_bootstrap.php', 'teacher/menu.php', 'teacher/index.php', 'teacher/index.html.php'] as $tf) {
+	assertTrue(is_file($root . '/' . $tf), "{$tf} exists");
+}
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

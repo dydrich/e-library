@@ -87,6 +87,11 @@
                                     $roleBg = '#e3f2fd';
                                     $roleIcon = 'local_library';
                                 }
+                                else if ($roleId === User::$TEACHER) {
+                                    $roleColor = '#00838f';
+                                    $roleBg = '#e0f7fa';
+                                    $roleIcon = 'auto_stories';
+                                }
                                 else {
                                     $roleColor = '#ef6c00';
                                     $roleBg = '#fff3e0';

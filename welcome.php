@@ -57,6 +57,17 @@ if ($managedClass) {
 	];
 }
 
+if (in_array(User::$TEACHER, $roles, true)) {
+	$areaCards[] = [
+		'link' => 'teacher/index.php',
+		'color' => '00838f',
+		'bg' => 'e0f7fa',
+		'label' => 'Docente',
+		'desc' => 'Catalogo, liste di lettura per le classi, recensioni e richieste di acquisto',
+		'icon' => 'auto_stories',
+	];
+}
+
 if (in_array(User::$STUDENT, $roles, true) || count($areaCards) === 0) {
 	$areaCards[] = [
 		'link' => 'student/index.php',

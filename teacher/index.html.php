@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it" class="mdc-typography">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Area Docente — E-Library</title>
+	<link rel="stylesheet" href="../css/general.css">
+	<link rel="stylesheet" media="screen and (min-width: 2200px)" href="../css/layouts/larger.css">
+	<link rel="stylesheet" media="screen and (max-width: 2199px) and (min-width: 1600px)" href="../css/layouts/wide.css">
+	<link rel="stylesheet" media="screen and (max-width: 1599px) and (min-width: 1024px)" href="../css/layouts/normal.css">
+	<link rel="stylesheet" href="../css/site_themes/<?php echo getTheme('teacher') ?>/theme.css?v=1" type="text/css" media="screen,projection" />
+	<link rel="stylesheet" href="../css/base/reg.css?v=13" type="text/css" media="screen,projection" />
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
+	<script type="application/javascript" src="../js/page.js"></script>
+</head>
+<body class="admin_dash_body">
+<div id="page" class="page admin_dash_page">
+	<?php include_once "../share/header.php" ?>
+	<div id="main" class="admin_dash_main">
+		<div id="left_space"></div>
+		<div id="left_col" class="admin_dash_left">
+			<div class="admin_dash_welcome">
+				<div class="admin_dash_welcome_text">
+					<h1>Buongiorno, <?php echo htmlspecialchars($user->getFullName(), ENT_QUOTES, 'UTF-8'); ?></h1>
+					<p>
+						Benvenuto nell'<strong>Area Docente</strong>: da qui potrai consultare il catalogo, creare liste di lettura per le classi, pubblicare recensioni e proporre nuovi acquisti.
+					</p>
+				</div>
+				<div class="admin_header_actions">
+					<span class="admin_dash_year_pill">
+						<i class="material-icons" aria-hidden="true">calendar_today</i>
+						<span>A.S. <strong><?php echo htmlspecialchars($stats['current_year'], ENT_QUOTES, 'UTF-8'); ?></strong></span>
+					</span>
+				</div>
+			</div>
+
+			<div class="admin_dash_kpis">
+				<div class="admin_kpi_card" style="--kpi-color: #00838f; --kpi-bg: #e0f7fa;">
+					<div class="admin_kpi_top">
+						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">local_library</i></span>
+						<span class="admin_kpi_label">Volumi disponibili</span>
+					</div>
+					<div class="admin_kpi_value"><?php echo (int) $stats['available_books']; ?></div>
+					<div class="admin_kpi_meta">su <?php echo (int) $stats['total_books']; ?> in catalogo</div>
+				</div>
+
+				<div class="admin_kpi_card" style="--kpi-color: #006064; --kpi-bg: #e0f7fa;">
+					<div class="admin_kpi_top">
+						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">auto_stories</i></span>
+						<span class="admin_kpi_label">Le mie liste</span>
+					</div>
+					<div class="admin_kpi_value"><?php echo (int) $stats['my_lists']; ?></div>
+					<div class="admin_kpi_meta">Percorsi e bibliografie</div>
+				</div>
+
+				<div class="admin_kpi_card" style="--kpi-color: #1565c0; --kpi-bg: #e3f2fd;">
+					<div class="admin_kpi_top">
+						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">rate_review</i></span>
+						<span class="admin_kpi_label">Le mie recensioni</span>
+					</div>
+					<div class="admin_kpi_value"><?php echo (int) $stats['my_reviews']; ?></div>
+					<div class="admin_kpi_meta">Consigli di lettura</div>
+				</div>
+
+				<div class="admin_kpi_card" style="--kpi-color: #d97706; --kpi-bg: #fffbeb;">
+					<div class="admin_kpi_top">
+						<span class="admin_kpi_icon"><i class="material-icons" aria-hidden="true">bookmark_add</i></span>
+						<span class="admin_kpi_label">Richieste acquisto</span>
+					</div>
+					<div class="admin_kpi_value"><?php echo (int) $stats['my_requests']; ?></div>
+					<div class="admin_kpi_meta">Titoli suggeriti</div>
+				</div>
+			</div>
+
+			<div class="admin_info_card" style="margin-bottom: 24px;">
+				<h2 class="admin_info_card_title">
+					<i class="material-icons" aria-hidden="true">construction</i>
+					<span>Moduli in attivazione (v0.9.9)</span>
+				</h2>
+				<p style="margin: 0; color: #546e7a; font-size: 0.95rem; line-height: 1.55;">
+					La struttura base dell'Area Docente e il ruolo <strong>Docente</strong> sono attivi. Nei prossimi rilasci della serie <code>0.9.9</code> verranno abilitati in sequenza:
+					<strong>Catalogo e richieste di acquisto</strong> (<code>0.9.9.2</code>),
+					<strong>Liste di lettura condivise per classe/scuola</strong> (<code>0.9.9.3</code>) e
+					<strong>Recensioni docente senza vincolo di prestito</strong> (<code>0.9.9.4</code>).
+				</p>
+			</div>
+		</div>
+		<div id="right_col" class="admin_dash_right">
+			<?php include_once "menu.php" ?>
+		</div>
+		<div id="right_space"></div>
+	</div>
+	<?php include_once "../share/footer.php" ?>
+</div>
+</body>
+</html>
