@@ -6,12 +6,16 @@
  * Time: 17.48
  */
 require_once "../lib/start.php";
+require_once "../lib/LoanManager.php";
 
 check_session();
 $user->setCurrentRole(User::$ADMIN);
 check_role($user, User::$ADMIN);
 
 $_SESSION['area'] = 'admin';
+
+$loanManager = new \elibrary\LoanManager($db);
+$loanManager->ensureSchema();
 
 $settings = [];
 try {

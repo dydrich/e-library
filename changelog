@@ -1,3 +1,6 @@
+0.9.8.8-1
+richiamato LoanManager::ensureSchema() in admin/settings.php così le variabili prestiti/prenotazioni (inclusa student_can_reserve) compaiono subito in Amministrazione -> Impostazioni; aggiunte descrizioni sintetiche in italiano sotto le chiavi note in admin/settings.html.php
+
 0.9.8.8
 implementata prenotazione self-service studente (opzionale) controllata dall'impostazione rb_settings student_can_reserve (default 0 = disabilitato; aggiunta in LoanManager::ensureSchema(), LoanManager::getConfig() e seed sql/000_base_schema.sql)
 aggiunto endpoint AJAX student/reservation_manager.php (create_reservation / cancel_reservation, strict ownership e blocco 403 se disattivato), esposti $studentCid e $canSelfReserve in student/_bootstrap.php, pulsante "Prenota" sulle card disponibili in student/books.html.php e pulsante "Annulla" sulle prenotazioni attive in student/loans.html.php

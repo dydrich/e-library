@@ -66,15 +66,28 @@
                                         </tr>
                                     </thead>
                                     <tbody id="settings_tbody">
-                                        <?php foreach ($settings as $row):
+                                        <?php
+                                        $settingHints = [
+                                            'student_can_reserve' => 'Prenotazione autonoma studente (0 = disabilitato, 1 = abilitato)',
+                                            'max_loans_per_student' => 'Prestiti/prenotazioni attivi massimi per studente',
+                                            'reservation_days' => 'Giorni validità prenotazione prima della scadenza',
+                                            'loan_days' => 'Durata standard del prestito (giorni)',
+                                            'max_renewals_per_loan' => 'Numero massimo rinnovi per prestito (0 = disabilitato)',
+                                            'renewal_days' => 'Giorni di estensione concessi per ogni rinnovo',
+                                        ];
+                                        foreach ($settings as $row):
                                             $sid = (int) $row['id'];
                                             $varName = (string) ($row['var'] ?? '');
                                             $varValue = stripslashes((string) ($row['value'] ?? ''));
-                                            $searchBlob = strtolower($varName . ' ' . $varValue);
+                                            $varHint = $settingHints[$varName] ?? '';
+                                            $searchBlob = strtolower($varName . ' ' . $varValue . ' ' . $varHint);
                                         ?>
                                         <tr id="row<?php echo $sid; ?>" data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>">
                                             <td>
                                                 <span class="admin_code_pill"><?php echo htmlspecialchars($varName, ENT_QUOTES, 'UTF-8'); ?></span>
+                                                <?php if ($varHint !== ''): ?>
+                                                    <div style="font-size: 11px; color: #607d8b; margin-top: 4px;"><?php echo htmlspecialchars($varHint, ENT_QUOTES, 'UTF-8'); ?></div>
+                                                <?php endif; ?>
                                             </td>
                                             <td>
                                                 <div class="admin_inline_edit_group">
