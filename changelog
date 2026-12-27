@@ -1,3 +1,8 @@
+0.9.8.7.2
+implementata lista d'attesa (Hold Queue) FIFO con tabella rb_holds (sql/007_create_rb_holds.sql e creazione automatica in lib/LoanManager.php::ensureSchema()): nuovi metodi createHold(), cancelHold(), getWaitingHoldsCount() e getHoldsList()
+promozione automatica alla restituzione (LoanManager::returnLoan()): quando un libro con studenti in coda viene restituito, il primo in attesa (FIFO) riceve automaticamente una prenotazione attiva in rb_loans (stato hold -> promoted); bloccato anche il rinnovo prestito (LoanManager::renewLoan()) se esiste almeno una voce in lista d'attesa per lo stesso libro
+aggiunte azioni create_hold / cancel_hold in librarian/loan_manager.php e class_librarian/reservation_manager.php (con enforceClassScope) e nuova scheda "Lista d'attesa" con posizione in coda (#1, #2, ...) e rimozione in librarian/loans.php (con form rapido per libri occupati) e class_librarian/reservations.php
+
 0.9.8.7.1
 implementato supporto copie multiple per opera tramite raggruppamento work_id non distruttivo su rb_books (sql/006_add_book_work_id.sql e migrazione automatica Book::ensureSchema() in lib/Book.php): ogni copia fisica mantiene il proprio bid, codice inventario immutabile LIB-NNNNN, collocazione, stato di conservazione e stato prestito senza modifiche breaking a rb_loans, etichette QR/barcode o API esterne
 aggiunti Book::getCopiesByBookId() e Book::duplicateAsCopy() (copia metadati, copertina, categoria e tag su 1..20 nuove copie in transazione), action duplicate_copy in librarian/book_manager.php e nuova card "Copie di questo titolo" con modale "Aggiungi copia" in librarian/book.php / book.html.php

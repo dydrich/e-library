@@ -65,6 +65,25 @@ class LoanManager {
 				// Ignora se permessi DDL insufficienti
 			}
 
+			$this->db->executeUpdate("
+				CREATE TABLE IF NOT EXISTS rb_holds (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					bid INT UNSIGNED NOT NULL,
+					student_uid INT UNSIGNED NOT NULL,
+					requested_by_uid INT UNSIGNED NOT NULL,
+					cid INT UNSIGNED NULL DEFAULT NULL,
+					status VARCHAR(20) NOT NULL DEFAULT 'waiting',
+					notes VARCHAR(255) NULL DEFAULT NULL,
+					created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+					promoted_at DATETIME NULL DEFAULT NULL,
+					promoted_loan_id INT UNSIGNED NULL DEFAULT NULL,
+					PRIMARY KEY (id),
+					KEY idx_holds_bid_status_created (bid, status, created_at),
+					KEY idx_holds_student_status (student_uid, status),
+					KEY idx_holds_cid_status (cid, status)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
+
 			$defaults = [
 				'max_loans_per_student' => '1',
 				'reservation_days' => '5',
@@ -548,7 +567,7 @@ class LoanManager {
 
 		try {
 			$this->db->executeUpdate("BEGIN");
-			$stmt = $this->db->prepare("SELECT id, status FROM rb_loans WHERE id = ? LIMIT 1 FOR UPDATE");
+			$stmt = $this->db->prepare("SELECT id, bid, status FROM rb_loans WHERE id = ? LIMIT 1 FOR UPDATE");
 			$stmt->bind_param("i", $loanId);
 			$stmt->execute();
 			$res = $stmt->get_result();
@@ -564,6 +583,7 @@ class LoanManager {
 				return ['ok' => false, 'message' => 'Questo prestito non risulta in corso.'];
 			}
 
+			$bid = (int) $row['bid'];
 			$upd = $this->db->prepare("
 				UPDATE rb_loans
 				SET status = 'returned',
@@ -575,7 +595,69 @@ class LoanManager {
 			$upd->execute();
 			$upd->close();
 
+			// Auto-promote oldest waiting hold in FIFO queue if present
+			$promotedStudent = '';
+			$promotedLoanId = null;
+			try {
+				$hStmt = $this->db->prepare("
+					SELECT h.id, h.student_uid, h.requested_by_uid, h.cid, h.notes,
+					       u.firstname, u.lastname
+					FROM rb_holds h
+					INNER JOIN rb_users u ON u.uid = h.student_uid
+					WHERE h.bid = ? AND h.status = 'waiting'
+					ORDER BY h.created_at ASC, h.id ASC
+					LIMIT 1
+					FOR UPDATE
+				");
+				$hStmt->bind_param("i", $bid);
+				$hStmt->execute();
+				$hRes = $hStmt->get_result();
+				$nextHold = $hRes ? $hRes->fetch_assoc() : null;
+				$hStmt->close();
+
+				if ($nextHold) {
+					$cfg = $this->getConfig();
+					$reservationDays = max(1, (int) ($cfg['reservation_days'] ?? 5));
+					$holdNotes = trim((string) ($nextHold['notes'] ?? ''));
+					$resNotes = $holdNotes !== '' ? ('[Lista d\'attesa] ' . $holdNotes) : 'Promosso automaticamente dalla lista d\'attesa';
+					$resNotes = mb_substr($resNotes, 0, 250, 'UTF-8');
+
+					$pCid = $nextHold['cid'] !== null ? (int) $nextHold['cid'] : null;
+					$insRes = $this->db->prepare("
+						INSERT INTO rb_loans (bid, student_uid, requested_by_uid, handled_by_uid, cid, status, reserved_at, expires_at, notes)
+						VALUES (?, ?, ?, ?, ?, 'reserved', NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?)
+					");
+					$pStudentUid = (int) $nextHold['student_uid'];
+					$pReqUid = (int) $nextHold['requested_by_uid'];
+					$insRes->bind_param("iiiiiis", $bid, $pStudentUid, $pReqUid, $librarianUid, $pCid, $reservationDays, $resNotes);
+					$insRes->execute();
+					$promotedLoanId = (int) $insRes->insert_id;
+					$insRes->close();
+
+					$pHoldId = (int) $nextHold['id'];
+					$uHold = $this->db->prepare("
+						UPDATE rb_holds
+						SET status = 'promoted', promoted_at = NOW(), promoted_loan_id = ?
+						WHERE id = ?
+					");
+					$uHold->bind_param("ii", $promotedLoanId, $pHoldId);
+					$uHold->execute();
+					$uHold->close();
+
+					$promotedStudent = trim((string) ($nextHold['firstname'] ?? '') . ' ' . (string) ($nextHold['lastname'] ?? ''));
+				}
+			} catch (\Throwable $ignore) {
+				// If rb_holds does not exist yet, keep return successful
+			}
+
 			$this->db->executeUpdate("COMMIT");
+			if ($promotedStudent !== '') {
+				return [
+					'ok' => true,
+					'message' => 'Restituzione registrata. Libro automaticamente prenotato per ' . $promotedStudent . ' (dalla lista d\'attesa).',
+					'promoted_loan_id' => $promotedLoanId,
+				];
+			}
 			return ['ok' => true, 'message' => 'Restituzione registrata. Il libro è di nuovo disponibile.'];
 		} catch (\Throwable $e) {
 			try {
@@ -587,7 +669,7 @@ class LoanManager {
 
 	/**
 	 * Renews an active loan by extending due_date (active -> active, renewals_count + 1).
-	 * Blocks renewal if disabled in config, max renewals reached, or another reservation is pending.
+	 * Blocks renewal if disabled in config, max renewals reached, or another reservation/hold is pending.
 	 */
 	public function renewLoan(int $loanId, int $librarianUid): array {
 		$this->ensureSchema();
@@ -647,6 +729,23 @@ class LoanManager {
 			if ($hasPendingReservation) {
 				$this->db->executeUpdate("ROLLBACK");
 				return ['ok' => false, 'message' => 'Impossibile rinnovare: il libro ha già una prenotazione in attesa.'];
+			}
+
+			// Also block renewal if someone is waiting in the hold queue
+			$hasHold = false;
+			try {
+				$hqStmt = $this->db->prepare("SELECT id FROM rb_holds WHERE bid = ? AND status = 'waiting' LIMIT 1 FOR UPDATE");
+				$hqStmt->bind_param("i", $bid);
+				$hqStmt->execute();
+				$hqRes = $hqStmt->get_result();
+				$hasHold = ($hqRes && $hqRes->fetch_assoc());
+				$hqStmt->close();
+			} catch (\Throwable $ignore) {
+			}
+
+			if ($hasHold) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Impossibile rinnovare: ci sono studenti in lista d\'attesa per questo libro.'];
 			}
 
 			// Extend from due_date if still in the future, otherwise from NOW()
@@ -876,6 +975,236 @@ class LoanManager {
 					$row['student_uid'] = (int) $row['student_uid'];
 					$row['cid'] = $row['cid'] !== null ? (int) $row['cid'] : null;
 					$row['renewals_count'] = (int) ($row['renewals_count'] ?? 0);
+					$rows[] = $row;
+				}
+			}
+			$stmt->close();
+		} catch (\Throwable $e) {
+			return [];
+		}
+		return $rows;
+	}
+
+	/**
+	 * Places a student in the FIFO hold queue (rb_holds) for a book that is currently borrowed or reserved.
+	 */
+	public function createHold(int $bid, int $studentUid, int $requestedByUid, int $cid = 0, string $notes = '', bool $enforceClassScope = true): array {
+		$this->ensureSchema();
+		$this->expireStaleReservations();
+		$notes = mb_substr(trim($notes), 0, 250, 'UTF-8');
+
+		if ($bid <= 0 || $studentUid <= 0 || ($enforceClassScope && $cid <= 0)) {
+			return ['ok' => false, 'message' => 'Dati lista d\'attesa non validi.'];
+		}
+
+		try {
+			$this->db->executeUpdate("BEGIN");
+
+			$bStmt = $this->db->prepare("SELECT bid, title FROM rb_books WHERE bid = ? LIMIT 1");
+			$bStmt->bind_param("i", $bid);
+			$bStmt->execute();
+			$bRes = $bStmt->get_result();
+			$bookRow = $bRes ? $bRes->fetch_assoc() : null;
+			$bStmt->close();
+			if (!$bookRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Il libro selezionato non esiste in catalogo.'];
+			}
+
+			if ($enforceClassScope) {
+				$sStmt = $this->db->prepare("SELECT uid, firstname, lastname, class FROM rb_users WHERE uid = ? AND class = ? LIMIT 1");
+				$sStmt->bind_param("ii", $studentUid, $cid);
+			} else {
+				$sStmt = $this->db->prepare("SELECT uid, firstname, lastname, class FROM rb_users WHERE uid = ? LIMIT 1");
+				$sStmt->bind_param("i", $studentUid);
+			}
+			$sStmt->execute();
+			$sRes = $sStmt->get_result();
+			$studRow = $sRes ? $sRes->fetch_assoc() : null;
+			$sStmt->close();
+			if (!$studRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				$msg = $enforceClassScope
+					? 'Puoi inserire in lista d\'attesa solo gli studenti della tua classe.'
+					: 'Studente non trovato.';
+				return ['ok' => false, 'message' => $msg];
+			}
+			if (!$enforceClassScope && $cid <= 0) {
+				$cid = !empty($studRow['class']) ? (int) $studRow['class'] : 0;
+			}
+
+			// Verify book is currently unavailable (otherwise normal reservation should be used)
+			$availStmt = $this->db->prepare("SELECT id, student_uid, status FROM rb_loans WHERE bid = ? AND status IN ('reserved', 'active') LIMIT 1 FOR UPDATE");
+			$availStmt->bind_param("i", $bid);
+			$availStmt->execute();
+			$availRes = $availStmt->get_result();
+			$activeLoan = $availRes ? $availRes->fetch_assoc() : null;
+			$availStmt->close();
+			if (!$activeLoan) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Il libro è già disponibile: effettua una normale prenotazione o prestito.'];
+			}
+			if ((int) $activeLoan['student_uid'] === $studentUid) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Lo studente ha già in prestito o prenotato questo libro.'];
+			}
+
+			// Avoid duplicate waiting hold for same student & book
+			$dupStmt = $this->db->prepare("SELECT id FROM rb_holds WHERE bid = ? AND student_uid = ? AND status = 'waiting' LIMIT 1 FOR UPDATE");
+			$dupStmt->bind_param("ii", $bid, $studentUid);
+			$dupStmt->execute();
+			$dupRes = $dupStmt->get_result();
+			$dupRow = $dupRes ? $dupRes->fetch_assoc() : null;
+			$dupStmt->close();
+			if ($dupRow) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Lo studente è già in lista d\'attesa per questo libro.'];
+			}
+
+			$cidParam = $cid > 0 ? $cid : null;
+			$notesParam = $notes !== '' ? $notes : null;
+			$ins = $this->db->prepare("
+				INSERT INTO rb_holds (bid, student_uid, requested_by_uid, cid, status, notes)
+				VALUES (?, ?, ?, ?, 'waiting', ?)
+			");
+			$ins->bind_param("iiiis", $bid, $studentUid, $requestedByUid, $cidParam, $notesParam);
+			$ins->execute();
+			$holdId = (int) $ins->insert_id;
+			$ins->close();
+
+			// Compute FIFO position
+			$posStmt = $this->db->prepare("SELECT COUNT(*) AS pos FROM rb_holds WHERE bid = ? AND status = 'waiting' AND id <= ?");
+			$posStmt->bind_param("ii", $bid, $holdId);
+			$posStmt->execute();
+			$posRes = $posStmt->get_result();
+			$posRow = $posRes ? $posRes->fetch_assoc() : null;
+			$posStmt->close();
+			$position = max(1, (int) ($posRow['pos'] ?? 1));
+
+			$this->db->executeUpdate("COMMIT");
+			$studName = trim((string) ($studRow['firstname'] ?? '') . ' ' . (string) ($studRow['lastname'] ?? ''));
+			return [
+				'ok' => true,
+				'hold_id' => $holdId,
+				'position' => $position,
+				'message' => $studName . ' aggiunto alla lista d\'attesa (posizione #' . $position . ').',
+			];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante l\'inserimento in lista d\'attesa.'];
+		}
+	}
+
+	/**
+	 * Cancels a waiting hold (waiting -> cancelled).
+	 */
+	public function cancelHold(int $holdId, int $actorUid, bool $isLibrarian = false, int $managedCid = 0): array {
+		$this->ensureSchema();
+		if ($holdId <= 0) {
+			return ['ok' => false, 'message' => 'Richiesta lista d\'attesa non valida.'];
+		}
+		try {
+			$this->db->executeUpdate("BEGIN");
+			$stmt = $this->db->prepare("SELECT id, cid, status FROM rb_holds WHERE id = ? LIMIT 1 FOR UPDATE");
+			$stmt->bind_param("i", $holdId);
+			$stmt->execute();
+			$res = $stmt->get_result();
+			$row = $res ? $res->fetch_assoc() : null;
+			$stmt->close();
+
+			if (!$row) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Voce in lista d\'attesa non trovata.'];
+			}
+			if ((string) $row['status'] !== 'waiting') {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Solo le voci in attesa possono essere annullate.'];
+			}
+			if (!$isLibrarian && (int) ($row['cid'] ?? 0) !== $managedCid) {
+				$this->db->executeUpdate("ROLLBACK");
+				return ['ok' => false, 'message' => 'Non sei autorizzato ad annullare questa voce.'];
+			}
+
+			$upd = $this->db->prepare("UPDATE rb_holds SET status = 'cancelled' WHERE id = ?");
+			$upd->bind_param("i", $holdId);
+			$upd->execute();
+			$upd->close();
+
+			$this->db->executeUpdate("COMMIT");
+			return ['ok' => true, 'message' => 'Voce rimossa dalla lista d\'attesa.'];
+		} catch (\Throwable $e) {
+			try {
+				$this->db->executeUpdate("ROLLBACK");
+			} catch (\Throwable $ignore) {}
+			return ['ok' => false, 'message' => 'Errore durante la rimozione dalla lista d\'attesa.'];
+		}
+	}
+
+	/**
+	 * Counts waiting holds globally (cid=0) or for a specific class.
+	 */
+	public function getWaitingHoldsCount(int $cid = 0): int {
+		$this->ensureSchema();
+		try {
+			if ($cid > 0) {
+				$stmt = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_holds WHERE status = 'waiting' AND cid = ?");
+				$stmt->bind_param("i", $cid);
+				$stmt->execute();
+				$res = $stmt->get_result();
+				$row = $res ? $res->fetch_assoc() : null;
+				$stmt->close();
+				return (int) ($row['cnt'] ?? 0);
+			}
+			$res = $this->db->executeQuery("SELECT COUNT(*) AS cnt FROM rb_holds WHERE status = 'waiting'");
+			if ($res && ($row = $res->fetch_assoc())) {
+				return (int) ($row['cnt'] ?? 0);
+			}
+		} catch (\Throwable $e) {
+			return 0;
+		}
+		return 0;
+	}
+
+	/**
+	 * Lists waiting holds enriched with book, student, class and FIFO position per book.
+	 */
+	public function getHoldsList(int $cid = 0, int $limit = 100): array {
+		$this->ensureSchema();
+		$limit = max(1, min(500, $limit));
+		$rows = [];
+		try {
+			$sql = "
+				SELECT h.*,
+				       b.title, b.author, b.inventory, b.shelf,
+				       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
+				       u.firstname AS student_first, u.lastname AS student_last,
+				       cl.year AS class_year, cl.section AS class_section,
+				       (SELECT COUNT(*) FROM rb_holds h2 WHERE h2.bid = h.bid AND h2.status = 'waiting' AND h2.id <= h.id) AS queue_position
+				FROM rb_holds h
+				INNER JOIN rb_books b ON b.bid = h.bid
+				INNER JOIN rb_users u ON u.uid = h.student_uid
+				LEFT JOIN rb_classes cl ON cl.cid = COALESCE(h.cid, u.class)
+				WHERE h.status = 'waiting'
+			";
+			if ($cid > 0) {
+				$sql .= " AND h.cid = ? ORDER BY h.created_at ASC, h.id ASC LIMIT ?";
+				$stmt = $this->db->prepare($sql);
+				$stmt->bind_param("ii", $cid, $limit);
+			} else {
+				$sql .= " ORDER BY h.bid ASC, h.created_at ASC, h.id ASC LIMIT ?";
+				$stmt = $this->db->prepare($sql);
+				$stmt->bind_param("i", $limit);
+			}
+			$stmt->execute();
+			$res = $stmt->get_result();
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$row['id'] = (int) $row['id'];
+					$row['bid'] = (int) $row['bid'];
+					$row['student_uid'] = (int) $row['student_uid'];
+					$row['queue_position'] = max(1, (int) ($row['queue_position'] ?? 1));
 					$rows[] = $row;
 				}
 			}

@@ -105,6 +105,10 @@
 						<span>In ritardo</span>
 						<span class="admin_pill_count"><?php echo $counts['overdue']; ?></span>
 					</a>
+					<a href="loans.php?status=holds" class="admin_filter_pill<?php echo $filterStatus === 'holds' ? ' is_active' : ''; ?>">
+						<span>Lista d'attesa</span>
+						<span class="admin_pill_count"><?php echo (int) ($counts['holds'] ?? 0); ?></span>
+					</a>
 					<a href="loans.php?status=history" class="admin_filter_pill<?php echo $filterStatus === 'history' ? ' is_active' : ''; ?>">
 						<span>Storico</span>
 						<span class="admin_pill_count"><?php echo $counts['history']; ?></span>
@@ -117,7 +121,99 @@
 				</div>
 			</div>
 
-			<?php if (count($loans) === 0): ?>
+			<?php if ($filterStatus === 'holds'): ?>
+				<?php if (count($borrowedBooks) > 0): ?>
+					<div class="admin_form_card" style="padding: 14px 16px; margin-bottom: 16px;">
+						<form id="new_hold_form" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;">
+							<div class="admin_field" style="flex: 2 1 220px; margin-bottom: 0;">
+								<label for="hold_bid">Libro attualmente occupato</label>
+								<select id="hold_bid" name="bid" required>
+									<option value="">— Seleziona volume in prestito o prenotato —</option>
+									<?php foreach ($borrowedBooks as $bb):
+										$lbl = (string) $bb['title'];
+										if (!empty($bb['inventory'])) $lbl .= ' [' . $bb['inventory'] . ']';
+									?>
+										<option value="<?php echo (int) $bb['bid']; ?>"><?php echo htmlspecialchars($lbl, ENT_QUOTES, 'UTF-8'); ?></option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+							<div class="admin_field" style="flex: 2 1 220px; margin-bottom: 0;">
+								<label for="hold_student_uid">Studente</label>
+								<select id="hold_student_uid" name="student_uid" required>
+									<option value="">— Seleziona studente —</option>
+									<?php foreach ($allStudents as $st):
+										$suid = (int) $st['uid'];
+										$sname = trim((string) ($st['lastname'] ?? '') . ' ' . (string) ($st['firstname'] ?? ''));
+										$cc = trim((string) ($st['class_year'] ?? '') . (string) ($st['class_section'] ?? ''));
+										$sLbl = ($cc !== '' ? ('[' . $cc . '] ') : '') . $sname;
+									?>
+										<option value="<?php echo $suid; ?>"><?php echo htmlspecialchars($sLbl, ENT_QUOTES, 'UTF-8'); ?></option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+							<button type="submit" class="admin_btn_primary" id="new_hold_submit_btn">
+								<i class="material-icons" aria-hidden="true">queue</i>
+								<span>Metti in coda</span>
+							</button>
+						</form>
+					</div>
+				<?php endif; ?>
+
+				<?php if (count($holds) === 0): ?>
+					<div class="admin_empty_state">
+						<i class="material-icons" aria-hidden="true">hourglass_empty</i>
+						<h3>Lista d'attesa vuota</h3>
+						<p>Non ci sono studenti in attesa per libri attualmente in prestito o prenotati. Quando un libro con coda viene restituito, passa automaticamente al primo studente in attesa.</p>
+					</div>
+				<?php else: ?>
+					<div class="loan_list" id="loans_list">
+						<?php foreach ($holds as $hd):
+							$holdId = (int) $hd['id'];
+							$pos = (int) ($hd['queue_position'] ?? 1);
+							$title = (string) ($hd['title'] ?? 'Senza titolo');
+							$author = trim((string) ($hd['author'] ?? ''));
+							$inventory = trim((string) ($hd['inventory'] ?? ''));
+							$studName = trim((string) ($hd['student_last'] ?? '') . ' ' . (string) ($hd['student_first'] ?? ''));
+							$classCode = trim((string) ($hd['class_year'] ?? '') . (string) ($hd['class_section'] ?? ''));
+							$coverFile = basename((string) ($hd['cover'] ?? 'blankbook_th.jpg'));
+							$notes = trim((string) ($hd['notes'] ?? ''));
+							$createdAt = !empty($hd['created_at']) ? date('d/m/Y H:i', strtotime((string) $hd['created_at'])) : '';
+							$searchBlob = strtolower($title . ' ' . $author . ' ' . $inventory . ' ' . $studName . ' ' . $classCode . ' ' . $notes);
+						?>
+							<div class="loan_card_row" data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>">
+								<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="loan_card_cover" loading="lazy">
+								<div class="loan_card_main">
+									<div class="loan_card_top">
+										<span class="loan_badge loan_badge--class" title="Posizione in coda FIFO">#<?php echo $pos; ?> in coda</span>
+										<span class="loan_card_title"><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php if ($inventory !== ''): ?>
+											<span class="admin_code_pill"><?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php endif; ?>
+										<?php if ($classCode !== ''): ?>
+											<span class="loan_badge loan_badge--muted">Classe <?php echo htmlspecialchars($classCode, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php endif; ?>
+									</div>
+									<div class="loan_card_meta">
+										<span><i class="material-icons" aria-hidden="true">person</i><strong><?php echo htmlspecialchars($studName, ENT_QUOTES, 'UTF-8'); ?></strong></span>
+										<?php if ($createdAt !== ''): ?>
+											<span><i class="material-icons" aria-hidden="true">schedule</i>In attesa dal <?php echo htmlspecialchars($createdAt, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php endif; ?>
+									</div>
+									<?php if ($notes !== ''): ?>
+										<div class="loan_card_notes">Note: <?php echo htmlspecialchars($notes, ENT_QUOTES, 'UTF-8'); ?></div>
+									<?php endif; ?>
+								</div>
+								<div class="loan_card_actions">
+									<button type="button" class="admin_btn_danger_ghost js-cancel-hold" data-id="<?php echo $holdId; ?>" data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>" title="Rimuovi dalla lista d'attesa">
+										<i class="material-icons" aria-hidden="true">close</i>
+										<span>Rimuovi</span>
+									</button>
+								</div>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+			<?php elseif (count($loans) === 0): ?>
 				<div class="admin_empty_state">
 					<i class="material-icons" aria-hidden="true">swap_horiz</i>
 					<h3>Nessun elemento in questa vista</h3>
@@ -438,7 +534,37 @@
 								postAction('cancel_reservation', { loan_id: cid });
 							};
 							j_alert('confirm', 'Annullare la prenotazione per "' + ctitle + '"?');
+							return;
 						}
+
+						var cancelHoldBtn = ev.target.closest('.js-cancel-hold');
+						if (cancelHoldBtn) {
+							ev.preventDefault();
+							var hid = cancelHoldBtn.getAttribute('data-id');
+							var htitle = cancelHoldBtn.getAttribute('data-title') || 'questo libro';
+							pendingAction = function () {
+								postAction('cancel_hold', { hold_id: hid });
+							};
+							j_alert('confirm', 'Rimuovere dalla lista d\'attesa per "' + htitle + '"?');
+						}
+					});
+				}
+
+				var newHoldForm = document.getElementById('new_hold_form');
+				var newHoldBtn = document.getElementById('new_hold_submit_btn');
+				if (newHoldForm) {
+					newHoldForm.addEventListener('submit', function (ev) {
+						ev.preventDefault();
+						var bid = document.getElementById('hold_bid').value;
+						var suid = document.getElementById('hold_student_uid').value;
+						if (!bid || !suid) {
+							j_alert('error', 'Seleziona un libro e uno studente.');
+							return;
+						}
+						if (newHoldBtn) newHoldBtn.disabled = true;
+						postAction('create_hold', { bid: bid, student_uid: suid }, function () {
+							if (newHoldBtn) newHoldBtn.disabled = false;
+						});
 					});
 				}
 

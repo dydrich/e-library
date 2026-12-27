@@ -17,6 +17,7 @@ $counts = [
 	'reserved' => 0,
 	'active' => 0,
 	'overdue' => 0,
+	'holds' => 0,
 	'history' => 0,
 ];
 
@@ -42,12 +43,13 @@ try {
 			}
 		}
 	}
+	$counts['holds'] = $loanManager->getWaitingHoldsCount(0);
 } catch (\Throwable $e) {
 
 }
 
 $rawStatus = isset($_GET['status']) ? trim((string) $_GET['status']) : '';
-if (in_array($rawStatus, ['reserved', 'active', 'overdue', 'history'], true)) {
+if (in_array($rawStatus, ['reserved', 'active', 'overdue', 'holds', 'history'], true)) {
 	$filterStatus = $rawStatus;
 } else {
 	$filterStatus = ($counts['reserved'] > 0) ? 'reserved' : (($counts['active'] > 0) ? 'active' : 'reserved');
@@ -58,59 +60,81 @@ $pgPerPage = 30;
 $pgTotal = 0;
 
 $loans = [];
-try {
-	if ($filterStatus === 'reserved') {
-		$where = "l.status = 'reserved'";
-		$orderBy = "l.expires_at ASC, l.id DESC";
-		$pgTotal = (int) $counts['reserved'];
-	} else if ($filterStatus === 'active') {
-		$where = "l.status = 'active'";
-		$orderBy = "l.due_date ASC, l.id DESC";
-		$pgTotal = (int) $counts['active'];
-	} else if ($filterStatus === 'overdue') {
-		$where = "l.status = 'active' AND l.due_date IS NOT NULL AND l.due_date < NOW()";
-		$orderBy = "l.due_date ASC";
-		$pgTotal = (int) $counts['overdue'];
-	} else {
-		$where = "l.status IN ('returned', 'cancelled', 'expired')";
-		$orderBy = "l.id DESC";
-		$pgTotal = (int) $counts['history'];
-	}
+$holds = [];
+$borrowedBooks = [];
 
-	$pgTotalPages = max(1, (int) ceil($pgTotal / $pgPerPage));
-	$pgPage = min($pgPage, $pgTotalPages);
-	$offset = ($pgPage - 1) * $pgPerPage;
-
-	$stmtLoans = $db->prepare("
-		SELECT l.*,
-		       b.title, b.author, b.inventory, b.shelf,
-		       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
-		       r.name AS room_name, bc.description AS bookcase_name,
-		       u.firstname AS student_first, u.lastname AS student_last,
-		       req.firstname AS req_first, req.lastname AS req_last,
-		       cl.year AS class_year, cl.section AS class_section
-		FROM rb_loans l
-		INNER JOIN rb_books b ON b.bid = l.bid
-		INNER JOIN rb_users u ON u.uid = l.student_uid
-		LEFT JOIN rb_users req ON req.uid = l.requested_by_uid
-		LEFT JOIN rb_classes cl ON cl.cid = COALESCE(l.cid, u.class)
-		LEFT JOIN rb_rooms r ON r.rid = b.room
-		LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
-		WHERE {$where}
-		ORDER BY {$orderBy}
-		LIMIT ? OFFSET ?
-	");
-	$stmtLoans->bind_param("ii", $pgPerPage, $offset);
-	$stmtLoans->execute();
-	$resLoans = $stmtLoans->get_result();
-	if ($resLoans) {
-		while ($row = $resLoans->fetch_assoc()) {
-			$loans[] = $row;
+if ($filterStatus === 'holds') {
+	$holds = $loanManager->getHoldsList(0, 200);
+	$pgTotal = count($holds);
+	try {
+		$resBusy = $db->executeQuery("
+			SELECT DISTINCT b.bid, b.title, b.author, b.inventory
+			FROM rb_books b
+			INNER JOIN rb_loans l ON l.bid = b.bid AND l.status IN ('reserved', 'active')
+			ORDER BY b.title ASC
+		");
+		if ($resBusy) {
+			while ($bb = $resBusy->fetch_assoc()) {
+				$borrowedBooks[] = $bb;
+			}
 		}
+	} catch (\Throwable $e) {
 	}
-	$stmtLoans->close();
-} catch (\Throwable $e) {
+} else {
+	try {
+		if ($filterStatus === 'reserved') {
+			$where = "l.status = 'reserved'";
+			$orderBy = "l.expires_at ASC, l.id DESC";
+			$pgTotal = (int) $counts['reserved'];
+		} else if ($filterStatus === 'active') {
+			$where = "l.status = 'active'";
+			$orderBy = "l.due_date ASC, l.id DESC";
+			$pgTotal = (int) $counts['active'];
+		} else if ($filterStatus === 'overdue') {
+			$where = "l.status = 'active' AND l.due_date IS NOT NULL AND l.due_date < NOW()";
+			$orderBy = "l.due_date ASC";
+			$pgTotal = (int) $counts['overdue'];
+		} else {
+			$where = "l.status IN ('returned', 'cancelled', 'expired')";
+			$orderBy = "l.id DESC";
+			$pgTotal = (int) $counts['history'];
+		}
 
+		$pgTotalPages = max(1, (int) ceil($pgTotal / $pgPerPage));
+		$pgPage = min($pgPage, $pgTotalPages);
+		$offset = ($pgPage - 1) * $pgPerPage;
+
+		$stmtLoans = $db->prepare("
+			SELECT l.*,
+			       b.title, b.author, b.inventory, b.shelf,
+			       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
+			       r.name AS room_name, bc.description AS bookcase_name,
+			       u.firstname AS student_first, u.lastname AS student_last,
+			       req.firstname AS req_first, req.lastname AS req_last,
+			       cl.year AS class_year, cl.section AS class_section
+			FROM rb_loans l
+			INNER JOIN rb_books b ON b.bid = l.bid
+			INNER JOIN rb_users u ON u.uid = l.student_uid
+			LEFT JOIN rb_users req ON req.uid = l.requested_by_uid
+			LEFT JOIN rb_classes cl ON cl.cid = COALESCE(l.cid, u.class)
+			LEFT JOIN rb_rooms r ON r.rid = b.room
+			LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
+			WHERE {$where}
+			ORDER BY {$orderBy}
+			LIMIT ? OFFSET ?
+		");
+		$stmtLoans->bind_param("ii", $pgPerPage, $offset);
+		$stmtLoans->execute();
+		$resLoans = $stmtLoans->get_result();
+		if ($resLoans) {
+			while ($row = $resLoans->fetch_assoc()) {
+				$loans[] = $row;
+			}
+		}
+		$stmtLoans->close();
+	} catch (\Throwable $e) {
+
+	}
 }
 
 $pgBaseParams = ['status' => $filterStatus];

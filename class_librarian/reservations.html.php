@@ -45,6 +45,10 @@
 						<span>In prestito</span>
 						<span class="admin_pill_count"><?php echo $counts['active']; ?></span>
 					</a>
+					<a href="reservations.php?status=holds" class="admin_filter_pill<?php echo $filterStatus === 'holds' ? ' is_active' : ''; ?>">
+						<span>Lista d'attesa</span>
+						<span class="admin_pill_count"><?php echo (int) ($counts['holds'] ?? 0); ?></span>
+					</a>
 					<a href="reservations.php?status=history" class="admin_filter_pill<?php echo $filterStatus === 'history' ? ' is_active' : ''; ?>">
 						<span>Storico</span>
 						<span class="admin_pill_count"><?php echo $counts['history']; ?></span>
@@ -57,7 +61,54 @@
 				</div>
 			</div>
 
-			<?php if (count($loans) === 0): ?>
+			<?php if ($filterStatus === 'holds'): ?>
+				<?php if (count($holds) === 0): ?>
+					<div class="admin_empty_state">
+						<i class="material-icons" aria-hidden="true">hourglass_empty</i>
+						<h3>Nessuno in lista d'attesa</h3>
+						<p>Non risultano compagni della classe in attesa per libri attualmente occupati.</p>
+					</div>
+				<?php else: ?>
+					<div class="loan_list" id="loans_list">
+						<?php foreach ($holds as $hd):
+							$holdId = (int) $hd['id'];
+							$pos = (int) ($hd['queue_position'] ?? 1);
+							$title = (string) ($hd['title'] ?? 'Senza titolo');
+							$author = trim((string) ($hd['author'] ?? ''));
+							$inventory = trim((string) ($hd['inventory'] ?? ''));
+							$studName = trim((string) ($hd['student_last'] ?? '') . ' ' . (string) ($hd['student_first'] ?? ''));
+							$coverFile = basename((string) ($hd['cover'] ?? 'blankbook_th.jpg'));
+							$createdAt = !empty($hd['created_at']) ? date('d/m/Y H:i', strtotime((string) $hd['created_at'])) : '';
+							$searchBlob = strtolower($title . ' ' . $author . ' ' . $inventory . ' ' . $studName);
+						?>
+							<div class="loan_card_row" data-search="<?php echo htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8'); ?>">
+								<img src="<?php echo htmlspecialchars($covers_home . $coverFile, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="loan_card_cover" loading="lazy">
+								<div class="loan_card_main">
+									<div class="loan_card_top">
+										<span class="loan_badge loan_badge--class">#<?php echo $pos; ?> in coda</span>
+										<span class="loan_card_title"><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php if ($inventory !== ''): ?>
+											<span class="admin_code_pill"><?php echo htmlspecialchars($inventory, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php endif; ?>
+									</div>
+									<div class="loan_card_meta">
+										<span><i class="material-icons" aria-hidden="true">person</i><strong><?php echo htmlspecialchars($studName, ENT_QUOTES, 'UTF-8'); ?></strong></span>
+										<?php if ($createdAt !== ''): ?>
+											<span><i class="material-icons" aria-hidden="true">schedule</i>Dal <?php echo htmlspecialchars($createdAt, ENT_QUOTES, 'UTF-8'); ?></span>
+										<?php endif; ?>
+									</div>
+								</div>
+								<div class="loan_card_actions">
+									<button type="button" class="admin_btn_danger_ghost js-cancel-hold" data-id="<?php echo $holdId; ?>" data-title="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>" title="Rimuovi dalla lista d'attesa">
+										<i class="material-icons" aria-hidden="true">close</i>
+										<span>Annulla</span>
+									</button>
+								</div>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+			<?php elseif (count($loans) === 0): ?>
 				<div class="admin_empty_state">
 					<i class="material-icons" aria-hidden="true">bookmark_border</i>
 					<h3>Nessun elemento in questa vista</h3>
@@ -228,6 +279,33 @@
 
 				if (list) {
 					list.addEventListener('click', function (ev) {
+						var hBtn = ev.target.closest('.js-cancel-hold');
+						if (hBtn) {
+							ev.preventDefault();
+							var hid = hBtn.getAttribute('data-id');
+							var htitle = hBtn.getAttribute('data-title') || 'questo libro';
+							pendingAction = function () {
+								var xhr = new XMLHttpRequest();
+								var fd = new FormData();
+								fd.append('action', 'cancel_hold');
+								fd.append('hold_id', hid);
+								xhr.open('post', 'reservation_manager.php');
+								xhr.responseType = 'json';
+								xhr.onreadystatechange = function () {
+									if (xhr.readyState === 4) {
+										if (xhr.status === 200 && xhr.response && xhr.response.status === 'ok') {
+											j_alert('alert', xhr.response.message || 'Rimossa dalla lista d\'attesa');
+											window.setTimeout(function () { window.location.reload(); }, 900);
+										} else {
+											j_alert('error', (xhr.response && xhr.response.message) ? xhr.response.message : 'Operazione non completata.');
+										}
+									}
+								};
+								xhr.send(fd);
+							};
+							j_alert('confirm', 'Annullare la lista d\'attesa per "' + htitle + '"?');
+							return;
+						}
 						var btn = ev.target.closest('.js-cancel-res');
 						if (!btn) return;
 						ev.preventDefault();
