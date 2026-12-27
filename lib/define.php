@@ -53,6 +53,11 @@ define("API_PUBLIC_CATALOG", filter_var(env_value("API_PUBLIC_CATALOG", "false")
 define("API_DEFAULT_RATE_LIMIT", max(1, (int) env_value("API_DEFAULT_RATE_LIMIT", 60)));
 define("API_LOG_RETENTION_DAYS", max(1, (int) env_value("API_LOG_RETENTION_DAYS", 90)));
 
+define("MAIL_ENABLED", filter_var(env_value("MAIL_ENABLED", "false"), FILTER_VALIDATE_BOOLEAN));
+define("MAIL_FROM", trim((string) env_value("MAIL_FROM", "noreply@e-library.rbachis.net")));
+define("MAIL_FROM_NAME", trim((string) env_value("MAIL_FROM_NAME", "e-Library Biblioteca Scolastica")));
+define("MAIL_DUE_SOON_DAYS", max(1, (int) env_value("MAIL_DUE_SOON_DAYS", 3)));
+
 /**
  * Archive
 

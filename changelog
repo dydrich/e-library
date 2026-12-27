@@ -1,3 +1,8 @@
+0.9.8.7.3
+implementato sistema di notifiche email automatiche (scadenza imminente, prestiti in ritardo settimanali, promemoria ritiro prenotazione e disponibilità da lista d'attesa) con tabella di audit/deduplica rb_notifications (sql/008_create_rb_notifications.sql e creazione automatica in lib/NotificationManager.php::ensureSchema())
+aggiunta configurazione ambiente MAIL_ENABLED (default false), MAIL_FROM, MAIL_FROM_NAME e MAIL_DUE_SOON_DAYS in .env.example e lib/define.php; introdotto script cron CLI bin/send_notifications.php (con opzione --dry-run)
+aggiunta pagina Area Biblioteca librarian/notifications.php / notifications.html.php, endpoint AJAX librarian/notification_manager.php (simulazione dry-run e invio manuale) e voce "Notifiche email" in librarian/menu.php; integrato hook automatico in LoanManager::returnLoan() alla promozione dalla lista d'attesa
+
 0.9.8.7.2-1
 aggiunto pulsante "Lista d'attesa" direttamente sulle card dei libri occupati nel catalogo del bibliotecario di classe (class_librarian/catalog.html.php), riutilizzando il modale esistente in modalità create_hold (con titolo, pulsante e testo informativo adattati e opzioni studente abilitate per chi è già al limite prestiti)
 

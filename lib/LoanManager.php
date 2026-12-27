@@ -652,6 +652,21 @@ class LoanManager {
 
 			$this->db->executeUpdate("COMMIT");
 			if ($promotedStudent !== '') {
+				if ($promotedLoanId > 0) {
+					try {
+						if (!class_exists(__NAMESPACE__ . '\\NotificationManager')) {
+							$nmPath = __DIR__ . '/NotificationManager.php';
+							if (file_exists($nmPath)) {
+								require_once $nmPath;
+							}
+						}
+						if (class_exists(__NAMESPACE__ . '\\NotificationManager')) {
+							(new NotificationManager($this->db))->notifyReservationReady((int) $promotedLoanId, true);
+						}
+					} catch (\Throwable $ignore) {
+						// Mail/notification errors must never break book return
+					}
+				}
 				return [
 					'ok' => true,
 					'message' => 'Restituzione registrata. Libro automaticamente prenotato per ' . $promotedStudent . ' (dalla lista d\'attesa).',
