@@ -1,3 +1,6 @@
+0.9.8.7.3-2
+rimossa chiamata duplicata xhr.setRequestHeader('X-CSRF-Token', ...) in librarian/notifications.html.php che concatenava due volte il token ("token, token") insieme all'hook globale di lib/csrf.php (csrf_script())
+
 0.9.8.7.3-1
 correzione errore token CSRF non valido/scaduto sui pulsanti "Simulazione (dry-run)" e "Esegui controllo promemoria" in librarian/notifications.html.php (utilizzati csrf_token() e il campo _csrf_token attesi da lib/csrf.php)
 

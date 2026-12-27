@@ -344,7 +344,6 @@ $dueSoonDays = defined('MAIL_DUE_SOON_DAYS') ? (int) MAIL_DUE_SOON_DAYS : 3;
 
 		var xhr = new XMLHttpRequest();
 		xhr.open('POST', 'notification_manager.php', true);
-		xhr.setRequestHeader('X-CSRF-Token', csrfToken);
 		xhr.onreadystatechange = function() {
 			if (xhr.readyState !== 4) return;
 			setBusy(false);
