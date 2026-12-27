@@ -418,7 +418,7 @@ INSERT IGNORE INTO `rb_roles` (`rid`, `role`) VALUES
   (2, 'Bibliotecario'),
   (3, 'Studente'),
   (4, 'Bibliotecario di classe'),
-  (5, 'Docente');
+  (5, 'teacher');
 
 INSERT IGNORE INTO `rb_settings` (`var`, `value`, `readonly`) VALUES
   ('max_loans_per_student', '1', 0),

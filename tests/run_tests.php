@@ -171,7 +171,7 @@ assertSame('Docente', User::getHumanReadableRole(5), 'User::getHumanReadableRole
 assertSame('Bibliotecario di classe', User::getHumanReadableRole(4), 'User::getHumanReadableRole(4) = Bibliotecario di classe');
 require_once $root . '/lib/functions.lib.php';
 assertSame('cyan', getTheme('teacher'), "getTheme('teacher') = cyan");
-assertTrue(strpos($baseSql, "(5, 'Docente')") !== false, "Schema seeds rb_roles (5, 'Docente')");
+assertTrue(strpos($baseSql, "(5, 'teacher')") !== false, "Schema seeds rb_roles (5, 'teacher')");
 assertTrue(is_file($root . '/sql/014_add_teacher_role.sql'), 'sql/014_add_teacher_role.sql exists');
 foreach (['teacher/_bootstrap.php', 'teacher/menu.php', 'teacher/index.php', 'teacher/index.html.php'] as $tf) {
 	assertTrue(is_file($root . '/' . $tf), "{$tf} exists");

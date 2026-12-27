@@ -1,3 +1,6 @@
+0.9.9.1-1
+uniformato il nome del ruolo in rb_roles (rid = 5) da 'Docente' a 'teacher' in sql/014_add_teacher_role.sql (con ON DUPLICATE KEY UPDATE per aggiornare anche i DB già migrati), sql/000_base_schema.sql, bin/migrate.php e tests/run_tests.php; lasciata invariata l'etichetta italiana 'Docente' nell'interfaccia (User::getHumanReadableRole(), welcome.php, teacher/)
+
 0.9.9.1
 avviata l'Area Docente (teacher/, tema cyan) con nuovo ruolo Docente (User::$TEACHER = 5, sql/014_add_teacher_role.sql, sql/000_base_schema.sql, bin/migrate.php) e label leggibile in User::getHumanReadableRole() (aggiunta anche label per Bibliotecario di classe = 4)
 aggiunti mapping tema 'teacher' => 'cyan' e rilevamento /teacher/ in getTheme() (lib/functions.lib.php), card "Docente" in welcome.php, supporto al ruolo Docente in admin/users.php, admin/users.html.php e admin/user.html.php, e shell iniziale teacher/_bootstrap.php, teacher/menu.php, teacher/index.php / index.html.php; aggiornati ROADMAP.md e tests/run_tests.php
