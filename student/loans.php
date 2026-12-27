@@ -1,5 +1,10 @@
 <?php
 require_once "_bootstrap.php";
+require_once "../lib/ReviewManager.php";
+
+$reviewManager = new \elibrary\ReviewManager($db);
+$reviewManager->ensureSchema();
+$studentReviewsMap = $reviewManager->getStudentReviewsMap($studentUid);
 
 $filterStatus = trim((string) ($_GET['status'] ?? 'open'));
 if (!in_array($filterStatus, ['open', 'reserved', 'active', 'history'], true)) {

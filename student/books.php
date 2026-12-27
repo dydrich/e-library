@@ -106,11 +106,15 @@ try {
 
 }
 
+$ratingsMap = [];
 if (!empty($books)) {
 	$bids = array_column($books, 'bid');
 	$availability = $loanManager->getBookAvailabilityByIds($bids, false);
 	$tagManager = new \elibrary\TagManager($db);
 	$bookTagsMap = $tagManager->getTagsMapForBooks($bids);
+	require_once "../lib/ReviewManager.php";
+	$reviewManager = new \elibrary\ReviewManager($db);
+	$ratingsMap = $reviewManager->getRatingSummaryByBookIds($bids);
 }
 
 $pgBaseParams = [];

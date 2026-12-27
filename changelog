@@ -1,3 +1,8 @@
+0.9.8.9
+implementate recensioni brevi e valutazioni moderate (1–5 stelle) riservate agli studenti che hanno preso in prestito il libro (rb_loans status active/returned): nuova tabella rb_reviews (sql/009_create_rb_reviews.sql, aggiunta anche in sql/000_base_schema.sql) e classe lib/ReviewManager.php con ensureSchema(), submitReview() (con ri-moderazione automatica in modifica), moderate(), deleteReview() e medie approvate
+aggiunto endpoint student/review_manager.php e modale stelline + commento (max 600 caratteri) in student/loans.php / loans.html.php; mostrata valutazione media approvata sulle card del catalogo studente (student/books.php / books.html.php)
+aggiunta pagina di moderazione in Area Biblioteca (librarian/reviews.php, reviews.html.php, review_manager.php e voce "Recensioni" in librarian/menu.php)
+
 0.9.8.8-2
 allineata definizione e seed di rb_settings in sql/000_base_schema.sql allo schema reale dell'app (colonna readonly invece di description; chiavi max_loans_per_student, reservation_days, loan_days, max_renewals_per_loan, renewal_days, student_can_reserve)
 

@@ -104,6 +104,11 @@
 								</span>
 							</div>
 							<span class="lib_recent_right">
+								<?php
+								$loanBid = (int) ($loan['bid'] ?? 0);
+								$existingRev = $studentReviewsMap[$loanBid] ?? null;
+								$canRev = in_array($st, ['active', 'returned'], true);
+								?>
 								<?php if ($st === 'reserved'): ?>
 									<span class="loan_badge loan_badge--reserved">Prenotato</span>
 									<?php if (!empty($canSelfReserve)): ?>
@@ -122,6 +127,37 @@
 								<?php else: ?>
 									<span class="loan_badge loan_badge--muted">Annullato</span>
 								<?php endif; ?>
+
+								<?php if ($canRev):
+									$revRating = $existingRev ? (int) $existingRev['rating'] : 0;
+									$revComment = $existingRev ? (string) $existingRev['comment'] : '';
+									$revStatus = $existingRev ? (string) $existingRev['status'] : '';
+								?>
+									<button
+										type="button"
+										class="admin_btn_ghost"
+										style="margin-left: 6px; padding: 4px 10px; font-size: 12px;"
+										data-bid="<?php echo $loanBid; ?>"
+										data-title="<?php echo htmlspecialchars((string) $loan['title'], ENT_QUOTES, 'UTF-8'); ?>"
+										data-rating="<?php echo $revRating; ?>"
+										data-comment="<?php echo htmlspecialchars($revComment, ENT_QUOTES, 'UTF-8'); ?>"
+										onclick="openReviewModal(this)"
+									>
+										<?php if ($existingRev): ?>
+											<span style="color: #f59e0b;"><?php echo str_repeat('★', $revRating); ?></span>
+											<?php if ($revStatus === 'pending'): ?>
+												(in attesa)
+											<?php elseif ($revStatus === 'rejected'): ?>
+												(rifiutata)
+											<?php else: ?>
+												(pubblicata)
+											<?php endif; ?>
+										<?php else: ?>
+											<i class="material-icons" aria-hidden="true" style="font-size: 15px; vertical-align: middle;">rate_review</i>
+											<span>Recensisci</span>
+										<?php endif; ?>
+									</button>
+								<?php endif; ?>
 							</span>
 						</div>
 					<?php endforeach; ?>
@@ -134,6 +170,104 @@
 		<div id="right_space"></div>
 	</div>
 	<?php include_once "../share/footer.php" ?>
+
+	<div id="review_modal_overlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+		<div style="background: #fff; border-radius: 14px; max-width: 440px; width: 100%; padding: 20px 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.2);">
+			<h3 style="margin: 0 0 6px 0; font-size: 17px; color: #263238;">Scrivi una recensione</h3>
+			<p id="review_modal_book" style="margin: 0 0 14px 0; font-size: 13px; color: #607d8b;"></p>
+			<div style="margin-bottom: 12px;">
+				<div style="font-size: 12px; font-weight: 600; color: #546e7a; margin-bottom: 6px;">Valutazione (1–5 stelle)</div>
+				<div id="review_stars" style="display: inline-flex; gap: 6px; font-size: 30px; cursor: pointer; user-select: none;">
+					<?php for ($s = 1; $s <= 5; $s++): ?>
+						<span class="js-rev-star" data-val="<?php echo $s; ?>" style="color: #cfd8dc;">★</span>
+					<?php endfor; ?>
+				</div>
+			</div>
+			<div style="margin-bottom: 14px;">
+				<label for="review_comment" style="display: block; font-size: 12px; font-weight: 600; color: #546e7a; margin-bottom: 6px;">Commento breve (facoltativo, max 600 caratteri)</label>
+				<textarea id="review_comment" rows="4" maxlength="600" placeholder="Cosa ti è piaciuto di questo libro?" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px; resize: vertical;"></textarea>
+			</div>
+			<p style="margin: 0 0 14px 0; font-size: 11px; color: #78909c;">La recensione sarà visibile agli altri studenti dopo l'approvazione del bibliotecario.</p>
+			<div style="display: flex; justify-content: flex-end; gap: 8px;">
+				<button type="button" class="admin_btn_ghost" onclick="closeReviewModal()">Annulla</button>
+				<button type="button" class="admin_btn_primary" id="btn_submit_review" onclick="submitStudentReview()">Invia recensione</button>
+			</div>
+		</div>
+	</div>
+
+	<script type="application/javascript">
+		var currentReviewBid = 0;
+		var currentReviewRating = 0;
+
+		function paintReviewStars(val) {
+			var stars = document.querySelectorAll('.js-rev-star');
+			for (var i = 0; i < stars.length; i++) {
+				var sv = parseInt(stars[i].getAttribute('data-val'), 10);
+				stars[i].style.color = (sv <= val) ? '#f59e0b' : '#cfd8dc';
+			}
+		}
+
+		function openReviewModal(btn) {
+			currentReviewBid = parseInt(btn.getAttribute('data-bid'), 10) || 0;
+			currentReviewRating = parseInt(btn.getAttribute('data-rating'), 10) || 0;
+			document.getElementById('review_modal_book').textContent = btn.getAttribute('data-title') || '';
+			document.getElementById('review_comment').value = btn.getAttribute('data-comment') || '';
+			paintReviewStars(currentReviewRating);
+			document.getElementById('review_modal_overlay').style.display = 'flex';
+		}
+
+		function closeReviewModal() {
+			document.getElementById('review_modal_overlay').style.display = 'none';
+		}
+
+		document.addEventListener('DOMContentLoaded', function () {
+			var stars = document.querySelectorAll('.js-rev-star');
+			for (var i = 0; i < stars.length; i++) {
+				stars[i].addEventListener('click', function () {
+					currentReviewRating = parseInt(this.getAttribute('data-val'), 10) || 0;
+					paintReviewStars(currentReviewRating);
+				});
+			}
+			var ov = document.getElementById('review_modal_overlay');
+			if (ov) {
+				ov.addEventListener('click', function (e) {
+					if (e.target === ov) closeReviewModal();
+				});
+			}
+		});
+
+		function submitStudentReview() {
+			if (currentReviewBid <= 0) return;
+			if (currentReviewRating < 1 || currentReviewRating > 5) {
+				j_alert('error', 'Seleziona da 1 a 5 stelle prima di inviare.');
+				return;
+			}
+			var btn = document.getElementById('btn_submit_review');
+			if (btn) btn.disabled = true;
+			var fd = new FormData();
+			fd.append('action', 'submit_review');
+			fd.append('bid', currentReviewBid);
+			fd.append('rating', currentReviewRating);
+			fd.append('comment', document.getElementById('review_comment').value || '');
+			var xhr = new XMLHttpRequest();
+			xhr.open('POST', 'review_manager.php', true);
+			xhr.onreadystatechange = function () {
+				if (xhr.readyState !== 4) return;
+				if (btn) btn.disabled = false;
+				var res = null;
+				try { res = JSON.parse(xhr.responseText); } catch (e) {}
+				if (res && res.status === 'ok') {
+					closeReviewModal();
+					j_alert('alert', res.message || 'Recensione inviata.');
+					setTimeout(function () { window.location.reload(); }, 900);
+				} else {
+					j_alert('error', (res && res.message) ? res.message : 'Errore durante l\'invio.');
+				}
+			};
+			xhr.send(fd);
+		}
+	</script>
+
 	<?php if (!empty($canSelfReserve)): ?>
 	<script type="application/javascript">
 		function cancelStudentReservation(loanId, btn) {

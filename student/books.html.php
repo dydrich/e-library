@@ -176,6 +176,13 @@
 										<?php else: ?>
 											<span class="loan_badge loan_badge--active"><?php echo $isMine ? 'In prestito a te' : 'In prestito'; ?></span>
 										<?php endif; ?>
+										<?php if (!empty($ratingsMap[$bid])):
+											$rt = $ratingsMap[$bid];
+										?>
+											<span style="font-size: 12px; font-weight: 600; color: #b45309; background: #fef3c7; padding: 2px 7px; border-radius: 999px;" title="Valutazione media studenti">
+												★ <?php echo number_format((float) $rt['avg'], 1, ',', ''); ?> (<?php echo (int) $rt['count']; ?>)
+											</span>
+										<?php endif; ?>
 									</div>
 									<?php if ($statusDetail !== ''): ?>
 										<div class="lib_book_meta_row">

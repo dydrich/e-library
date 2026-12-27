@@ -118,7 +118,14 @@ assertTrue(strpos($baseSql, '`renewals_count`') !== false, 'rb_loans includes re
 assertTrue(strpos($baseSql, '`work_id`') !== false, 'rb_books includes work_id');
 assertTrue(strpos($baseSql, '`book_condition`') !== false, 'rb_books includes book_condition');
 assertTrue(strpos($baseSql, "'student_can_reserve'") !== false, 'rb_settings seeds student_can_reserve');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_reviews`') !== false, 'Schema defines rb_reviews');
 assertTrue(is_file($root . '/student/reservation_manager.php'), 'student/reservation_manager.php exists');
+require_once $root . '/lib/ReviewManager.php';
+$revRef = new ReflectionClass(\elibrary\ReviewManager::class);
+foreach (['ensureSchema', 'canStudentReview', 'submitReview', 'getStudentReviewsMap', 'getRatingSummaryByBookIds', 'getApprovedReviewsForBook', 'moderate', 'deleteReview'] as $m) {
+	assertTrue($revRef->hasMethod($m), "ReviewManager::{$m}() exists");
+}
+assertSame('★★★★☆', \elibrary\ReviewManager::renderStarsText(4), 'ReviewManager::renderStarsText(4)');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage
