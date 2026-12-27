@@ -1,3 +1,7 @@
+0.9.8.12
+ottimizzazione performance punto 3.B della ROADMAP: aggiunto throttle per sessione e per richiesta su LoanManager::expireStaleReservations() (LOAN_EXPIRE_THROTTLE_SECONDS=300, forzato con $force=true in bin/send_notifications.php)
+aggiunto flag AUTO_MIGRATE_SCHEMA (default true per retrocompatibilità) in .env.example e lib/define.php, parametro $force = false su ensureSchema() in Book, LoanManager, TagManager, ApiManager, NotificationManager, ReviewManager e BadgeManager, e nuovo script CLI esplicito bin/migrate.php per disattivare le query DDL a runtime in produzione
+
 0.9.8.11
 aggiunti helper Archive::normalizeRows() e Archive::normalizeSingleRow() in lib/Archive.php per rendere getBookFromId() e updateRooms() compatibili sia con MySQLDataLoader (array) sia con MySQLConnection (mysqli_result)
 corretto refuso $avalaible -> $available (isAvailable() / setAvailable()) in lib/Book.php mantenendo alias deprecati isAvalaible() / setAvalaible() per retrocompatibilità

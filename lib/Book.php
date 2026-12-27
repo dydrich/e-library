@@ -58,8 +58,11 @@ class Book
 	 * Ensures extended metadata columns exist on rb_books.
 	 * Safe to call repeatedly; fails gracefully if DB user lacks DDL privilege.
 	 */
-	public static function ensureSchema($db): bool {
-		if (self::$schemaChecked) {
+	public static function ensureSchema($db, bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
 			return true;
 		}
 		try {

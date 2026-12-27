@@ -19,8 +19,11 @@ class BadgeManager {
 	/**
 	 * Ensures rb_user_badges table exists. Safe to call repeatedly.
 	 */
-	public function ensureSchema(): bool {
-		if (self::$schemaChecked) {
+	public function ensureSchema(bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
 			return true;
 		}
 		try {

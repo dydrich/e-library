@@ -142,6 +142,10 @@ $bmRef = new ReflectionClass(\elibrary\BadgeManager::class);
 foreach (['ensureSchema', 'hasBadge', 'isExpertReviewer', 'awardBadge', 'revokeBadge', 'getStudentBadges', 'getStudentsWithExpertStatus'] as $m) {
 	assertTrue($bmRef->hasMethod($m), "BadgeManager::{$m}() exists");
 }
+assertTrue(is_file($root . '/bin/migrate.php'), 'bin/migrate.php exists');
+$envEx = (string) @file_get_contents($root . '/.env.example');
+assertTrue(strpos($envEx, 'AUTO_MIGRATE_SCHEMA=') !== false, '.env.example documents AUTO_MIGRATE_SCHEMA');
+assertTrue(strpos($envEx, 'LOAN_EXPIRE_THROTTLE_SECONDS=') !== false, '.env.example documents LOAN_EXPIRE_THROTTLE_SECONDS');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

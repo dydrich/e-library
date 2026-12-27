@@ -38,7 +38,7 @@ $db->set_charset('utf8mb4');
 
 $loanManager = new \elibrary\LoanManager($db);
 $loanManager->ensureSchema();
-$loanManager->expireStaleReservations();
+$loanManager->expireStaleReservations(true);
 
 $notifier = new \elibrary\NotificationManager($db);
 $notifier->ensureSchema();

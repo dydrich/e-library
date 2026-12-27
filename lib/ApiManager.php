@@ -41,8 +41,11 @@ class ApiManager {
 	/**
 	 * Ensures API tables exist. Safe to call repeatedly; fails gracefully if DB lacks DDL privilege.
 	 */
-	public function ensureSchema(): bool {
-		if (self::$schemaChecked) {
+	public function ensureSchema(bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
 			return true;
 		}
 		try {

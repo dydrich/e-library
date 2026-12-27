@@ -20,8 +20,11 @@ class ReviewManager {
 	/**
 	 * Ensures rb_reviews table exists, widens comment to TEXT, and seeds expert_reviews_auto_approve setting.
 	 */
-	public function ensureSchema(): bool {
-		if (self::$schemaChecked) {
+	public function ensureSchema(bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
 			return true;
 		}
 		try {

@@ -69,7 +69,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 
 - **Over-fetching e join inutile in `lib/CatalogService.php`**: risolto nella v0.9.8.3 con `LoanManager::getBookAvailabilityByIds($bids, false)`.
 - **Assenza di paginazione nei cataloghi web**: risolta nella v0.9.8.6 con paginazione server-side su tutti i cataloghi e gli elenchi prestiti/prenotazioni.
-- **Scadenza prenotazioni e `ensureSchema()` su ogni richiesta**: spostare le verifiche schema in uno script di migrazione esplicito e la scadenza prenotazioni in un cron (o eseguirla con cache temporale).
+- **Scadenza prenotazioni e `ensureSchema()` su ogni richiesta**: risolto nella v0.9.8.12 con throttle per sessione su `expireStaleReservations()` (`LOAN_EXPIRE_THROTTLE_SECONDS=300`), flag `AUTO_MIGRATE_SCHEMA` (default `true`) e script CLI `bin/migrate.php`.
 
 ### C. Qualità, Deploy e Sicurezza
 

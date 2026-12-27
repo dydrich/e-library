@@ -20,8 +20,11 @@ class LoanManager {
 	 * Ensures rb_loans table and default rb_settings keys exist.
 	 * Safe to call repeatedly; fails gracefully if DB user lacks DDL privilege.
 	 */
-	public function ensureSchema(): bool {
-		if (self::$schemaChecked) {
+	public function ensureSchema(bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
 			return true;
 		}
 		try {
@@ -156,8 +159,20 @@ class LoanManager {
 
 	/**
 	 * Marks reservations past their expires_at timestamp as expired.
+	 * Throttled per session by LOAN_EXPIRE_THROTTLE_SECONDS (default 300s) unless $force is true.
 	 */
-	public function expireStaleReservations(): void {
+	public function expireStaleReservations(bool $force = false): void {
+		static $checkedInRequest = false;
+		if (!$force && $checkedInRequest) {
+			return;
+		}
+		$throttle = defined('LOAN_EXPIRE_THROTTLE_SECONDS') ? (int) LOAN_EXPIRE_THROTTLE_SECONDS : 300;
+		if (!$force && $throttle > 0 && isset($_SESSION['__loans_expired_at__'])) {
+			if ((time() - (int) $_SESSION['__loans_expired_at__']) < $throttle) {
+				$checkedInRequest = true;
+				return;
+			}
+		}
 		try {
 			$this->db->executeUpdate("
 				UPDATE rb_loans
@@ -166,6 +181,10 @@ class LoanManager {
 				  AND expires_at IS NOT NULL
 				  AND expires_at < NOW()
 			");
+			$checkedInRequest = true;
+			if (isset($_SESSION) && is_array($_SESSION)) {
+				$_SESSION['__loans_expired_at__'] = time();
+			}
 		} catch (\Throwable $e) {
 			// Ignore if table not yet present
 		}

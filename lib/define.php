@@ -58,6 +58,9 @@ define("MAIL_FROM", trim((string) env_value("MAIL_FROM", "noreply@e-library.rbac
 define("MAIL_FROM_NAME", trim((string) env_value("MAIL_FROM_NAME", "e-Library Biblioteca Scolastica")));
 define("MAIL_DUE_SOON_DAYS", max(1, (int) env_value("MAIL_DUE_SOON_DAYS", 3)));
 
+define("AUTO_MIGRATE_SCHEMA", filter_var(env_value("AUTO_MIGRATE_SCHEMA", "true"), FILTER_VALIDATE_BOOLEAN));
+define("LOAN_EXPIRE_THROTTLE_SECONDS", max(0, (int) env_value("LOAN_EXPIRE_THROTTLE_SECONDS", 300)));
+
 /**
  * Archive
 

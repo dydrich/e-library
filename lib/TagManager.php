@@ -70,8 +70,11 @@ class TagManager {
 	 * Crea o aggiorna automaticamente le tabelle rb_tags e rb_books_tags se necessario.
 	 * Sicuro da richiamare più volte; fallisce senza errori fatali se mancano privilegi DDL.
 	 */
-	public function ensureSchema(): bool {
-		if (self::$schemaChecked) {
+	public function ensureSchema(bool $force = false): bool {
+		if (!$force && defined('AUTO_MIGRATE_SCHEMA') && !AUTO_MIGRATE_SCHEMA) {
+			return true;
+		}
+		if (!$force && self::$schemaChecked) {
 			return true;
 		}
 		try {
