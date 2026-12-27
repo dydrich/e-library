@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html class="mdc-typography" lang="it">
+<html class="mdc-typography" lang="<?php echo site_language(); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>E-Library — Conferma richiesta</title>
+    <title><?php echo te('register.confirm_page_title'); ?></title>
     <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
     <link rel="stylesheet" href="css/general.css">
     <link rel="stylesheet" href="css/site_themes/<?php echo getTheme('base') ?>/theme.css?v=1">
@@ -22,13 +22,13 @@
             <div id="login" class="auth_card">
                 <?php if ($_user): ?>
                     <div class="auth_header">
-                        <span class="auth_step_pill">Passo 2 di 3 &middot; Conferma identit&agrave;</span>
+                        <span class="auth_step_pill"><?php echo te('register.step', ['current' => 2, 'total' => 3, 'label' => te('register.step_identity_label')]); ?></span>
                         <div>
                             <div class="auth_icon_badge" aria-hidden="true">
                                 <i class="material-icons">verified_user</i>
                             </div>
                         </div>
-                        <h1 class="auth_title">Conferma richiesta di accesso</h1>
+                        <h1 class="auth_title"><?php echo te('register.confirm_title'); ?></h1>
                         <p class="auth_subtitle">Verifica che i dati selezionati siano corretti prima di procedere</p>
                     </div>
 
@@ -52,13 +52,13 @@
 
                     <div class="auth_alert auth_alert--info">
                         <i class="material-icons" aria-hidden="true">mail_outline</i>
-                        <span>Confermando, riceverai un codice di attivazione (valido 15 minuti) al tuo indirizzo email istituzionale.</span>
+                        <span><?php echo te('register.confirm_note'); ?></span>
                     </div>
 
                     <div class="auth_actions_stack">
                         <button type="button" id="confirmreq_button">
                             <i class="material-icons" aria-hidden="true">send</i>
-                            <span>Conferma e invia codice</span>
+                            <span><?php echo te('register.confirm_send_code'); ?></span>
                         </button>
                         <a href="request_login.php" class="auth_secondary_btn">
                             <i class="material-icons" aria-hidden="true">arrow_back</i>
@@ -94,6 +94,11 @@
 <script src="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.js"></script>
 <?php if ($_user): ?>
 <script>
+    window.__I18N__ = window.__I18N__ || {};
+    window.__I18N__.register_confirm_send_code = <?php echo json_encode(te('register.confirm_send_code'), JSON_UNESCAPED_UNICODE); ?>;
+    window.__I18N__.register_sending_code = <?php echo json_encode(te('register.sending_code'), JSON_UNESCAPED_UNICODE); ?>;
+    window.__I18N__.register_send_error = <?php echo json_encode(te('register.send_error'), JSON_UNESCAPED_UNICODE); ?>;
+    window.__I18N__.register_network_error = <?php echo json_encode(te('register.network_error'), JSON_UNESCAPED_UNICODE); ?>;
     document.addEventListener("DOMContentLoaded", function () {
         var btn = document.getElementById("confirmreq_button");
         if (btn) {
@@ -123,11 +128,11 @@
 
         var resetBtn = function () {
             if (btn) btn.disabled = false;
-            if (btnSpan) btnSpan.textContent = "Conferma e invia codice";
+            if (btnSpan) btnSpan.textContent = window.__I18N__.register_confirm_send_code;
         };
 
         if (btn) btn.disabled = true;
-        if (btnSpan) btnSpan.textContent = "Invio codice in corso...";
+        if (btnSpan) btnSpan.textContent = window.__I18N__.register_sending_code;
 
         var xhr = new XMLHttpRequest();
         var formData = new FormData();
@@ -139,7 +144,7 @@
         xhr.responseType = "json";
         xhr.onerror = function () {
             resetBtn();
-            show_confirm_error("Errore di rete: impossibile inviare la richiesta.");
+            show_confirm_error(window.__I18N__.register_network_error);
         };
         xhr.onreadystatechange = function () {
             var DONE = 4;
@@ -151,7 +156,7 @@
                     resetBtn();
                     var errMsg = (xhr.response && xhr.response.message)
                         ? xhr.response.message
-                        : ("Errore durante l'invio del codice (" + xhr.status + ")");
+                        : (window.__I18N__.register_send_error.replace('{status}', xhr.status));
                     show_confirm_error(errMsg);
                 }
             }

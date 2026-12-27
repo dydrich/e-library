@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html class="mdc-typography" lang="it">
+<html class="mdc-typography" lang="<?php echo site_language(); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>E-Library — Attivazione account</title>
+    <title><?php echo te('register.code_page_title'); ?></title>
     <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
     <link rel="stylesheet" href="css/general.css">
     <link rel="stylesheet" href="css/site_themes/<?php echo getTheme('base') ?>/theme.css?v=1">
@@ -22,7 +22,7 @@
             <div id="login" class="auth_card">
                 <?php if ($student): ?>
                     <div class="auth_header">
-                        <span class="auth_step_pill">Passo 3 di 3 &middot; Codice email</span>
+                        <span class="auth_step_pill"><?php echo te('register.step', ['current' => 3, 'total' => 3, 'label' => te('register.step_code_label')]); ?></span>
                         <div>
                             <div class="auth_icon_badge" aria-hidden="true">
                                 <i class="material-icons">mark_email_read</i>
@@ -34,7 +34,7 @@
 
                     <div class="auth_alert auth_alert--info">
                         <i class="material-icons" aria-hidden="true">mail_outline</i>
-                        <span>Inserisci il codice ricevuto all'indirizzo <strong><?php echo htmlspecialchars($student->getUsername(), ENT_QUOTES, 'UTF-8'); ?></strong> entro 15 minuti.</span>
+                        <span><?php echo te('register.code_note', ['email' => htmlspecialchars($student->getUsername(), ENT_QUOTES, 'UTF-8')]); ?></span>
                     </div>
 
                     <div id="code_feedback" class="auth_alert" role="alert" hidden>
@@ -44,7 +44,7 @@
 
                     <form id="activate_form" class="auth_form" method="post" action="#">
                         <div class="auth_field">
-                            <label class="auth_label" for="code">Codice di attivazione</label>
+                            <label class="auth_label" for="code"><?php echo te('register.code_label'); ?></label>
                             <input type="text"
                                    name="code"
                                    id="code"
@@ -73,7 +73,7 @@
                             <i class="material-icons">warning</i>
                         </div>
                         <h1 class="auth_title">Studente non trovato</h1>
-                        <p class="auth_subtitle">Riparti dall'elenco studenti per richiedere l'attivazione</p>
+                        <p class="auth_subtitle"><?php echo te('register.back_to_list'); ?></p>
                     </div>
 
                     <a href="request_login.php" class="auth_submit_btn">
@@ -96,6 +96,11 @@
 <script src="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.js"></script>
 <?php if ($student): ?>
 <script>
+    window.__I18N__ = window.__I18N__ || {};
+    window.__I18N__.register_code_required = <?php echo json_encode(te('register.code_required'), JSON_UNESCAPED_UNICODE); ?>;
+    window.__I18N__.register_network_error = <?php echo json_encode(te('register.network_error'), JSON_UNESCAPED_UNICODE); ?>;
+    window.__I18N__.register_code_expired = <?php echo json_encode(te('register.code_expired'), JSON_UNESCAPED_UNICODE); ?>;
+    window.__I18N__.register_code_invalid = <?php echo json_encode(te('register.code_invalid'), JSON_UNESCAPED_UNICODE); ?>;
     document.addEventListener("DOMContentLoaded", function () {
         var form = document.getElementById("activate_form");
         if (form) {
@@ -135,7 +140,7 @@
         var codeInput = document.getElementById("code");
         var codeVal = codeInput ? codeInput.value.trim() : "";
         if (codeVal === "") {
-            show_code_feedback("error", "Inserisci il codice ricevuto via email.");
+            show_code_feedback("error", window.__I18N__.register_code_required);
             return;
         }
 
@@ -160,7 +165,7 @@
         xhr.responseType = "json";
         xhr.onerror = function () {
             resetBtn();
-            show_code_feedback("error", "Errore di rete: impossibile verificare il codice.");
+            show_code_feedback("error", window.__I18N__.register_network_error);
         };
         xhr.onreadystatechange = function () {
             var DONE = 4;
@@ -173,13 +178,13 @@
                             document.location.href = "index.php";
                         }, 2500);
                     } else if (xhr.response.out == 2) {
-                        show_code_feedback("error", "Il codice è scaduto. Reindirizzamento per richiederne uno nuovo...");
+                        show_code_feedback("error", window.__I18N__.register_code_expired);
                         setTimeout(function () {
                             document.location.href = "confirm_request.php?sid=<?php echo (int) $student->getUid(); ?>";
                         }, 2000);
                     } else if (xhr.response.out == 1) {
                         resetBtn();
-                        show_code_feedback("error", "Il codice inserito non è valido: ricontrolla la mail e riprova.");
+                        show_code_feedback("error", window.__I18N__.register_code_invalid);
                     } else {
                         resetBtn();
                         show_code_feedback("error", xhr.response.message || "Operazione non completata.");

@@ -1,3 +1,9 @@
+0.9.9
+implementata la base di internazionalizzazione (issue #5, #6, #7): nuova classe lib/I18n.php con pack di traduzioni in lang/it.php (italiano, default) e lang/en.php (inglese), helper globali t()/te()/site_language() e fallback automatico sulla lingua predefinita per chiavi mancanti
+lingua del sito configurabile via variabile d'ambiente SITE_LANGUAGE (.env.example) e selezionabile per richiesta con il parametro ?lang=; la scelta è persistita in sessione (issue #6 "default language")
+bootstrap I18n in lib/start.php (pagine web) e api/_bootstrap.php (API esterne); costante SITE_LANGUAGE in lib/define.php
+attributo lang="<html>" reso dinamico su tutti i template (49 file) più le pagine standalone (activation_page.php, share/login_errors.php, share/no_perms.php, share/db_errors.php)
+messaggi di errore delle API esterne (/api/v1) localize tramite t('api.*'); convertite le stringhe delle pagine di login, benvenuto, registrazione/attivazione (3 passi), recupero password e della paginazione condivisa (share/pagination.php)
 0.9.8.7.3
 implementato sistema di notifiche email automatiche (scadenza imminente, prestiti in ritardo settimanali, promemoria ritiro prenotazione e disponibilità da lista d'attesa) con tabella di audit/deduplica rb_notifications (sql/008_create_rb_notifications.sql e creazione automatica in lib/NotificationManager.php::ensureSchema())
 aggiunta configurazione ambiente MAIL_ENABLED (default false), MAIL_FROM, MAIL_FROM_NAME e MAIL_DUE_SOON_DAYS in .env.example e lib/define.php; introdotto script cron CLI bin/send_notifications.php (con opzione --dry-run)

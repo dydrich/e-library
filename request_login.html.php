@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html class="mdc-typography" lang="it">
+<html class="mdc-typography" lang="<?php echo site_language(); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>E-Library — Richiesta di accesso</title>
+    <title><?php echo te('register.page_title'); ?></title>
     <link rel="stylesheet" href="https://unpkg.com/material-components-web@14.0.0/dist/material-components-web.min.css">
     <link rel="stylesheet" href="css/general.css">
     <link rel="stylesheet" href="css/site_themes/<?php echo getTheme('base') ?>/theme.css?v=1">
@@ -21,26 +21,26 @@
         <div id="content" class="welcome_content">
             <div class="auth_wide_card">
                 <div class="auth_header">
-                    <span class="auth_step_pill">Passo 1 di 3 &middot; Selezione studente</span>
+                    <span class="auth_step_pill"><?php echo te('register.step', ['current' => 1, 'total' => 3, 'label' => te('register.step_student_label')]); ?></span>
                     <div>
                         <div class="auth_icon_badge" aria-hidden="true">
                             <i class="material-icons">person_add</i>
                         </div>
                     </div>
-                    <h1 class="auth_title">Richiedi l'accesso al sito</h1>
-                    <p class="auth_subtitle">Seleziona il tuo nome dall'elenco per ricevere il codice di attivazione via email</p>
+                    <h1 class="auth_title"><?php echo te('register.title'); ?></h1>
+                    <p class="auth_subtitle"><?php echo te('register.subtitle'); ?></p>
                 </div>
 
                 <?php if (count($students) > 0): ?>
                     <div class="auth_search_row">
                         <div class="auth_search_box">
                             <i class="material-icons auth_input_icon" aria-hidden="true">search</i>
-                            <input type="search" id="student_search" class="auth_input" placeholder="Cerca per cognome, nome o classe..." autocomplete="off" aria-label="Cerca studente">
+                            <input type="search" id="student_search" class="auth_input" placeholder="<?php echo te('register.search_students'); ?>" autocomplete="off" aria-label="<?php echo te('common.search'); ?>">
                         </div>
                         <span class="auth_search_count" id="student_count">
                             <?php
                             $totalStudents = count($students);
-                            echo $totalStudents === 1 ? '1 studente disponibile' : $totalStudents . ' studenti disponibili';
+                            echo $totalStudents === 1 ? te('register.student_available') : te('register.students_available', ['count' => $totalStudents]);
                             ?>
                         </span>
                     </div>
@@ -89,7 +89,7 @@
                 <?php else: ?>
                     <div class="auth_empty_state">
                         <i class="material-icons" aria-hidden="true">check_circle_outline</i>
-                        <p>Non ci sono studenti in attesa di attivazione al momento.</p>
+                        <p><?php echo te('register.no_students_waiting'); ?></p>
                     </div>
                 <?php endif; ?>
 
@@ -127,9 +127,9 @@
 
                 if (countEl) {
                     if (query === '') {
-                        countEl.textContent = total === 1 ? '1 studente disponibile' : (total + ' studenti disponibili');
+                        countEl.textContent = total === 1 ? window.__I18N__.register_student_available : (total + ' ' + window.__I18N__.register_students_available.replace('{count}', total));
                     } else {
-                        countEl.textContent = visible + ' di ' + total + ' studenti';
+                        countEl.textContent = window.__I18N__.register_visible_of_total.replace('{visible}', visible).replace('{total}', total);
                     }
                 }
 

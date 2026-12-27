@@ -25,7 +25,7 @@ $drawer_label = 'Pagina di attivazione account';
 
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="<?php echo site_language(); ?>">
 <head>
 	<meta http-equiv="content-type" content="text/html; charset=utf-8" />
 	<title>Attivazione account</title>

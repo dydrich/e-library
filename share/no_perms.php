@@ -3,10 +3,12 @@ if (session_status() === PHP_SESSION_NONE) {
 	session_start();
 }
 require_once "../lib/define.php";
+require_once "../lib/I18n.php";
+I18n::setInstance(new I18n(I18n::normalizeLanguage($_SESSION['__lang__'] ?? SITE_LANGUAGE)));
 http_response_code(403);
 ?>
 <!DOCTYPE html>
-<html class="mdc-typography">
+<html class="mdc-typography" lang="<?php echo site_language(); ?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">

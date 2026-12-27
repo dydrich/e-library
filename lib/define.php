@@ -58,6 +58,13 @@ define("MAIL_FROM", trim((string) env_value("MAIL_FROM", "noreply@e-library.rbac
 define("MAIL_FROM_NAME", trim((string) env_value("MAIL_FROM_NAME", "e-Library Biblioteca Scolastica")));
 define("MAIL_DUE_SOON_DAYS", max(1, (int) env_value("MAIL_DUE_SOON_DAYS", 3)));
 
+/*
+ * Lingua predefinita del sito (issue #6 "default language").
+ * Codici supportati da lib/I18n.php: 'it' (default) e 'en'.
+ * Un codice sconosciuto ricade su 'it'.
+ */
+define("SITE_LANGUAGE", strtolower(trim((string) env_value("SITE_LANGUAGE", "it"))));
+
 /**
  * Archive
 

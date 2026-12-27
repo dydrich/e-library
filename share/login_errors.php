@@ -10,7 +10,7 @@ require_once "../lib/CustomException.php";
 
 ?>
 <!DOCTYPE html>
-<html class="mdc-typography">
+<html class="mdc-typography" lang="<?php echo site_language(); ?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">

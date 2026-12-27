@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="mdc-typography" lang="it">
+<html class="mdc-typography" lang="<?php echo site_language(); ?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">

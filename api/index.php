@@ -46,13 +46,13 @@ if ($method === 'OPTIONS') {
 }
 
 if (!API_ENABLED) {
-	api_error_response(503, 'API_DISABLED', 'Le API esterne sono momentaneamente disabilitate.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime, false);
+	api_error_response(503, 'API_DISABLED', t('api.disabled'), $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime, false);
 }
 
 // Public health check endpoint
 if ($route === '/v1/health') {
 	if ($method !== 'GET') {
-		api_error_response(405, 'METHOD_NOT_ALLOWED', 'Metodo HTTP non consentito.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime, false);
+		api_error_response(405, 'METHOD_NOT_ALLOWED', t('api.method_not_allowed'), $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime, false);
 	}
 	$dbOk = false;
 	try {
@@ -161,7 +161,7 @@ if ($route === '/v1/books') {
 		: \elibrary\ApiManager::SCOPE_REQUESTS_READ;
 	$allowedMethods = ['GET', 'POST'];
 } else {
-	api_error_response(404, 'ENDPOINT_NOT_FOUND', 'Endpoint API non trovato.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+	api_error_response(404, 'ENDPOINT_NOT_FOUND', t('api.endpoint_not_found'), $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
 }
 
 if (!in_array($method, $allowedMethods, true)) {
@@ -169,7 +169,7 @@ if (!in_array($method, $allowedMethods, true)) {
 	api_error_response(
 		405,
 		'METHOD_NOT_ALLOWED',
-		'Metodo HTTP non consentito. Metodi ammessi: ' . implode(', ', $allowedMethods) . '.',
+		t('api.method_not_allowed') . ' ' . t('api.allowed_methods', ['methods' => implode(', ', $allowedMethods)]),
 		$apiManager,
 		null,
 		$method,
@@ -223,7 +223,7 @@ if (!$rl['allowed']) {
 	api_error_response(
 		429,
 		'RATE_LIMIT_EXCEEDED',
-		'Limite di richieste al minuto superato. Riprova tra ' . $rl['retry_after'] . ' secondi.',
+		t('api.rate_limit_exceeded', ['seconds' => $rl['retry_after']]),
 		$apiManager,
 		$apiClientId,
 		$method,
@@ -255,14 +255,14 @@ try {
 		case 'book_by_inventory':
 			$book = $catalogService->getBookByInventory($routeParams['code']);
 			if (!$book) {
-				api_error_response(404, 'BOOK_NOT_FOUND', 'Nessun libro trovato con questo codice inventario.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+				api_error_response(404, 'BOOK_NOT_FOUND', t('api.book_not_found_inventory'), $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
 			}
 			api_json_response(200, ['ok' => true, 'data' => $book], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
 
 		case 'book_detail':
 			$book = $catalogService->getBookById($routeParams['bid']);
 			if (!$book) {
-				api_error_response(404, 'BOOK_NOT_FOUND', 'Libro non trovato.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+				api_error_response(404, 'BOOK_NOT_FOUND', t('api.book_not_found'), $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
 			}
 			api_json_response(200, ['ok' => true, 'data' => $book], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
 
@@ -282,7 +282,7 @@ try {
 		case 'loan_detail':
 			$loan = $loanManager->getLoanById($routeParams['id']);
 			if (!$loan) {
-				api_error_response(404, 'LOAN_NOT_FOUND', 'Prenotazione o prestito non trovato.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+				api_error_response(404, 'LOAN_NOT_FOUND', t('api.loan_not_found'), $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
 			}
 			api_json_response(200, ['ok' => true, 'data' => $loan], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
 
@@ -305,7 +305,7 @@ try {
 			$notes = (string) ($body['notes'] ?? '');
 
 			if ($bid <= 0 || $studentUid <= 0) {
-				api_error_response(400, 'INVALID_RESERVATION_DATA', 'I campi bid (o book_id) e student_uid sono obbligatori.', $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
+				api_error_response(400, 'INVALID_RESERVATION_DATA', t('api.invalid_reservation_data'), $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
 			}
 
 			$res = $loanManager->createReservation($bid, $studentUid, $requestedByUid, $cid, $notes, false);
@@ -357,6 +357,6 @@ try {
 			api_json_response(200, ['ok' => true, 'data' => $result['items'], 'meta' => $result['meta']], $apiManager, $apiClientId, $method, $route, $queryString, null, $ip, $apiStartTime);
 	}
 } catch (\Throwable $e) {
-	$msg = APP_DEBUG ? $e->getMessage() : 'Errore interno durante l\'elaborazione della richiesta.';
+	$msg = APP_DEBUG ? $e->getMessage() : t('api.internal_error');
 	api_error_response(500, 'INTERNAL_ERROR', $msg, $apiManager, $apiClientId, $method, $route, $queryString, $ip, $apiStartTime);
 }

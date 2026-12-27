@@ -28,8 +28,8 @@ if (in_array(User::$ADMIN, $roles, true)) {
 		'link' => 'admin/index.php',
 		'color' => '7b1fa2',
 		'bg' => 'f3e5f5',
-		'label' => 'Amministratore',
-		'desc' => 'Gestione utenti, classi, plessi e impostazioni',
+		'label' => t('welcome.area.admin'),
+		'desc' => t('welcome.area.admin_desc'),
 		'icon' => 'admin_panel_settings',
 	];
 }
@@ -39,8 +39,8 @@ if (in_array(User::$LIBRARIAN, $roles, true)) {
 		'link' => 'librarian/index.php',
 		'color' => '1565c0',
 		'bg' => 'e3f2fd',
-		'label' => 'Bibliotecario',
-		'desc' => 'Catalogo libri, prestiti, prenotazioni e classi',
+		'label' => t('welcome.area.librarian'),
+		'desc' => t('welcome.area.librarian_desc'),
 		'icon' => 'local_library',
 	];
 }
@@ -51,8 +51,8 @@ if ($managedClass) {
 		'link' => 'class_librarian/index.php',
 		'color' => '00796b',
 		'bg' => 'e0f2f1',
-		'label' => 'Bibliotecario di classe' . ($managedCode !== '' ? (' (' . $managedCode . ')') : ''),
-		'desc' => 'Verifica la disponibilità dei volumi e prenota per i compagni di classe',
+		'label' => t('welcome.area.class_librarian') . ($managedCode !== '' ? (' (' . $managedCode . ')') : ''),
+		'desc' => t('welcome.area.class_librarian_desc'),
 		'icon' => 'groups',
 	];
 }
@@ -62,8 +62,8 @@ if (in_array(User::$STUDENT, $roles, true) || count($areaCards) === 0) {
 		'link' => 'student/index.php',
 		'color' => '00796b',
 		'bg' => 'e0f2f1',
-		'label' => 'Studente',
-		'desc' => 'Consulta il catalogo libri, i tuoi prestiti e le prenotazioni',
+		'label' => t('welcome.area.student'),
+		'desc' => t('welcome.area.student_desc'),
 		'icon' => 'menu_book',
 	];
 }

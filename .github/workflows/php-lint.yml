@@ -21,3 +21,6 @@ jobs:
       - name: Run php -l on all PHP files
         run: |
           find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Run I18n unit test
+        run: php tests/test_i18n.php

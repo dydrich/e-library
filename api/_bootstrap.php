@@ -11,10 +11,18 @@ require_once __DIR__ . '/../lib/database.lib.php';
 require_once __DIR__ . '/../lib/MySQLException.php';
 require_once __DIR__ . '/../lib/define.php';
 require_once __DIR__ . '/../lib/conn.php';
+require_once __DIR__ . '/../lib/I18n.php';
 require_once __DIR__ . '/../lib/LoanManager.php';
 require_once __DIR__ . '/../lib/TagManager.php';
 require_once __DIR__ . '/../lib/ApiManager.php';
 require_once __DIR__ . '/../lib/CatalogService.php';
+
+/*
+ * Internationalizzazione API (issue #5, #6, #7).
+ * La lingua è risolta dal parametro ?lang= oppure da SITE_LANGUAGE (.env),
+ * con fallback a 'it'. Le risposte JSON usano t('api.*') per i messaggi.
+ */
+I18n::setInstance(new I18n(I18n::normalizeLanguage($_GET['lang'] ?? SITE_LANGUAGE)));
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');

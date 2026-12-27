@@ -92,18 +92,18 @@ if ($pgTotalPages > 1):
 </style>
 <div class="elib_pagination_wrap">
 	<div class="elib_pagination_info">
-		Mostrando <strong><?php echo $pgFrom; ?>–<?php echo $pgTo; ?></strong> di <strong><?php echo $pgTotal; ?></strong>
+		<?php echo te('pagination.showing', ['from' => $pgFrom, 'to' => $pgTo, 'total' => $pgTotal]); ?>
 	</div>
-	<nav class="elib_pagination" aria-label="Paginazione risultati">
+	<nav class="elib_pagination" aria-label="<?php echo te('pagination.aria_label'); ?>">
 		<?php if ($pgPage > 1): ?>
 			<a href="<?php echo htmlspecialchars($pgUrl($pgPage - 1), ENT_QUOTES, 'UTF-8'); ?>" class="elib_page_link" rel="prev">
 				<i class="material-icons" aria-hidden="true" style="font-size:18px;">chevron_left</i>
-				<span>Prec.</span>
+				<span><?php echo te('pagination.previous'); ?></span>
 			</a>
 		<?php else: ?>
 			<span class="elib_page_link is_disabled" aria-disabled="true">
 				<i class="material-icons" aria-hidden="true" style="font-size:18px;">chevron_left</i>
-				<span>Prec.</span>
+				<span><?php echo te('pagination.previous'); ?></span>
 			</span>
 		<?php endif; ?>
 
@@ -131,12 +131,12 @@ if ($pgTotalPages > 1):
 
 		<?php if ($pgPage < $pgTotalPages): ?>
 			<a href="<?php echo htmlspecialchars($pgUrl($pgPage + 1), ENT_QUOTES, 'UTF-8'); ?>" class="elib_page_link" rel="next">
-				<span>Succ.</span>
+				<span><?php echo te('pagination.next'); ?></span>
 				<i class="material-icons" aria-hidden="true" style="font-size:18px;">chevron_right</i>
 			</a>
 		<?php else: ?>
 			<span class="elib_page_link is_disabled" aria-disabled="true">
-				<span>Succ.</span>
+				<span><?php echo te('pagination.next'); ?></span>
 				<i class="material-icons" aria-hidden="true" style="font-size:18px;">chevron_right</i>
 			</span>
 		<?php endif; ?>
