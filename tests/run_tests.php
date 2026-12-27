@@ -182,6 +182,12 @@ foreach (['createTeacherList', 'updateListSharing', 'getSharedListsForStudent', 
 assertTrue(strpos($baseSql, '`is_shared`') !== false, 'rb_reading_lists includes is_shared');
 assertTrue(strpos($baseSql, '`target_class_id`') !== false, 'rb_reading_lists includes target_class_id');
 assertTrue(is_file($root . '/sql/015_reading_lists_sharing.sql'), 'sql/015_reading_lists_sharing.sql exists');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_reading_list_targets`') !== false, 'Schema defines rb_reading_list_targets');
+assertTrue(is_file($root . '/sql/016_reading_list_targets.sql'), 'sql/016_reading_list_targets.sql exists');
+assertTrue($rlmRef->hasMethod('getTargetsForLists'), 'ReadingListManager::getTargetsForLists() exists');
+assertSame('Classi prime', \elibrary\ReadingListManager::formatYearLabel(1), 'formatYearLabel(1) = Classi prime');
+assertSame('Classi seconde', \elibrary\ReadingListManager::formatYearLabel(2), 'formatYearLabel(2) = Classi seconde');
+assertSame('Classi terze', \elibrary\ReadingListManager::formatYearLabel(3), 'formatYearLabel(3) = Classi terze');
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

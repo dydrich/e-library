@@ -85,6 +85,61 @@
 			background: #eceff1;
 			color: #546e7a;
 		}
+		.tl_target_picker {
+			grid-column: 1 / -1;
+			border: 1px solid #dce6ea;
+			border-radius: 10px;
+			padding: 10px 12px;
+			background: #fafdfe;
+		}
+		.tl_target_picker_title {
+			font-size: 11px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+			color: #546e7a;
+			margin-bottom: 8px;
+		}
+		.tl_target_group {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 6px;
+			margin-bottom: 6px;
+		}
+		.tl_target_group:last-child {
+			margin-bottom: 0;
+		}
+		.tl_target_group_label {
+			font-size: 11px;
+			font-weight: 600;
+			color: #78909c;
+			min-width: 68px;
+		}
+		.tl_target_chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			padding: 4px 10px;
+			border-radius: 999px;
+			border: 1px solid #cfd8dc;
+			background: #fff;
+			color: #37474f;
+			font-size: 12px;
+			cursor: pointer;
+			user-select: none;
+			transition: background 0.15s ease, border-color 0.15s ease;
+		}
+		.tl_target_chip:has(input:checked) {
+			background: #e0f7fa;
+			border-color: #00838f;
+			color: #006064;
+			font-weight: 600;
+		}
+		.tl_target_chip input {
+			margin: 0;
+			accent-color: #00838f;
+		}
 		.tl_collapsible_summary {
 			cursor: pointer;
 			display: flex;
@@ -223,20 +278,11 @@
 				<form id="create_teacher_list_form" class="tl_grid" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f5;">
 					<div class="tl_field">
 						<label for="new_list_name">Titolo lista *</label>
-						<input type="text" id="new_list_name" maxlength="80" placeholder="es. Educazione civica 3A" required>
+						<input type="text" id="new_list_name" maxlength="80" placeholder="es. Letture classi prime" required>
 					</div>
 					<div class="tl_field">
 						<label for="new_list_desc">Descrizione (opzionale)</label>
 						<input type="text" id="new_list_desc" maxlength="255" placeholder="Breve nota per gli studenti">
-					</div>
-					<div class="tl_field">
-						<label for="new_list_class">Destinatari</label>
-						<select id="new_list_class">
-							<option value="0">Tutta la scuola</option>
-							<?php foreach ($classes as $cl): ?>
-								<option value="<?php echo (int) $cl['cid']; ?>">Classe <?php echo htmlspecialchars($cl['code'], ENT_QUOTES, 'UTF-8'); ?></option>
-							<?php endforeach; ?>
-						</select>
 					</div>
 					<div>
 						<label class="tl_check">
@@ -244,8 +290,40 @@
 							<span>Condividi subito con gli studenti</span>
 						</label>
 					</div>
-					<div>
-						<button type="submit" class="admin_btn_primary" id="btn_create_list" style="width: 100%; justify-content: center;">
+					<div class="tl_target_picker" data-picker="new">
+						<div class="tl_target_picker_title">Destinatari (puoi scegliere più voci)</div>
+						<div class="tl_target_group">
+							<span class="tl_target_group_label">Generale</span>
+							<label class="tl_target_chip">
+								<input type="checkbox" class="js-target-all" checked>
+								<span>Tutta la scuola</span>
+							</label>
+						</div>
+						<?php if (!empty($yearsMap)): ?>
+							<div class="tl_target_group">
+								<span class="tl_target_group_label">Gradi</span>
+								<?php foreach ($yearsMap as $yrNum => $yrLabel): ?>
+									<label class="tl_target_chip">
+										<input type="checkbox" class="js-target-year" value="<?php echo (int) $yrNum; ?>">
+										<span><?php echo htmlspecialchars($yrLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+									</label>
+								<?php endforeach; ?>
+							</div>
+						<?php endif; ?>
+						<?php if (!empty($classes)): ?>
+							<div class="tl_target_group">
+								<span class="tl_target_group_label">Classi</span>
+								<?php foreach ($classes as $cl): ?>
+									<label class="tl_target_chip">
+										<input type="checkbox" class="js-target-class" value="<?php echo (int) $cl['cid']; ?>">
+										<span><?php echo htmlspecialchars($cl['code'], ENT_QUOTES, 'UTF-8'); ?></span>
+									</label>
+								<?php endforeach; ?>
+							</div>
+						<?php endif; ?>
+					</div>
+					<div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+						<button type="submit" class="admin_btn_primary" id="btn_create_list">
 							<span>Crea lista</span>
 						</button>
 					</div>
@@ -258,7 +336,7 @@
 						$lid = (int) $l['id'];
 						$isDefault = !empty($l['is_default']);
 						$isShared = !empty($l['is_shared']);
-						$clsCode = trim((string) ($l['target_class_code'] ?? ''));
+						$tSummary = trim((string) ($l['target_summary'] ?? ($l['target_class_code'] ?? '')));
 					?>
 						<a href="lists.php?list_id=<?php echo $lid; ?>" class="admin_filter_pill<?php echo $selectedListId === $lid ? ' is_active' : ''; ?>">
 							<?php if ($isDefault): ?>
@@ -267,8 +345,8 @@
 								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">public</i>
 							<?php endif; ?>
 							<span><?php echo htmlspecialchars((string) $l['name'], ENT_QUOTES, 'UTF-8'); ?></span>
-							<?php if (!$isDefault && $isShared && $clsCode !== ''): ?>
-								<span style="font-size: 11px; opacity: 0.85;">(<?php echo htmlspecialchars($clsCode, ENT_QUOTES, 'UTF-8'); ?>)</span>
+							<?php if (!$isDefault && $isShared && $tSummary !== ''): ?>
+								<span style="font-size: 11px; opacity: 0.85;">(<?php echo htmlspecialchars($tSummary, ENT_QUOTES, 'UTF-8'); ?>)</span>
 							<?php endif; ?>
 							<span class="admin_pill_count"><?php echo (int) $l['item_count']; ?></span>
 						</a>
@@ -279,8 +357,10 @@
 			<?php if ($selectedList):
 				$isSelDefault = !empty($selectedList['is_default']);
 				$isSelShared = !empty($selectedList['is_shared']);
-				$selClassId = (int) ($selectedList['target_class_id'] ?? 0);
-				$selClassCode = trim((string) ($selectedList['target_class_code'] ?? ''));
+				$selYears = array_map('intval', (array) ($selectedList['target_years'] ?? []));
+				$selClassIds = array_map('intval', (array) ($selectedList['target_class_ids'] ?? []));
+				$selSummary = trim((string) ($selectedList['target_summary'] ?? ($selectedList['target_class_code'] ?? '')));
+				$selAllSchool = (empty($selYears) && empty($selClassIds));
 				$selDesc = trim((string) ($selectedList['description'] ?? ''));
 			?>
 				<div class="tl_active_list_card">
@@ -295,7 +375,7 @@
 									<?php if ($isSelShared): ?>
 										<span class="tl_scope_badge">
 											<i class="material-icons" aria-hidden="true" style="font-size: 13px;">public</i>
-											<span><?php echo $selClassCode !== '' ? ('Condivisa · Classe ' . htmlspecialchars($selClassCode, ENT_QUOTES, 'UTF-8')) : 'Condivisa · Tutta la scuola'; ?></span>
+											<span><?php echo $selSummary !== '' ? ('Condivisa · ' . htmlspecialchars($selSummary, ENT_QUOTES, 'UTF-8')) : 'Condivisa · Tutta la scuola'; ?></span>
 										</span>
 									<?php else: ?>
 										<span class="tl_scope_badge tl_scope_badge--private">
@@ -342,26 +422,47 @@
 									<label for="edit_list_desc">Descrizione</label>
 									<input type="text" id="edit_list_desc" maxlength="255" value="<?php echo htmlspecialchars($selDesc, ENT_QUOTES, 'UTF-8'); ?>">
 								</div>
-								<div class="tl_field">
-									<label for="edit_list_class">Destinatari</label>
-									<select id="edit_list_class">
-										<option value="0" <?php echo $selClassId === 0 ? 'selected' : ''; ?>>Tutta la scuola</option>
-										<?php foreach ($classes as $cl): ?>
-											<option value="<?php echo (int) $cl['cid']; ?>" <?php echo $selClassId === (int) $cl['cid'] ? 'selected' : ''; ?>>
-												Classe <?php echo htmlspecialchars($cl['code'], ENT_QUOTES, 'UTF-8'); ?>
-											</option>
-										<?php endforeach; ?>
-									</select>
-								</div>
 								<div>
 									<label class="tl_check">
 										<input type="checkbox" id="edit_list_shared" <?php echo $isSelShared ? 'checked' : ''; ?>>
 										<span>Condivisa con gli studenti</span>
 									</label>
 								</div>
-								<div>
-									<button type="submit" class="admin_btn_primary" style="width: 100%; justify-content: center;">
-										<span>Salva</span>
+								<div class="tl_target_picker" data-picker="edit">
+									<div class="tl_target_picker_title">Destinatari (puoi scegliere più voci)</div>
+									<div class="tl_target_group">
+										<span class="tl_target_group_label">Generale</span>
+										<label class="tl_target_chip">
+											<input type="checkbox" class="js-target-all" <?php echo $selAllSchool ? 'checked' : ''; ?>>
+											<span>Tutta la scuola</span>
+										</label>
+									</div>
+									<?php if (!empty($yearsMap)): ?>
+										<div class="tl_target_group">
+											<span class="tl_target_group_label">Gradi</span>
+											<?php foreach ($yearsMap as $yrNum => $yrLabel): ?>
+												<label class="tl_target_chip">
+													<input type="checkbox" class="js-target-year" value="<?php echo (int) $yrNum; ?>" <?php echo in_array((int) $yrNum, $selYears, true) ? 'checked' : ''; ?>>
+													<span><?php echo htmlspecialchars($yrLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+												</label>
+											<?php endforeach; ?>
+										</div>
+									<?php endif; ?>
+									<?php if (!empty($classes)): ?>
+										<div class="tl_target_group">
+											<span class="tl_target_group_label">Classi</span>
+											<?php foreach ($classes as $cl): ?>
+												<label class="tl_target_chip">
+													<input type="checkbox" class="js-target-class" value="<?php echo (int) $cl['cid']; ?>" <?php echo in_array((int) $cl['cid'], $selClassIds, true) ? 'checked' : ''; ?>>
+													<span><?php echo htmlspecialchars($cl['code'], ENT_QUOTES, 'UTF-8'); ?></span>
+												</label>
+											<?php endforeach; ?>
+										</div>
+									<?php endif; ?>
+								</div>
+								<div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+									<button type="submit" class="admin_btn_primary">
+										<span>Salva impostazioni</span>
 									</button>
 								</div>
 							</form>
@@ -540,7 +641,14 @@
 		xhr.open('POST', url, true);
 		xhr.responseType = 'json';
 		var fd = new FormData();
-		Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+		Object.keys(data).forEach(function (k) {
+			var val = data[k];
+			if (Array.isArray(val)) {
+				val.forEach(function (item) { fd.append(k + '[]', item); });
+			} else {
+				fd.append(k, val);
+			}
+		});
 		xhr.onreadystatechange = function () {
 			if (xhr.readyState !== 4) return;
 			onDone(xhr.status, xhr.response || {});
@@ -548,17 +656,65 @@
 		xhr.send(fd);
 	}
 
+	function readPickerValues(formEl) {
+		var picker = formEl ? formEl.querySelector('.tl_target_picker') : null;
+		if (!picker) {
+			return { allSchool: 1, years: [], classIds: [] };
+		}
+		var allCb = picker.querySelector('.js-target-all');
+		var years = [];
+		var classIds = [];
+		picker.querySelectorAll('.js-target-year:checked').forEach(function (cb) { years.push(cb.value); });
+		picker.querySelectorAll('.js-target-class:checked').forEach(function (cb) { classIds.push(cb.value); });
+		var allSchool = (allCb && allCb.checked) || (years.length === 0 && classIds.length === 0);
+		return {
+			allSchool: allSchool ? '1' : '0',
+			years: allSchool ? [] : years,
+			classIds: allSchool ? [] : classIds
+		};
+	}
+
+	document.querySelectorAll('.tl_target_picker').forEach(function (picker) {
+		var allCb = picker.querySelector('.js-target-all');
+		var specificCbs = picker.querySelectorAll('.js-target-year, .js-target-class');
+		if (allCb) {
+			allCb.addEventListener('change', function () {
+				if (allCb.checked) {
+					specificCbs.forEach(function (cb) { cb.checked = false; });
+				} else {
+					var anyChecked = false;
+					specificCbs.forEach(function (cb) { if (cb.checked) anyChecked = true; });
+					if (!anyChecked) allCb.checked = true;
+				}
+			});
+		}
+		specificCbs.forEach(function (cb) {
+			cb.addEventListener('change', function () {
+				if (cb.checked && allCb) {
+					allCb.checked = false;
+				} else if (allCb) {
+					var anyChecked = false;
+					specificCbs.forEach(function (other) { if (other.checked) anyChecked = true; });
+					if (!anyChecked) allCb.checked = true;
+				}
+			});
+		});
+	});
+
 	var createForm = document.getElementById('create_teacher_list_form');
 	if (createForm) {
 		createForm.addEventListener('submit', function (ev) {
 			ev.preventDefault();
 			var name = (document.getElementById('new_list_name').value || '').trim();
 			if (!name) return;
+			var targets = readPickerValues(createForm);
 			postJson('list_manager.php', {
 				action: 'create_list',
 				name: name,
 				description: (document.getElementById('new_list_desc').value || '').trim(),
-				target_class_id: document.getElementById('new_list_class').value || '0',
+				target_all_school: targets.allSchool,
+				target_years: targets.years,
+				target_class_ids: targets.classIds,
 				is_shared: document.getElementById('new_list_shared').checked ? '1' : '0'
 			}, function (status, resp) {
 				if (status === 200 && resp.status === 'ok') {
@@ -575,12 +731,15 @@
 		editForm.addEventListener('submit', function (ev) {
 			ev.preventDefault();
 			var listId = document.getElementById('edit_list_id').value;
+			var targets = readPickerValues(editForm);
 			postJson('list_manager.php', {
 				action: 'update_list',
 				list_id: listId,
 				name: (document.getElementById('edit_list_name').value || '').trim(),
 				description: (document.getElementById('edit_list_desc').value || '').trim(),
-				target_class_id: document.getElementById('edit_list_class').value || '0',
+				target_all_school: targets.allSchool,
+				target_years: targets.years,
+				target_class_ids: targets.classIds,
 				is_shared: document.getElementById('edit_list_shared').checked ? '1' : '0'
 			}, function (status, resp) {
 				if (status === 200 && resp.status === 'ok') {

@@ -6,7 +6,7 @@ $listManager = new \elibrary\ReadingListManager($db);
 $listManager->ensureSchema();
 
 $lists = $listManager->getUserLists($studentUid);
-$sharedLists = $listManager->getSharedListsForStudent($studentCid);
+$sharedLists = $listManager->getSharedListsForStudent($studentCid, $studentYear);
 $selectedSharedId = isset($_GET['shared_id']) ? (int) $_GET['shared_id'] : 0;
 $selectedSharedList = null;
 $selectedListId = isset($_GET['list_id']) ? (int) $_GET['list_id'] : 0;
@@ -39,7 +39,7 @@ if ($selectedSharedList === null) {
 
 $isViewingShared = ($selectedSharedList !== null);
 if ($isViewingShared) {
-	$books = $listManager->getSharedListBooks($selectedSharedId, $studentCid);
+	$books = $listManager->getSharedListBooks($selectedSharedId, $studentCid, $studentYear);
 } else {
 	$books = $selectedList ? $listManager->getListBooks($studentUid, $selectedListId) : [];
 }

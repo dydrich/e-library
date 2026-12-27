@@ -55,6 +55,18 @@ class ReadingListManager {
 					KEY idx_rli_bid (bid)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
+			$this->db->executeUpdate("
+				CREATE TABLE IF NOT EXISTS rb_reading_list_targets (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					list_id INT UNSIGNED NOT NULL,
+					target_type ENUM('year', 'class') NOT NULL,
+					target_value INT UNSIGNED NOT NULL,
+					PRIMARY KEY (id),
+					UNIQUE KEY uq_rlt_target (list_id, target_type, target_value),
+					KEY idx_rlt_lookup (target_type, target_value),
+					KEY idx_rlt_list (list_id)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
 
 			// Migrate existing rb_reading_lists without sharing columns
 			try {
@@ -202,6 +214,31 @@ class ReadingListManager {
 					}
 				}
 				$stmt->close();
+				if (!empty($rows)) {
+					$listIds = array_map(fn($x) => (int) ($x['id'] ?? 0), $rows);
+					$targetsMap = $this->getTargetsForLists($listIds);
+					foreach ($rows as &$r) {
+						$lid = (int) ($r['id'] ?? 0);
+						$t = $targetsMap[$lid] ?? null;
+						if ($t && (!empty($t['years']) || !empty($t['class_ids']))) {
+							$r['target_years'] = $t['years'];
+							$r['target_class_ids'] = $t['class_ids'];
+							$r['target_labels'] = $t['labels'];
+							$r['target_summary'] = $t['summary'];
+						} else if (!empty($r['target_class_id']) && $r['target_class_code'] !== '') {
+							$r['target_years'] = [];
+							$r['target_class_ids'] = [(int) $r['target_class_id']];
+							$r['target_labels'] = ['Classe ' . $r['target_class_code']];
+							$r['target_summary'] = 'Classe ' . $r['target_class_code'];
+						} else {
+							$r['target_years'] = [];
+							$r['target_class_ids'] = [];
+							$r['target_labels'] = [];
+							$r['target_summary'] = '';
+						}
+					}
+					unset($r);
+				}
 				return $rows;
 			} catch (\Throwable $e) {
 			}
@@ -354,6 +391,13 @@ class ReadingListManager {
 			$delItems->bind_param("i", $listId);
 			$delItems->execute();
 			$delItems->close();
+
+			try {
+				$delTargets = $this->db->prepare("DELETE FROM rb_reading_list_targets WHERE list_id = ?");
+				$delTargets->bind_param("i", $listId);
+				$delTargets->execute();
+				$delTargets->close();
+			} catch (\Throwable $ignore) {}
 
 			$delList = $this->db->prepare("DELETE FROM rb_reading_lists WHERE id = ? AND owner_uid = ?");
 			$delList->bind_param("ii", $listId, $uid);
@@ -737,15 +781,165 @@ class ReadingListManager {
 	}
 
 	/**
-	 * Creates a reading list with optional description and sharing scope (teacher area).
-	 * $targetClassId === null means school-wide when $isShared === 1.
+	 * Formats a school grade/year number into a readable Italian label.
 	 */
-	public function createTeacherList(int $uid, string $name, string $description = '', int $isShared = 1, ?int $targetClassId = null): array {
+	public static function formatYearLabel(int $year): string {
+		$map = [
+			1 => 'Classi prime',
+			2 => 'Classi seconde',
+			3 => 'Classi terze',
+			4 => 'Classi quarte',
+			5 => 'Classi quinte',
+		];
+		return $map[$year] ?? ('Classi ' . $year . 'ª');
+	}
+
+	/**
+	 * Loads normalized target years and class IDs for the given list IDs.
+	 */
+	public function getTargetsForLists(array $listIds): array {
+		$this->ensureSchema();
+		$listIds = array_values(array_unique(array_filter(array_map('intval', $listIds), fn($id) => $id > 0)));
+		if (empty($listIds)) {
+			return [];
+		}
+
+		$out = [];
+		foreach ($listIds as $lid) {
+			$out[$lid] = ['years' => [], 'class_ids' => [], 'labels' => [], 'summary' => ''];
+		}
+
+		$placeholders = implode(',', array_fill(0, count($listIds), '?'));
+		$types = str_repeat('i', count($listIds));
+
+		$classCodeMap = [];
+		try {
+			$clsRes = $this->db->executeQuery("SELECT cid, year, section FROM rb_classes");
+			if ($clsRes) {
+				while ($c = $clsRes->fetch_assoc()) {
+					$code = trim((string) ($c['year'] ?? '') . (string) ($c['section'] ?? ''));
+					if ($code !== '') {
+						$classCodeMap[(int) $c['cid']] = $code;
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+		}
+
+		try {
+			$stmt = $this->db->prepare("
+				SELECT list_id, target_type, target_value
+				FROM rb_reading_list_targets
+				WHERE list_id IN ({$placeholders})
+				ORDER BY target_type ASC, target_value ASC
+			");
+			if ($stmt) {
+				$stmt->bind_param($types, ...$listIds);
+				$stmt->execute();
+				$res = $stmt->get_result();
+				if ($res) {
+					while ($r = $res->fetch_assoc()) {
+						$lid = (int) ($r['list_id'] ?? 0);
+						$tType = (string) ($r['target_type'] ?? '');
+						$tVal = (int) ($r['target_value'] ?? 0);
+						if (!isset($out[$lid]) || $tVal <= 0) {
+							continue;
+						}
+						if ($tType === 'year') {
+							$out[$lid]['years'][] = $tVal;
+							$out[$lid]['labels'][] = self::formatYearLabel($tVal);
+						} else if ($tType === 'class') {
+							$out[$lid]['class_ids'][] = $tVal;
+							$code = $classCodeMap[$tVal] ?? ('#' . $tVal);
+							$out[$lid]['labels'][] = $code;
+						}
+					}
+				}
+				$stmt->close();
+			}
+		} catch (\Throwable $e) {
+		}
+
+		foreach ($out as $lid => &$entry) {
+			$entry['summary'] = implode(', ', $entry['labels']);
+		}
+		unset($entry);
+
+		return $out;
+	}
+
+	/**
+	 * Persists normalized targets in rb_reading_list_targets and mirrors single-class targets to target_class_id.
+	 */
+	private function saveListTargets(int $listId, bool $allSchool, array $targetYears, array $targetClassIds): ?int {
+		$targetYears = array_values(array_unique(array_filter(array_map('intval', $targetYears), fn($y) => $y > 0)));
+		$targetClassIds = array_values(array_unique(array_filter(array_map('intval', $targetClassIds), fn($c) => $c > 0)));
+
+		try {
+			$del = $this->db->prepare("DELETE FROM rb_reading_list_targets WHERE list_id = ?");
+			if ($del) {
+				$del->bind_param("i", $listId);
+				$del->execute();
+				$del->close();
+			}
+		} catch (\Throwable $e) {
+		}
+
+		if ($allSchool || (empty($targetYears) && empty($targetClassIds))) {
+			return null;
+		}
+
+		try {
+			$ins = $this->db->prepare("INSERT IGNORE INTO rb_reading_list_targets (list_id, target_type, target_value) VALUES (?, ?, ?)");
+			if ($ins) {
+				foreach ($targetYears as $yr) {
+					$t = 'year';
+					$ins->bind_param("isi", $listId, $t, $yr);
+					$ins->execute();
+				}
+				foreach ($targetClassIds as $cid) {
+					$t = 'class';
+					$ins->bind_param("isi", $listId, $t, $cid);
+					$ins->execute();
+				}
+				$ins->close();
+			}
+		} catch (\Throwable $e) {
+		}
+
+		// Mirror single-class target into legacy column for backward compatibility
+		if (empty($targetYears) && count($targetClassIds) === 1) {
+			return $targetClassIds[0];
+		}
+		return null;
+	}
+
+	/**
+	 * Creates a reading list with optional description and sharing scope (teacher area).
+	 * Supports school-wide ($allSchool = true or empty targets), multiple grades ($targetYears), and multiple classes ($targetClassIds).
+	 */
+	public function createTeacherList(
+		int $uid,
+		string $name,
+		string $description = '',
+		int $isShared = 1,
+		?int $targetClassId = null,
+		array $targetYears = [],
+		array $targetClassIds = [],
+		bool $allSchool = false
+	): array {
 		$this->ensureSchema();
 		$name = trim($name);
 		$description = mb_substr(trim($description), 0, 255, 'UTF-8');
 		$isShared = $isShared ? 1 : 0;
-		$targetClassId = ($targetClassId !== null && $targetClassId > 0) ? $targetClassId : null;
+
+		if (!$allSchool && empty($targetYears) && empty($targetClassIds) && $targetClassId !== null && $targetClassId > 0) {
+			$targetClassIds = [(int) $targetClassId];
+		}
+		if ($allSchool || (empty($targetYears) && empty($targetClassIds))) {
+			$allSchool = true;
+		}
+		$mirrorClassId = (!$allSchool && empty($targetYears) && count($targetClassIds) === 1) ? (int) $targetClassIds[0] : null;
 
 		if ($uid <= 0 || $name === '') {
 			return ['ok' => false, 'message' => 'Inserisci un nome valido per la lista.'];
@@ -759,10 +953,13 @@ class ReadingListManager {
 				INSERT INTO rb_reading_lists (owner_uid, name, description, is_default, is_shared, target_class_id)
 				VALUES (?, ?, ?, 0, ?, ?)
 			");
-			$stmt->bind_param("issii", $uid, $name, $descVal, $isShared, $targetClassId);
+			$stmt->bind_param("issii", $uid, $name, $descVal, $isShared, $mirrorClassId);
 			$stmt->execute();
 			$newId = (int) $stmt->insert_id;
 			$stmt->close();
+
+			$this->saveListTargets($newId, $allSchool, $targetYears, $targetClassIds);
+
 			return ['ok' => true, 'list_id' => $newId, 'message' => "Lista \"{$name}\" creata."];
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'message' => 'Esiste già una lista con questo nome.'];
@@ -770,14 +967,31 @@ class ReadingListManager {
 	}
 
 	/**
-	 * Updates name, description, and sharing visibility/class scope for a non-default list owned by the user.
+	 * Updates name, description, and sharing visibility/targets for a non-default list owned by the user.
 	 */
-	public function updateListSharing(int $uid, int $listId, string $name, string $description = '', int $isShared = 1, ?int $targetClassId = null): array {
+	public function updateListSharing(
+		int $uid,
+		int $listId,
+		string $name,
+		string $description = '',
+		int $isShared = 1,
+		?int $targetClassId = null,
+		array $targetYears = [],
+		array $targetClassIds = [],
+		bool $allSchool = false
+	): array {
 		$this->ensureSchema();
 		$name = trim($name);
 		$description = mb_substr(trim($description), 0, 255, 'UTF-8');
 		$isShared = $isShared ? 1 : 0;
-		$targetClassId = ($targetClassId !== null && $targetClassId > 0) ? $targetClassId : null;
+
+		if (!$allSchool && empty($targetYears) && empty($targetClassIds) && $targetClassId !== null && $targetClassId > 0) {
+			$targetClassIds = [(int) $targetClassId];
+		}
+		if ($allSchool || (empty($targetYears) && empty($targetClassIds))) {
+			$allSchool = true;
+		}
+		$mirrorClassId = (!$allSchool && empty($targetYears) && count($targetClassIds) === 1) ? (int) $targetClassIds[0] : null;
 
 		if ($uid <= 0 || $listId <= 0 || $name === '') {
 			return ['ok' => false, 'message' => 'Dati lista non validi.'];
@@ -795,9 +1009,12 @@ class ReadingListManager {
 				SET name = ?, description = ?, is_shared = ?, target_class_id = ?
 				WHERE id = ? AND owner_uid = ? AND is_default = 0
 			");
-			$stmt->bind_param("ssiiii", $name, $descVal, $isShared, $targetClassId, $listId, $uid);
+			$stmt->bind_param("ssiiii", $name, $descVal, $isShared, $mirrorClassId, $listId, $uid);
 			$stmt->execute();
 			$stmt->close();
+
+			$this->saveListTargets($listId, $allSchool, $targetYears, $targetClassIds);
+
 			return ['ok' => true, 'message' => 'Impostazioni lista aggiornate.'];
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'message' => 'Impossibile aggiornare la lista (nome già in uso?).'];
@@ -805,90 +1022,97 @@ class ReadingListManager {
 	}
 
 	/**
-	 * Returns all teacher-shared reading lists visible to a student (school-wide or targeted to the student's class).
+	 * Returns all teacher-shared reading lists visible to a student (school-wide, matching grade/year, or matching class).
 	 */
-	public function getSharedListsForStudent(int $studentCid): array {
+	public function getSharedListsForStudent(int $studentCid, int $studentYear = 0): array {
 		$this->ensureSchema();
 		$rows = [];
 		try {
-			if ($studentCid > 0) {
-				$stmt = $this->db->prepare("
-					SELECT rl.id, rl.owner_uid, rl.name, rl.description, rl.is_shared, rl.target_class_id, rl.created_at,
-					       u.firstname AS owner_firstname, u.lastname AS owner_lastname,
-					       c.year AS target_class_year, c.section AS target_class_section,
-					       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
-					FROM rb_reading_lists rl
-					LEFT JOIN rb_users u ON u.uid = rl.owner_uid
-					LEFT JOIN rb_classes c ON c.cid = rl.target_class_id
-					WHERE rl.is_shared = 1 AND rl.is_default = 0
-					  AND (rl.target_class_id IS NULL OR rl.target_class_id = ?)
-					ORDER BY rl.target_class_id IS NULL ASC, rl.name ASC
-				");
-				$stmt->bind_param("i", $studentCid);
-			} else {
-				$stmt = $this->db->prepare("
-					SELECT rl.id, rl.owner_uid, rl.name, rl.description, rl.is_shared, rl.target_class_id, rl.created_at,
-					       u.firstname AS owner_firstname, u.lastname AS owner_lastname,
-					       c.year AS target_class_year, c.section AS target_class_section,
-					       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
-					FROM rb_reading_lists rl
-					LEFT JOIN rb_users u ON u.uid = rl.owner_uid
-					LEFT JOIN rb_classes c ON c.cid = rl.target_class_id
-					WHERE rl.is_shared = 1 AND rl.is_default = 0
-					  AND rl.target_class_id IS NULL
-					ORDER BY rl.name ASC
-				");
-			}
+			$stmt = $this->db->prepare("
+				SELECT rl.id, rl.owner_uid, rl.name, rl.description, rl.is_shared, rl.target_class_id, rl.created_at,
+				       u.firstname AS owner_firstname, u.lastname AS owner_lastname,
+				       c.year AS target_class_year, c.section AS target_class_section,
+				       (SELECT COUNT(*) FROM rb_reading_list_items rli WHERE rli.list_id = rl.id) AS item_count
+				FROM rb_reading_lists rl
+				LEFT JOIN rb_users u ON u.uid = rl.owner_uid
+				LEFT JOIN rb_classes c ON c.cid = rl.target_class_id
+				WHERE rl.is_shared = 1 AND rl.is_default = 0
+				ORDER BY rl.name ASC
+			");
 			$stmt->execute();
 			$res = $stmt->get_result();
+			$candidates = [];
 			if ($res) {
 				while ($r = $res->fetch_assoc()) {
 					$r['owner_name'] = trim((string) ($r['owner_firstname'] ?? '') . ' ' . (string) ($r['owner_lastname'] ?? ''));
 					$r['target_class_code'] = trim((string) ($r['target_class_year'] ?? '') . (string) ($r['target_class_section'] ?? ''));
-					$rows[] = $r;
+					$candidates[] = $r;
 				}
 			}
 			$stmt->close();
+
+			if (!empty($candidates)) {
+				$listIds = array_map(fn($x) => (int) ($x['id'] ?? 0), $candidates);
+				$targetsMap = $this->getTargetsForLists($listIds);
+
+				foreach ($candidates as $r) {
+					$lid = (int) ($r['id'] ?? 0);
+					$t = $targetsMap[$lid] ?? ['years' => [], 'class_ids' => [], 'labels' => [], 'summary' => ''];
+					$legacyCid = !empty($r['target_class_id']) ? (int) $r['target_class_id'] : 0;
+
+					$hasMultiTargets = !empty($t['years']) || !empty($t['class_ids']);
+					$isSchoolWide = (!$hasMultiTargets && $legacyCid <= 0);
+					$visible = $isSchoolWide;
+
+					if (!$visible && $hasMultiTargets) {
+						if ($studentCid > 0 && in_array($studentCid, $t['class_ids'], true)) {
+							$visible = true;
+						} else if ($studentYear > 0 && in_array($studentYear, $t['years'], true)) {
+							$visible = true;
+						}
+					} else if (!$visible && $legacyCid > 0 && $studentCid > 0 && $legacyCid === $studentCid) {
+						$visible = true;
+					}
+
+					if (!$visible) {
+						continue;
+					}
+
+					$r['target_years'] = $t['years'];
+					$r['target_class_ids'] = $hasMultiTargets ? $t['class_ids'] : ($legacyCid > 0 ? [$legacyCid] : []);
+					$r['target_labels'] = $hasMultiTargets ? $t['labels'] : ($r['target_class_code'] !== '' ? ['Classe ' . $r['target_class_code']] : []);
+					$r['target_summary'] = $hasMultiTargets ? $t['summary'] : ($r['target_class_code'] !== '' ? ('Classe ' . $r['target_class_code']) : '');
+					$r['_is_targeted'] = !$isSchoolWide ? 0 : 1;
+					$rows[] = $r;
+				}
+
+				usort($rows, function ($a, $b) {
+					if ($a['_is_targeted'] !== $b['_is_targeted']) {
+						return $a['_is_targeted'] <=> $b['_is_targeted'];
+					}
+					return strcasecmp((string) $a['name'], (string) $b['name']);
+				});
+			}
 		} catch (\Throwable $e) {
 		}
 		return $rows;
 	}
 
 	/**
-	 * Returns books in a teacher-shared list if it is visible to the student's class (or school-wide).
+	 * Returns books in a teacher-shared list if it is visible to the student's class/year (or school-wide).
 	 */
-	public function getSharedListBooks(int $listId, int $studentCid): array {
+	public function getSharedListBooks(int $listId, int $studentCid, int $studentYear = 0): array {
 		$this->ensureSchema();
 		if ($listId <= 0) {
 			return [];
 		}
+		$visibleLists = $this->getSharedListsForStudent($studentCid, $studentYear);
 		$ownerUid = 0;
-		try {
-			if ($studentCid > 0) {
-				$chk = $this->db->prepare("
-					SELECT owner_uid FROM rb_reading_lists
-					WHERE id = ? AND is_shared = 1 AND is_default = 0
-					  AND (target_class_id IS NULL OR target_class_id = ?)
-					LIMIT 1
-				");
-				$chk->bind_param("ii", $listId, $studentCid);
-			} else {
-				$chk = $this->db->prepare("
-					SELECT owner_uid FROM rb_reading_lists
-					WHERE id = ? AND is_shared = 1 AND is_default = 0
-					  AND target_class_id IS NULL
-					LIMIT 1
-				");
-				$chk->bind_param("i", $listId);
+		foreach ($visibleLists as $vl) {
+			if ((int) ($vl['id'] ?? 0) === $listId) {
+				$ownerUid = (int) ($vl['owner_uid'] ?? 0);
+				break;
 			}
-			$chk->execute();
-			$res = $chk->get_result();
-			if ($res && ($row = $res->fetch_assoc())) {
-				$ownerUid = (int) ($row['owner_uid'] ?? 0);
-			}
-			$chk->close();
-		} catch (\Throwable $e) {
-			return [];
 		}
 		if ($ownerUid <= 0) {
 			return [];

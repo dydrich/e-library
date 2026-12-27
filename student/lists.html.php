@@ -186,13 +186,13 @@
 					<div class="admin_filter_pills" role="tablist" aria-label="Liste dei docenti">
 						<?php foreach ($sharedLists as $sl):
 							$slid = (int) $sl['id'];
-							$slClass = trim((string) ($sl['target_class_code'] ?? ''));
+							$slSummary = trim((string) ($sl['target_summary'] ?? ($sl['target_class_code'] ?? '')));
 						?>
 							<a href="lists.php?shared_id=<?php echo $slid; ?>" class="admin_filter_pill<?php echo ($isViewingShared && $selectedSharedId === $slid) ? ' is_active' : ''; ?>">
 								<i class="material-icons" aria-hidden="true" style="font-size: 15px;">public</i>
 								<span><?php echo htmlspecialchars((string) $sl['name'], ENT_QUOTES, 'UTF-8'); ?></span>
-								<?php if ($slClass !== ''): ?>
-									<span style="font-size: 11px; opacity: 0.85;">(<?php echo htmlspecialchars($slClass, ENT_QUOTES, 'UTF-8'); ?>)</span>
+								<?php if ($slSummary !== ''): ?>
+									<span style="font-size: 11px; opacity: 0.85;">(<?php echo htmlspecialchars($slSummary, ENT_QUOTES, 'UTF-8'); ?>)</span>
 								<?php endif; ?>
 								<span class="admin_pill_count"><?php echo (int) $sl['item_count']; ?></span>
 							</a>
@@ -206,7 +206,7 @@
 					<?php if ($isViewingShared && $selectedSharedList):
 						$shOwner = trim((string) ($selectedSharedList['owner_name'] ?? ''));
 						$shDesc = trim((string) ($selectedSharedList['description'] ?? ''));
-						$shClass = trim((string) ($selectedSharedList['target_class_code'] ?? ''));
+						$shSummary = trim((string) ($selectedSharedList['target_summary'] ?? ($selectedSharedList['target_class_code'] ?? '')));
 					?>
 						<div class="sl_active_list_head">
 							<div>
@@ -218,7 +218,7 @@
 									<?php if ($shOwner !== ''): ?>
 										Consigliata da <strong><?php echo htmlspecialchars($shOwner, ENT_QUOTES, 'UTF-8'); ?></strong> ·
 									<?php endif; ?>
-									<?php echo $shClass !== '' ? ('Classe ' . htmlspecialchars($shClass, ENT_QUOTES, 'UTF-8')) : 'Tutta la scuola'; ?>
+									<?php echo $shSummary !== '' ? htmlspecialchars($shSummary, ENT_QUOTES, 'UTF-8') : 'Tutta la scuola'; ?>
 									<?php if ($shDesc !== ''): ?>
 										· <?php echo htmlspecialchars($shDesc, ENT_QUOTES, 'UTF-8'); ?>
 									<?php endif; ?>

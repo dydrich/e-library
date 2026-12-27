@@ -1,3 +1,8 @@
+0.9.9.3-2
+aggiunti destinatari multipli (gradi/anni e più classi contemporaneamente, oltre a "Tutta la scuola") per le liste di lettura del docente: nuova tabella rb_reading_list_targets (sql/016_reading_list_targets.sql, sql/000_base_schema.sql e auto-migrazione in ReadingListManager::ensureSchema()) con retrocompatibilità verso target_class_id
+aggiunti ReadingListManager::formatYearLabel() e getTargetsForLists(), estesi createTeacherList(), updateListSharing(), getSharedListsForStudent($cid, $year), getSharedListBooks($listId, $cid, $year) e deleteList()
+aggiunto selettore a chip multi-select (Generale / Gradi / Classi) in teacher/lists.html.php (sia in Nuova lista sia in Impostazioni e condivisione) con aggiornamento di teacher/list_manager.php, teacher/lists.php, student/_bootstrap.php ($studentYear), student/lists.php e student/lists.html.php
+
 0.9.9.3-1
 miglioramento UX/raggruppamento visivo delle liste di lettura (Opzione A): in teacher/lists.html.php reso richiudibile il form "Nuova lista o percorso tematico" e racchiusi intestazione lista, toolbar impostazioni/libro esterno ed elenco volumi in un'unica card con accento cyan; in student/lists.html.php racchiusi i "Percorsi consigliati dai docenti" in un riquadro dedicato cyan e il contenuto della lista attiva in un'unica card
 

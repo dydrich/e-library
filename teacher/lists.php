@@ -25,18 +25,24 @@ if ($selectedList === null && !empty($lists)) {
 }
 
 $classes = [];
+$yearsMap = [];
 try {
 	$clsRes = $db->executeQuery("SELECT cid, year, section FROM rb_classes WHERE active = 1 ORDER BY year, section");
 	if ($clsRes) {
 		while ($c = $clsRes->fetch_assoc()) {
-			$code = trim((string) ($c['year'] ?? '') . (string) ($c['section'] ?? ''));
+			$yr = (int) ($c['year'] ?? 0);
+			$code = trim((string) $yr . (string) ($c['section'] ?? ''));
+			if ($yr > 0 && !isset($yearsMap[$yr])) {
+				$yearsMap[$yr] = \elibrary\ReadingListManager::formatYearLabel($yr);
+			}
 			if ($code !== '') {
-				$classes[] = ['cid' => (int) $c['cid'], 'code' => $code];
+				$classes[] = ['cid' => (int) $c['cid'], 'year' => $yr, 'code' => $code];
 			}
 		}
 	}
 } catch (Throwable $ex) {
 }
+ksort($yearsMap);
 
 $books = $selectedList ? $listManager->getListBooks($teacherUid, $selectedListId) : [];
 $availability = [];

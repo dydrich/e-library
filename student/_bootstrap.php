@@ -10,6 +10,7 @@ $loanManager->expireStaleReservations();
 
 $studentUid = (int) $user->getUid();
 $studentCid = 0;
+$studentYear = 0;
 $studentClassCode = '';
 $loanConfig = $loanManager->getConfig();
 $canSelfReserve = !empty($loanConfig['student_can_reserve']);
@@ -27,6 +28,7 @@ try {
 	$clsRes = $clsStmt->get_result();
 	if ($clsRes && ($clsRow = $clsRes->fetch_assoc())) {
 		$studentCid = (int) ($clsRow['cid'] ?? 0);
+		$studentYear = (int) ($clsRow['year'] ?? 0);
 		$studentClassCode = trim((string) ($clsRow['year'] ?? '') . (string) ($clsRow['section'] ?? ''));
 	}
 	$clsStmt->close();

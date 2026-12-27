@@ -19,10 +19,17 @@ if ($action === 'create_list') {
 	$name = (string) ($_POST['name'] ?? '');
 	$description = (string) ($_POST['description'] ?? '');
 	$isShared = !empty($_POST['is_shared']) ? 1 : 0;
+	$allSchool = !empty($_POST['target_all_school']);
+	$targetYears = isset($_POST['target_years']) && is_array($_POST['target_years'])
+		? array_map('intval', $_POST['target_years'])
+		: [];
+	$targetClassIds = isset($_POST['target_class_ids']) && is_array($_POST['target_class_ids'])
+		? array_map('intval', $_POST['target_class_ids'])
+		: [];
 	$targetClassRaw = (int) ($_POST['target_class_id'] ?? 0);
 	$targetClassId = $targetClassRaw > 0 ? $targetClassRaw : null;
 
-	$res = $manager->createTeacherList($uid, $name, $description, $isShared, $targetClassId);
+	$res = $manager->createTeacherList($uid, $name, $description, $isShared, $targetClassId, $targetYears, $targetClassIds, $allSchool);
 	if (empty($res['ok'])) {
 		http_response_code(400);
 	}
@@ -39,10 +46,17 @@ if ($action === 'update_list') {
 	$name = (string) ($_POST['name'] ?? '');
 	$description = (string) ($_POST['description'] ?? '');
 	$isShared = !empty($_POST['is_shared']) ? 1 : 0;
+	$allSchool = !empty($_POST['target_all_school']);
+	$targetYears = isset($_POST['target_years']) && is_array($_POST['target_years'])
+		? array_map('intval', $_POST['target_years'])
+		: [];
+	$targetClassIds = isset($_POST['target_class_ids']) && is_array($_POST['target_class_ids'])
+		? array_map('intval', $_POST['target_class_ids'])
+		: [];
 	$targetClassRaw = (int) ($_POST['target_class_id'] ?? 0);
 	$targetClassId = $targetClassRaw > 0 ? $targetClassRaw : null;
 
-	$res = $manager->updateListSharing($uid, $listId, $name, $description, $isShared, $targetClassId);
+	$res = $manager->updateListSharing($uid, $listId, $name, $description, $isShared, $targetClassId, $targetYears, $targetClassIds, $allSchool);
 	if (empty($res['ok'])) {
 		http_response_code(400);
 	}

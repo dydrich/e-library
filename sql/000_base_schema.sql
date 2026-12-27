@@ -312,6 +312,17 @@ CREATE TABLE IF NOT EXISTS `rb_reading_list_items` (
   KEY `idx_rli_bid` (`bid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `rb_reading_list_targets` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `list_id` INT UNSIGNED NOT NULL,
+  `target_type` ENUM('year', 'class') NOT NULL,
+  `target_value` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_rlt_target` (`list_id`, `target_type`, `target_value`),
+  KEY `idx_rlt_lookup` (`target_type`, `target_value`),
+  KEY `idx_rlt_list` (`list_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ---------------------------------------------------------------------------
 -- 6. External REST API v1 and book purchase requests
 -- ---------------------------------------------------------------------------
