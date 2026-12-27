@@ -21,3 +21,6 @@ jobs:
       - name: Run php -l on all PHP files
         run: |
           find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Run automated test suite
+        run: php tests/run_tests.php

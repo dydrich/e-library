@@ -1,0 +1,331 @@
+openapi: 3.0.3
+info:
+  title: e-Library REST API
+  version: "1.0.0"
+  description: |
+    API REST v1 della piattaforma scolastica **e-Library**.
+    Le chiavi API sono gestite in Area Amministrazione (`admin/api_clients.php`) e
+    salvate come hash SHA-256 con scope granulari, allowlist CORS/IP e rate limiting.
+
+    Gruppi di endpoint:
+    - **Health**: pubblico (`/v1/health`)
+    - **Gruppo A (Catalogo)**: sola lettura, privacy-safe (`catalog:read`; pubblico se `API_PUBLIC_CATALOG=true`)
+    - **Gruppo B (Prestiti)**: lettura prestiti (`loans:read`, mai pubblico)
+    - **Gruppo C (Prenotazioni)**: creazione/annullamento (`reservations:write`, mai pubblico)
+    - **Gruppo D (Richieste acquisto)**: lettura/creazione suggerimenti (`requests:read`, `requests:write`, mai pubblico)
+servers:
+  - url: /api
+    description: Endpoint relativo al dominio di installazione
+
+tags:
+  - name: Health
+    description: Stato del servizio e connessione DB
+  - name: Catalog
+    description: Consultazione catalogo libri, categorie, sedi e statistiche (privacy-safe)
+  - name: Loans
+    description: Lettura prestiti e prenotazioni per id, studente o classe
+  - name: Reservations
+    description: Creazione e annullamento prenotazioni
+  - name: BookRequests
+    description: Richieste / suggerimenti di acquisto libri
+
+security:
+  - BearerAuth: []
+  - ApiKeyHeader: []
+
+paths:
+  /v1/health:
+    get:
+      tags: [Health]
+      summary: Verifica stato API e database
+      security: []
+      responses:
+        '200':
+          description: Servizio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      service: { type: string, example: e-library-api }
+                      version: { type: string, example: v1 }
+                      status: { type: string, example: ok }
+                      public_catalog: { type: boolean }
+                      timestamp: { type: string, format: date-time }
+        '503':
+          description: Database non raggiungibile o API disabilitate
+
+  /v1/books:
+    get:
+      tags: [Catalog]
+      summary: Elenco paginato e ricerca nel catalogo libri
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Ricerca su titolo, autore, editore, ISBN o inventario }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: venue, in: query, schema: { type: integer } }
+        - { name: room, in: query, schema: { type: integer } }
+        - { name: tag_id, in: query, schema: { type: integer } }
+        - { name: available, in: query, schema: { type: string, enum: ['', '1', '0', 'true', 'false'] } }
+        - { name: sort, in: query, schema: { type: string, default: title_asc } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Elenco libri paginato
+          headers:
+            X-RateLimit-Limit: { schema: { type: integer } }
+            X-RateLimit-Remaining: { schema: { type: integer } }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Book' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/books/{bid}:
+    get:
+      tags: [Catalog]
+      summary: Dettaglio libro per ID
+      parameters:
+        - { name: bid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Dettaglio libro
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/Book' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/books/by-inventory/{code}:
+    get:
+      tags: [Catalog]
+      summary: Dettaglio libro per codice inventario immutabile (es. LIB-00042)
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, example: LIB-00042 } }
+      responses:
+        '200':
+          description: Dettaglio libro
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/Book' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/categories:
+    get:
+      tags: [Catalog]
+      summary: Elenco categorie con conteggio libri
+      responses:
+        '200':
+          description: Elenco categorie
+
+  /v1/venues:
+    get:
+      tags: [Catalog]
+      summary: Elenco sedi, locali e armadi
+      responses:
+        '200':
+          description: Struttura collocazioni biblioteca
+
+  /v1/stats/summary:
+    get:
+      tags: [Catalog]
+      summary: Statistiche sintetiche del catalogo (privacy-safe)
+      responses:
+        '200':
+          description: Conteggi riepilogativi
+
+  /v1/loans/{id}:
+    get:
+      tags: [Loans]
+      summary: Dettaglio prenotazione o prestito (scope loans:read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Dettaglio prestito
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/students/{student_uid}/loans:
+    get:
+      tags: [Loans]
+      summary: Storico prestiti e prenotazioni di uno studente (scope loans:read)
+      parameters:
+        - { name: student_uid, in: path, required: true, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [reserved, active, returned, cancelled, expired] } }
+      responses:
+        '200':
+          description: Elenco prestiti dello studente
+
+  /v1/classes/{cid}/loans:
+    get:
+      tags: [Loans]
+      summary: Stato prestiti degli studenti di una classe (scope loans:read)
+      parameters:
+        - { name: cid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Elenco studenti con conteggio prestiti aperti
+
+  /v1/reservations:
+    post:
+      tags: [Reservations]
+      summary: Crea una nuova prenotazione libro (scope reservations:write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bid, student_uid]
+              properties:
+                bid: { type: integer, description: Alias accettato anche come book_id }
+                student_uid: { type: integer }
+                requested_by_uid: { type: integer }
+                cid: { type: integer }
+                notes: { type: string, maxLength: 255 }
+      responses:
+        '201':
+          description: Prenotazione creata
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Libro non disponibile o studente al limite prestiti
+
+  /v1/reservations/{id}:
+    delete:
+      tags: [Reservations]
+      summary: Annulla una prenotazione esistente (scope reservations:write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Prenotazione annullata
+        '409':
+          description: Impossibile annullare la prenotazione
+
+  /v1/book-requests:
+    get:
+      tags: [BookRequests]
+      summary: Elenco richieste di acquisto libri (scope requests:read)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, acquired] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Elenco richieste paginato
+    post:
+      tags: [BookRequests]
+      summary: Crea una richiesta/suggerimento di acquisto (scope requests:write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, maxLength: 255 }
+                author: { type: string, maxLength: 255 }
+                isbn: { type: string, maxLength: 32 }
+                notes: { type: string }
+                requester_name: { type: string, maxLength: 120 }
+                requester_email: { type: string, format: email }
+      responses:
+        '201':
+          description: Richiesta registrata
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    Book:
+      type: object
+      properties:
+        bid: { type: integer }
+        work_id: { type: integer, nullable: true }
+        inventory: { type: string, example: LIB-00042 }
+        title: { type: string }
+        author: { type: string }
+        publisher: { type: string }
+        isbn: { type: string, nullable: true }
+        pages: { type: integer, nullable: true }
+        publication_year: { type: integer, nullable: true }
+        language: { type: string, nullable: true }
+        synopsis: { type: string, nullable: true }
+        condition: { type: string, enum: [good, worn, damaged, lost] }
+        available: { type: boolean }
+        availability_status: { type: string, enum: [available, reserved, active] }
+
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+
+    ErrorResponse:
+      type: object
+      properties:
+        ok: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Dati di richiesta non validi
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Chiave API mancante o non valida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Scope insufficiente, origin CORS o IP non autorizzato
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Risorsa non trovata
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooManyRequests:
+      description: Rate limit superato
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

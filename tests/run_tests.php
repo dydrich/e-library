@@ -1,0 +1,151 @@
+<?php
+/**
+ * Zero-dependency CLI unit & integrity test suite for e-Library.
+ * Run with: php tests/run_tests.php
+ */
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit("CLI only.\n");
+}
+
+$root = dirname(__DIR__);
+$passed = 0;
+$failed = 0;
+
+function assertTrue(bool $condition, string $name, string $detail = ''): void {
+	global $passed, $failed;
+	if ($condition) {
+		$passed++;
+		echo "  [PASS] {$name}\n";
+	} else {
+		$failed++;
+		echo "  [FAIL] {$name}" . ($detail !== '' ? " — {$detail}" : '') . "\n";
+	}
+}
+
+function assertSame($expected, $actual, string $name): void {
+	$ok = ($expected === $actual);
+	$detail = $ok ? '' : ('expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
+	assertTrue($ok, $name, $detail);
+}
+
+echo "=== e-Library Automated Test Suite ===\n\n";
+
+// -------------------------------------------------------------------------
+// 1. Archive helpers
+// -------------------------------------------------------------------------
+echo "1) Archive helpers\n";
+require_once $root . '/lib/Archive.php';
+
+assertSame('LIB-00001', \elibrary\Archive::formatInventoryCode(1), 'formatInventoryCode(1)');
+assertSame('LIB-00042', \elibrary\Archive::formatInventoryCode(42), 'formatInventoryCode(42)');
+assertSame('LIB-12345', \elibrary\Archive::formatInventoryCode(12345), 'formatInventoryCode(12345)');
+assertSame('LIB-123456', \elibrary\Archive::formatInventoryCode(123456), 'formatInventoryCode(123456)');
+assertTrue(method_exists(\elibrary\Archive::class, 'formatShelfmark'), 'Archive::formatShelfmark exists');
+
+// -------------------------------------------------------------------------
+// 2. Book metadata & ISBN normalization
+// -------------------------------------------------------------------------
+echo "\n2) Book metadata helpers\n";
+require_once $root . '/lib/Book.php';
+
+assertSame('9788845292613', \elibrary\Book::normalizeIsbn('978-88-452-9261-3'), 'normalizeIsbn strips hyphens');
+assertSame('9788845292613', \elibrary\Book::normalizeIsbn(' 978 88 452 9261 3 '), 'normalizeIsbn strips spaces');
+assertSame('030640615X', \elibrary\Book::normalizeIsbn('0-306-40615-x'), 'normalizeIsbn uppercases ISBN-10 X');
+
+$conditions = \elibrary\Book::getConditions();
+assertTrue(is_array($conditions) && isset($conditions['good'], $conditions['worn'], $conditions['damaged'], $conditions['lost']), 'Book::getConditions() contains all 4 states');
+
+$bookRef = new ReflectionClass(\elibrary\Book::class);
+foreach (['ensureSchema', 'insert', 'update', 'delete', 'getCopiesByBookId', 'duplicateAsCopy'] as $m) {
+	assertTrue($bookRef->hasMethod($m), "Book::{$m}() exists");
+}
+
+// -------------------------------------------------------------------------
+// 3. LoanManager, NotificationManager, StatsService, ApiManager contracts
+// -------------------------------------------------------------------------
+echo "\n3) Manager & Service contracts\n";
+require_once $root . '/lib/LoanManager.php';
+require_once $root . '/lib/NotificationManager.php';
+require_once $root . '/lib/StatsService.php';
+require_once $root . '/lib/ApiManager.php';
+
+$loanRef = new ReflectionClass(\elibrary\LoanManager::class);
+foreach ([
+	'ensureSchema', 'expireStaleReservations', 'getBookAvailabilityByIds',
+	'createReservation', 'confirmLoan', 'returnLoan', 'renewLoan',
+	'cancelReservation', 'createHold', 'cancelHold', 'getWaitingHoldsCount', 'getHoldsList',
+	'getLoanById', 'getStudentLoans', 'getClassStudentsWithLoanStatus'
+] as $m) {
+	assertTrue($loanRef->hasMethod($m), "LoanManager::{$m}() exists");
+}
+
+$notifLabels = \elibrary\NotificationManager::getTypeLabels();
+assertTrue(isset($notifLabels['due_soon'], $notifLabels['overdue'], $notifLabels['reservation_ready'], $notifLabels['hold_promoted']), 'NotificationManager::getTypeLabels() complete');
+$notifStatus = \elibrary\NotificationManager::getStatusLabels();
+assertTrue(isset($notifStatus['sent'], $notifStatus['skipped'], $notifStatus['failed']), 'NotificationManager::getStatusLabels() complete');
+
+$statsRef = new ReflectionClass(\elibrary\StatsService::class);
+foreach (['getSummary', 'getMonthlyTrend', 'getTopBooks', 'getTopCategories', 'getTopTags', 'getTopClasses', 'getNeverLoanedBooks'] as $m) {
+	assertTrue($statsRef->hasMethod($m), "StatsService::{$m}() exists");
+}
+
+$apiRef = new ReflectionClass(\elibrary\ApiManager::class);
+foreach (['authenticate', 'checkRateLimit', 'createBookRequest', 'listBookRequests', 'updateBookRequestStatus'] as $m) {
+	assertTrue($apiRef->hasMethod($m), "ApiManager::{$m}() exists");
+}
+
+// -------------------------------------------------------------------------
+// 4. Base SQL schema integrity
+// -------------------------------------------------------------------------
+echo "\n4) SQL base schema integrity\n";
+$baseSqlPath = $root . '/sql/000_base_schema.sql';
+assertTrue(is_file($baseSqlPath), 'sql/000_base_schema.sql exists');
+$baseSql = (string) @file_get_contents($baseSqlPath);
+$requiredTables = [
+	'rb_years', 'rb_roles', 'rb_themes', 'rb_settings',
+	'rb_venues', 'rb_rooms', 'rb_bookcases', 'rb_classes',
+	'rb_users', 'rb_user_roles', 'rb_categories', 'rb_books',
+	'rb_categories_book', 'rb_tags', 'rb_books_tags',
+	'rb_loans', 'rb_holds', 'rb_notifications',
+	'rb_api_clients', 'rb_api_logs', 'rb_api_rate_limits', 'rb_book_requests',
+];
+foreach ($requiredTables as $tbl) {
+	assertTrue(strpos($baseSql, "CREATE TABLE IF NOT EXISTS `{$tbl}`") !== false, "Schema defines {$tbl}");
+}
+assertTrue(strpos($baseSql, '`renewals_count`') !== false, 'rb_loans includes renewals_count');
+assertTrue(strpos($baseSql, '`work_id`') !== false, 'rb_books includes work_id');
+assertTrue(strpos($baseSql, '`book_condition`') !== false, 'rb_books includes book_condition');
+
+// -------------------------------------------------------------------------
+// 5. OpenAPI specification route coverage
+// -------------------------------------------------------------------------
+echo "\n5) OpenAPI route coverage\n";
+$openapiPath = $root . '/openapi.yaml';
+assertTrue(is_file($openapiPath), 'openapi.yaml exists');
+$openapi = (string) @file_get_contents($openapiPath);
+$expectedPaths = [
+	'/v1/health:',
+	'/v1/books:',
+	'/v1/books/{bid}:',
+	'/v1/books/by-inventory/{code}:',
+	'/v1/categories:',
+	'/v1/venues:',
+	'/v1/stats/summary:',
+	'/v1/loans/{id}:',
+	'/v1/students/{student_uid}/loans:',
+	'/v1/classes/{cid}/loans:',
+	'/v1/reservations:',
+	'/v1/reservations/{id}:',
+	'/v1/book-requests:',
+];
+foreach ($expectedPaths as $ep) {
+	assertTrue(strpos($openapi, $ep) !== false, "openapi.yaml documents {$ep}");
+}
+
+// -------------------------------------------------------------------------
+// Summary
+// -------------------------------------------------------------------------
+echo "\n=== Result: {$passed} passed, {$failed} failed ===\n";
+exit($failed === 0 ? 0 : 1);

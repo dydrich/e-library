@@ -103,4 +103,4 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 - [x] Notifiche email (scadenze, ritiri, ritardi, disponibilità) (v0.9.8.7.3)
 - [x] Statistiche avanzate e procedura di passaggio anno scolastico (v0.9.8.7.4)
 - [x] Import/export massivo libri (CSV/Excel) e reportistica (v0.9.8.7.5)
-- [ ] `sql/000_base_schema.sql`, `openapi.yaml` e suite di test automatici
+- [x] `sql/000_base_schema.sql`, `openapi.yaml` e suite di test automatici (v0.9.8.7.6)
