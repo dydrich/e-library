@@ -1,9 +1,16 @@
 <?php
 require_once "_bootstrap.php";
 require_once "../lib/ReviewManager.php";
+require_once "../lib/BadgeManager.php";
 
 $reviewManager = new \elibrary\ReviewManager($db);
 $reviewManager->ensureSchema();
+$badgeManager = new \elibrary\BadgeManager($db);
+$isExpertReviewer = $badgeManager->isExpertReviewer($studentUid);
+$expertAutoApprove = $reviewManager->isExpertAutoApproveEnabled();
+$maxReviewLen = $isExpertReviewer
+	? \elibrary\ReviewManager::MAX_EXPERT_LENGTH
+	: \elibrary\ReviewManager::MAX_STANDARD_LENGTH;
 $studentReviewsMap = $reviewManager->getStudentReviewsMap($studentUid);
 
 $filterStatus = trim((string) ($_GET['status'] ?? 'open'));

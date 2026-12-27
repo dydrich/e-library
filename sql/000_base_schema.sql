@@ -245,7 +245,7 @@ CREATE TABLE IF NOT EXISTS `rb_reviews` (
   `bid` INT UNSIGNED NOT NULL,
   `student_uid` INT UNSIGNED NOT NULL,
   `rating` TINYINT UNSIGNED NOT NULL,
-  `comment` VARCHAR(600) NOT NULL DEFAULT '',
+  `comment` TEXT NOT NULL,
   `status` ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -255,6 +255,18 @@ CREATE TABLE IF NOT EXISTS `rb_reviews` (
   UNIQUE KEY `uq_reviews_book_student` (`bid`, `student_uid`),
   KEY `idx_reviews_status_created` (`status`, `created_at`),
   KEY `idx_reviews_bid_status` (`bid`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `rb_user_badges` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `uid` INT UNSIGNED NOT NULL,
+  `badge_code` VARCHAR(48) NOT NULL,
+  `awarded_by_uid` INT UNSIGNED NULL DEFAULT NULL,
+  `awarded_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `notes` VARCHAR(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_user_badge` (`uid`, `badge_code`),
+  KEY `idx_user_badges_code` (`badge_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------------
@@ -374,4 +386,5 @@ INSERT IGNORE INTO `rb_settings` (`var`, `value`, `readonly`) VALUES
   ('loan_days', '30', 0),
   ('max_renewals_per_loan', '1', 0),
   ('renewal_days', '15', 0),
-  ('student_can_reserve', '0', 0);
+  ('student_can_reserve', '0', 0),
+  ('expert_reviews_auto_approve', '0', 0);

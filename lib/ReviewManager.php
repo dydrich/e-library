@@ -7,6 +7,9 @@ namespace elibrary;
  * Only students who have borrowed a book (status 'active' or 'returned') may review it.
  */
 class ReviewManager {
+	const MAX_STANDARD_LENGTH = 600;
+	const MAX_EXPERT_LENGTH = 3000;
+
 	private $db;
 	private static $schemaChecked = false;
 
@@ -15,7 +18,7 @@ class ReviewManager {
 	}
 
 	/**
-	 * Ensures rb_reviews table exists. Safe to call repeatedly.
+	 * Ensures rb_reviews table exists, widens comment to TEXT, and seeds expert_reviews_auto_approve setting.
 	 */
 	public function ensureSchema(): bool {
 		if (self::$schemaChecked) {
@@ -28,7 +31,7 @@ class ReviewManager {
 					bid INT UNSIGNED NOT NULL,
 					student_uid INT UNSIGNED NOT NULL,
 					rating TINYINT UNSIGNED NOT NULL,
-					comment VARCHAR(600) NOT NULL DEFAULT '',
+					comment TEXT NOT NULL,
 					status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
 					created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 					updated_at DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -40,8 +43,50 @@ class ReviewManager {
 					KEY idx_reviews_bid_status (bid, status)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 			");
+
+			// Safely widen legacy VARCHAR(600) column to TEXT for expert long reviews
+			try {
+				$colRes = $this->db->executeQuery("SHOW COLUMNS FROM rb_reviews LIKE 'comment'");
+				if ($colRes && ($col = $colRes->fetch_assoc())) {
+					$colType = strtolower((string) ($col['Type'] ?? ''));
+					if (strpos($colType, 'varchar') === 0) {
+						$this->db->executeUpdate("ALTER TABLE rb_reviews MODIFY comment TEXT NOT NULL");
+					}
+				}
+			} catch (\Throwable $ignore) {}
+
+			// Seed expert_reviews_auto_approve setting (default 0 = moderation required)
+			try {
+				$chk = $this->db->prepare("SELECT COUNT(*) AS cnt FROM rb_settings WHERE var = 'expert_reviews_auto_approve'");
+				$chk->execute();
+				$res = $chk->get_result();
+				$row = $res ? $res->fetch_assoc() : null;
+				$chk->close();
+				if (!$row || (int) $row['cnt'] === 0) {
+					$ins = $this->db->prepare("INSERT INTO rb_settings (var, value, readonly) VALUES ('expert_reviews_auto_approve', '0', 0)");
+					$ins->execute();
+					$ins->close();
+					if (isset($_SESSION['__config__']) && is_array($_SESSION['__config__'])) {
+						$_SESSION['__config__']['expert_reviews_auto_approve'] = '0';
+					}
+				}
+			} catch (\Throwable $ignore) {}
+
 			self::$schemaChecked = true;
 			return true;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Reads whether reviews written by 'expert_reviewer' students bypass moderation.
+	 */
+	public function isExpertAutoApproveEnabled(): bool {
+		$this->ensureSchema();
+		try {
+			$val = $this->db->executeCount("SELECT value FROM rb_settings WHERE var = 'expert_reviews_auto_approve' LIMIT 1");
+			return ((int) trim((string) $val)) === 1;
 		} catch (\Throwable $e) {
 			return false;
 		}
@@ -82,14 +127,30 @@ class ReviewManager {
 
 	/**
 	 * Inserts or updates a student's review for a book.
-	 * Editing an existing review resets status to 'pending' for re-moderation.
+	 * Expert reviewers may submit longer reviews (up to MAX_EXPERT_LENGTH) and,
+	 * when expert_reviews_auto_approve=1, their reviews are published immediately.
 	 */
 	public function submitReview(int $studentUid, int $bid, int $rating, string $comment = ''): array {
 		$this->ensureSchema();
 		$rating = (int) $rating;
 		$comment = trim($comment);
-		if (mb_strlen($comment, 'UTF-8') > 600) {
-			$comment = mb_substr($comment, 0, 600, 'UTF-8');
+
+		$isExpert = false;
+		try {
+			if (!class_exists(__NAMESPACE__ . '\\BadgeManager')) {
+				$bmPath = __DIR__ . '/BadgeManager.php';
+				if (file_exists($bmPath)) {
+					require_once $bmPath;
+				}
+			}
+			if (class_exists(__NAMESPACE__ . '\\BadgeManager')) {
+				$isExpert = (new BadgeManager($this->db))->isExpertReviewer($studentUid);
+			}
+		} catch (\Throwable $ignore) {}
+
+		$maxLen = $isExpert ? self::MAX_EXPERT_LENGTH : self::MAX_STANDARD_LENGTH;
+		if (mb_strlen($comment, 'UTF-8') > $maxLen) {
+			$comment = mb_substr($comment, 0, $maxLen, 'UTF-8');
 		}
 
 		if ($bid <= 0 || $studentUid <= 0) {
@@ -102,24 +163,43 @@ class ReviewManager {
 			return ['ok' => false, 'message' => 'Puoi recensire solo i libri che hai preso in prestito.'];
 		}
 
+		$autoApprove = $isExpert && $this->isExpertAutoApproveEnabled();
+		$initialStatus = $autoApprove ? 'approved' : 'pending';
+
 		try {
-			$stmt = $this->db->prepare("
-				INSERT INTO rb_reviews (bid, student_uid, rating, comment, status, created_at)
-				VALUES (?, ?, ?, ?, 'pending', NOW())
-				ON DUPLICATE KEY UPDATE
-					rating = VALUES(rating),
-					comment = VALUES(comment),
-					status = 'pending',
-					moderated_by_uid = NULL,
-					moderated_at = NULL
-			");
+			if ($autoApprove) {
+				$stmt = $this->db->prepare("
+					INSERT INTO rb_reviews (bid, student_uid, rating, comment, status, created_at, moderated_by_uid, moderated_at)
+					VALUES (?, ?, ?, ?, 'approved', NOW(), NULL, NOW())
+					ON DUPLICATE KEY UPDATE
+						rating = VALUES(rating),
+						comment = VALUES(comment),
+						status = 'approved',
+						moderated_by_uid = NULL,
+						moderated_at = NOW()
+				");
+			} else {
+				$stmt = $this->db->prepare("
+					INSERT INTO rb_reviews (bid, student_uid, rating, comment, status, created_at)
+					VALUES (?, ?, ?, ?, 'pending', NOW())
+					ON DUPLICATE KEY UPDATE
+						rating = VALUES(rating),
+						comment = VALUES(comment),
+						status = 'pending',
+						moderated_by_uid = NULL,
+						moderated_at = NULL
+				");
+			}
 			$stmt->bind_param("iiis", $bid, $studentUid, $rating, $comment);
 			$stmt->execute();
 			$stmt->close();
 
 			return [
 				'ok' => true,
-				'message' => 'Grazie! La tua recensione è stata inviata ed è in attesa di approvazione del bibliotecario.',
+				'status' => $initialStatus,
+				'message' => $autoApprove
+					? 'Grazie! In quanto Recensore esperto, la tua recensione è stata pubblicata immediatamente.'
+					: 'Grazie! La tua recensione è stata inviata ed è in attesa di approvazione del bibliotecario.',
 			];
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'message' => 'Errore durante il salvataggio della recensione.'];

@@ -1,3 +1,9 @@
+0.9.8.10
+implementati badge / traguardi di lettura automatici e badge speciale "Recensore esperto" (assegnabile solo da bibliotecario/admin) con tabella rb_user_badges (sql/010_create_rb_user_badges.sql e aggiornamento sql/000_base_schema.sql) e classe lib/BadgeManager.php
+estesa colonna rb_reviews.comment da VARCHAR(600) a TEXT (con migrazione automatica in ReviewManager::ensureSchema()): i Recensori esperti possono inviare recensioni fino a 3000 caratteri (contatore live in student/loans.html.php)
+aggiunta impostazione configurabile expert_reviews_auto_approve in rb_settings (default 0, esposta subito in admin/settings.php con descrizione in italiano): se impostata a 1, le recensioni dei Recensori esperti vengono pubblicate immediatamente senza moderazione
+aggiunte pagine student/badges.php / badges.html.php ("I miei badge" in student/menu.php) e librarian/badges.php / badges.html.php / badge_manager.php ("Badge" in librarian/menu.php)
+
 0.9.8.9
 implementate recensioni brevi e valutazioni moderate (1–5 stelle) riservate agli studenti che hanno preso in prestito il libro (rb_loans status active/returned): nuova tabella rb_reviews (sql/009_create_rb_reviews.sql, aggiunta anche in sql/000_base_schema.sql) e classe lib/ReviewManager.php con ensureSchema(), submitReview() (con ri-moderazione automatica in modifica), moderate(), deleteReview() e medie approvate
 aggiunto endpoint student/review_manager.php e modale stelline + commento (max 600 caratteri) in student/loans.php / loans.html.php; mostrata valutazione media approvata sulle card del catalogo studente (student/books.php / books.html.php)

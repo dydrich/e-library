@@ -126,6 +126,17 @@ foreach (['ensureSchema', 'canStudentReview', 'submitReview', 'getStudentReviews
 	assertTrue($revRef->hasMethod($m), "ReviewManager::{$m}() exists");
 }
 assertSame('★★★★☆', \elibrary\ReviewManager::renderStarsText(4), 'ReviewManager::renderStarsText(4)');
+assertSame(600, \elibrary\ReviewManager::MAX_STANDARD_LENGTH, 'ReviewManager::MAX_STANDARD_LENGTH = 600');
+assertSame(3000, \elibrary\ReviewManager::MAX_EXPERT_LENGTH, 'ReviewManager::MAX_EXPERT_LENGTH = 3000');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_user_badges`') !== false, 'Schema defines rb_user_badges');
+assertTrue(strpos($baseSql, "'expert_reviews_auto_approve'") !== false, 'rb_settings seeds expert_reviews_auto_approve');
+require_once $root . '/lib/BadgeManager.php';
+$badgeDefs = \elibrary\BadgeManager::getBadgeDefinitions();
+assertTrue(isset($badgeDefs['first_loan'], $badgeDefs['reader_10'], $badgeDefs['expert_reviewer']), 'BadgeManager definitions include auto & expert_reviewer');
+$bmRef = new ReflectionClass(\elibrary\BadgeManager::class);
+foreach (['ensureSchema', 'hasBadge', 'isExpertReviewer', 'awardBadge', 'revokeBadge', 'getStudentBadges', 'getStudentsWithExpertStatus'] as $m) {
+	assertTrue($bmRef->hasMethod($m), "BadgeManager::{$m}() exists");
+}
 
 // -------------------------------------------------------------------------
 // 5. OpenAPI specification route coverage

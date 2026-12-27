@@ -184,10 +184,19 @@
 				</div>
 			</div>
 			<div style="margin-bottom: 14px;">
-				<label for="review_comment" style="display: block; font-size: 12px; font-weight: 600; color: #546e7a; margin-bottom: 6px;">Commento breve (facoltativo, max 600 caratteri)</label>
-				<textarea id="review_comment" rows="4" maxlength="600" placeholder="Cosa ti è piaciuto di questo libro?" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px; resize: vertical;"></textarea>
+				<label for="review_comment" style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #546e7a; margin-bottom: 6px;">
+					<span>Commento <?php echo !empty($isExpertReviewer) ? '(Recensore esperto)' : 'breve'; ?> — max <?php echo (int) $maxReviewLen; ?> caratteri</span>
+					<span id="review_char_count" style="font-weight: 400; color: #78909c;">0 / <?php echo (int) $maxReviewLen; ?></span>
+				</label>
+				<textarea id="review_comment" rows="<?php echo !empty($isExpertReviewer) ? '6' : '4'; ?>" maxlength="<?php echo (int) $maxReviewLen; ?>" placeholder="Cosa ti è piaciuto di questo libro?" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 13px; resize: vertical;"></textarea>
 			</div>
-			<p style="margin: 0 0 14px 0; font-size: 11px; color: #78909c;">La recensione sarà visibile agli altri studenti dopo l'approvazione del bibliotecario.</p>
+			<?php if (!empty($isExpertReviewer) && !empty($expertAutoApprove)): ?>
+				<p style="margin: 0 0 14px 0; font-size: 11px; color: #1b5e20; background: #e8f5e9; padding: 6px 10px; border-radius: 6px;">
+					★ In quanto <strong>Recensore esperto</strong>, la tua recensione sarà pubblicata immediatamente senza moderazione.
+				</p>
+			<?php else: ?>
+				<p style="margin: 0 0 14px 0; font-size: 11px; color: #78909c;">La recensione sarà visibile agli altri studenti dopo l'approvazione del bibliotecario.</p>
+			<?php endif; ?>
 			<div style="display: flex; justify-content: flex-end; gap: 8px;">
 				<button type="button" class="admin_btn_ghost" onclick="closeReviewModal()">Annulla</button>
 				<button type="button" class="admin_btn_primary" id="btn_submit_review" onclick="submitStudentReview()">Invia recensione</button>
@@ -198,6 +207,15 @@
 	<script type="application/javascript">
 		var currentReviewBid = 0;
 		var currentReviewRating = 0;
+		var maxReviewLen = <?php echo (int) $maxReviewLen; ?>;
+
+		function updateReviewCharCount() {
+			var ta = document.getElementById('review_comment');
+			var cnt = document.getElementById('review_char_count');
+			if (ta && cnt) {
+				cnt.textContent = ta.value.length + ' / ' + maxReviewLen;
+			}
+		}
 
 		function paintReviewStars(val) {
 			var stars = document.querySelectorAll('.js-rev-star');
@@ -212,6 +230,7 @@
 			currentReviewRating = parseInt(btn.getAttribute('data-rating'), 10) || 0;
 			document.getElementById('review_modal_book').textContent = btn.getAttribute('data-title') || '';
 			document.getElementById('review_comment').value = btn.getAttribute('data-comment') || '';
+			updateReviewCharCount();
 			paintReviewStars(currentReviewRating);
 			document.getElementById('review_modal_overlay').style.display = 'flex';
 		}
@@ -221,6 +240,8 @@
 		}
 
 		document.addEventListener('DOMContentLoaded', function () {
+			var ta = document.getElementById('review_comment');
+			if (ta) ta.addEventListener('input', updateReviewCharCount);
 			var stars = document.querySelectorAll('.js-rev-star');
 			for (var i = 0; i < stars.length; i++) {
 				stars[i].addEventListener('click', function () {
