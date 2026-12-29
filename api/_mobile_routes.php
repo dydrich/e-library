@@ -163,8 +163,40 @@ function handle_mobile_user_routes(
 	}
 
 	if ($route === '/v1/me/holds') {
-		$checkMethod(['POST']);
+		$checkMethod(['GET', 'POST']);
 		$ctx = $requireUser();
+		if ($method === 'GET') {
+			$holds = [];
+			try {
+				$hStmt = $db->prepare("
+					SELECT h.id, h.bid, h.student_uid, h.requested_by_uid, h.cid, h.status, h.notes,
+					       h.created_at, h.promoted_at, h.promoted_loan_id,
+					       b.title, b.author, b.inventory
+					FROM rb_holds h
+					INNER JOIN rb_books b ON b.bid = h.bid
+					WHERE h.student_uid = ?
+					ORDER BY h.created_at DESC, h.id DESC
+				");
+				$hStmt->bind_param('i', $ctx['uid']);
+				$hStmt->execute();
+				$hRes = $hStmt->get_result();
+				if ($hRes) {
+					while ($hr = $hRes->fetch_assoc()) {
+						$hr['id'] = (int) $hr['id'];
+						$hr['bid'] = (int) $hr['bid'];
+						$hr['student_uid'] = (int) $hr['student_uid'];
+						$hr['cid'] = $hr['cid'] !== null ? (int) $hr['cid'] : null;
+						$hr['promoted_loan_id'] = $hr['promoted_loan_id'] !== null ? (int) $hr['promoted_loan_id'] : null;
+						$holds[] = $hr;
+					}
+				}
+				$hStmt->close();
+			} catch (\Throwable $e) {
+				$holds = [];
+			}
+			api_json_response(200, ['ok' => true, 'data' => $holds], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
 		$canReserve = ($isRole($ctx, 1) || $isRole($ctx, 2));
 		if (!$canReserve) {
 			$sc = $db->executeCount("SELECT value FROM rb_settings WHERE var = 'student_can_reserve' LIMIT 1");
@@ -184,6 +216,30 @@ function handle_mobile_user_routes(
 			api_error_response(409, 'HOLD_FAILED', (string) ($res['message'] ?? 'Impossibile entrare in lista d\'attesa.'), $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
 		}
 		api_json_response(201, ['ok' => true, 'data' => $res], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+	}
+
+	if ($route === '/v1/me/book-requests') {
+		$checkMethod(['GET', 'POST']);
+		$ctx = $requireUser();
+		if ($method === 'GET') {
+			$limit = isset($_GET['limit']) ? max(1, min(200, (int) $_GET['limit'])) : 50;
+			$items = $apiManager->listBookRequestsByUser($ctx['uid'], $limit);
+			api_json_response(200, ['ok' => true, 'data' => $items], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		$body = api_read_json_body();
+		$body['requester_uid'] = $ctx['uid'];
+		if (empty($body['requester_name'])) {
+			$body['requester_name'] = trim((string) ($ctx['firstname'] ?? '') . ' ' . (string) ($ctx['lastname'] ?? ''));
+		}
+		if (empty($body['requester_email'])) {
+			$body['requester_email'] = (string) ($ctx['username'] ?? '');
+		}
+		$res = $apiManager->createBookRequest($body, null);
+		if (empty($res['ok'])) {
+			api_error_response(400, (string) ($res['code'] ?? 'INVALID_REQUEST'), (string) ($res['message'] ?? 'Impossibile registrare la richiesta.'), $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+		}
+		api_json_response(201, ['ok' => true, 'data' => $res['data'], 'message' => $res['message']], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
 	}
 
 	if (preg_match('#^/v1/me/holds/(\d+)$#', $route, $m)) {

@@ -189,21 +189,21 @@ CREATE TABLE IF NOT EXISTS `rb_loans` (
   `bid` INT UNSIGNED NOT NULL,
   `student_uid` INT UNSIGNED NOT NULL,
   `requested_by_uid` INT UNSIGNED NOT NULL,
-  `class_id` INT UNSIGNED NULL DEFAULT NULL,
-  `status` ENUM('reserved', 'active', 'returned', 'cancelled', 'expired') NOT NULL DEFAULT 'reserved',
-  `requested_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `expires_at` DATETIME NULL DEFAULT NULL,
-  `loaned_at` DATETIME NULL DEFAULT NULL,
-  `due_date` DATETIME NULL DEFAULT NULL,
-  `returned_at` DATETIME NULL DEFAULT NULL,
-  `renewals_count` INT UNSIGNED NOT NULL DEFAULT 0,
   `handled_by_uid` INT UNSIGNED NULL DEFAULT NULL,
+  `cid` INT UNSIGNED NULL DEFAULT NULL,
+  `status` VARCHAR(20) NOT NULL DEFAULT 'reserved',
+  `reserved_at` DATETIME NULL DEFAULT NULL,
+  `expires_at` DATETIME NULL DEFAULT NULL,
+  `loan_date` DATETIME NULL DEFAULT NULL,
+  `due_date` DATETIME NULL DEFAULT NULL,
+  `return_date` DATETIME NULL DEFAULT NULL,
+  `renewals_count` INT UNSIGNED NOT NULL DEFAULT 0,
   `notes` VARCHAR(255) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_loans_bid_status` (`bid`, `status`),
   KEY `idx_loans_student_status` (`student_uid`, `status`),
-  KEY `idx_loans_class_status` (`class_id`, `status`),
-  KEY `idx_loans_status_due` (`status`, `due_date`)
+  KEY `idx_loans_cid_status` (`cid`, `status`),
+  KEY `idx_loans_status_expires` (`status`, `expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `rb_holds` (

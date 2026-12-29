@@ -166,6 +166,15 @@ class CatalogService {
 			}
 		}
 
+		$availability = [];
+		if (count($bids) > 0) {
+			try {
+				$availability = $this->loanManager->getBookAvailabilityByIds($bids, false);
+			} catch (\Throwable $e) {
+				$availability = [];
+			}
+		}
+
 		$items = [];
 		foreach ($rows as $row) {
 			$bid = (int) $row['bid'];
@@ -205,7 +214,7 @@ class CatalogService {
 		Book::ensureSchema($this->db);
 
 		$sql = "
-			SELECT b.bid, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
+			SELECT b.bid, b.work_id, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
 			       b.publication_year, b.language, b.synopsis, b.book_condition, b.shelf,
 			       COALESCE(NULLIF(b.cover, ''), 'blankbook_th.jpg') AS cover,
 			       MIN(c.cid) AS category_id, MIN(c.category) AS category_name,
@@ -219,7 +228,7 @@ class CatalogService {
 			LEFT JOIN rb_venues v ON v.vid = r.vid
 			LEFT JOIN rb_bookcases bc ON bc.bid = b.bookcase
 			WHERE {$condition}
-			GROUP BY b.bid, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
+			GROUP BY b.bid, b.work_id, b.author, b.title, b.publisher, b.inventory, b.isbn, b.pages,
 			         b.publication_year, b.language, b.synopsis, b.book_condition, b.shelf, b.cover,
 			         v.vid, v.code, v.name, r.rid, r.code, r.name, bc.bid, bc.code, bc.description
 			LIMIT 1

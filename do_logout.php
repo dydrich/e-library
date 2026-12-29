@@ -6,11 +6,11 @@
  * Time: 16.44
  */
 
-//include_once 'lib/start.php';
+require_once __DIR__ . '/lib/define.php';
 session_start();
 if ($_SESSION){
 	session_destroy();
 	unset($_SESSION);
 }
-header("Location: https://e-library.rbachis.net");
+header("Location: " . ROOT_SITE);
 exit;

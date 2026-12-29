@@ -237,6 +237,14 @@ paths:
           description: Prenotazione annullata
 
   /v1/me/holds:
+    get:
+      tags: [Auth]
+      summary: Elenco delle richieste in lista d'attesa dell'utente autenticato
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco hold personali
     post:
       tags: [Auth]
       summary: Iscrizione self-service alla lista d'attesa di un libro
@@ -245,6 +253,24 @@ paths:
       responses:
         '201':
           description: Inserito in coda
+
+  /v1/me/book-requests:
+    get:
+      tags: [Auth]
+      summary: Elenco delle richieste di acquisto inviate dall'utente autenticato
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco richieste personali
+    post:
+      tags: [Auth]
+      summary: Invia una nuova richiesta di acquisto autenticata
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Richiesta registrata
 
   /v1/me/holds/{id}:
     delete:

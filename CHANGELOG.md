@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti a **e-Library** sono documentate in questo file.
 
 Il formato si basa su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [1.1.4]
+
+### Aggiunto
+- Aggiunti `GET /v1/me/holds` e `GET/POST /v1/me/book-requests` in `api/_mobile_routes.php` (autenticazione Bearer `elat_*`) e abilitato l'accesso al catalogo Gruppo A (`/v1/books`, `/categories`, `/venues`, `/stats/summary`) anche tramite Bearer utente `elat_*` quando `API_PUBLIC_CATALOG=false`
+- Aggiunto `API_SPEC.md` nella root del repository come riferimento unico verificato sul codice per lo sviluppo del client nativo Android
+
+### Corretto
+- Popolata correttamente la mappa `$availability` tramite `LoanManager::getBookAvailabilityByIds()` in `CatalogService::searchBooks()` (prima `GET /v1/books` restituiva sempre `available: true`)
+- Aggiunto `b.work_id` alla `SELECT` e `GROUP BY` di `CatalogService::fetchSingleBook()` (prima `GET /v1/books/{bid}` e `/by-inventory/{code}` restituivano sempre `work_id: null`)
+- Aggiunti `PUT, PATCH` agli header `Access-Control-Allow-Methods` in `ApiManager::applyCorsHeaders()`
+- Allineati i nomi colonna di `rb_loans` in `sql/000_base_schema.sql` (`cid`, `reserved_at`, `loan_date`, `return_date`) allo schema reale di `LoanManager::ensureSchema()`
+- Sostituito redirect hardcoded in `do_logout.php` con `ROOT_SITE`
+
 ## [1.1.3] — tag `v1.1`
 
 ### Aggiunto

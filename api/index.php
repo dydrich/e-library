@@ -439,13 +439,22 @@ if (!in_array($method, $allowedMethods, true)) {
 	);
 }
 
-// Authenticate client (only Group A allows unauthenticated access if API_PUBLIC_CATALOG=true)
+// Authenticate client (only Group A allows unauthenticated access if API_PUBLIC_CATALOG=true,
+// and also accepts a valid mobile user Bearer elat_* access token).
 $apiKey = \elibrary\ApiManager::extractApiKey();
 $authenticatedClient = null;
 $rateBucket = 'ip:' . $ip;
 $rateLimit = API_DEFAULT_RATE_LIMIT;
 
-if ($apiKey !== '' || !$allowPublic) {
+if (\elibrary\MobileAuthManager::isUserAccessToken($apiKey) && $requiredScope === \elibrary\ApiManager::SCOPE_CATALOG_READ) {
+	$tokenCtx = $mobileAuthManager->authenticateAccessToken($apiKey);
+	\elibrary\ApiManager::applyCorsHeaders(null, $origin, true);
+	if (!$tokenCtx) {
+		api_error_response(401, 'UNAUTHORIZED', 'Token di accesso utente non valido o scaduto.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+	}
+	$rateBucket = 'user:' . $tokenCtx['uid'];
+	$rateLimit = max(60, API_DEFAULT_RATE_LIMIT);
+} elseif ($apiKey !== '' || !$allowPublic) {
 	$auth = $apiManager->authenticate($apiKey, $requiredScope, $origin, $ip);
 	$authenticatedClient = $auth['client'] ?? null;
 	$apiClientId = $authenticatedClient ? (int) $authenticatedClient['id'] : null;

@@ -306,7 +306,7 @@ class ApiManager {
 		if ($allowOrigin !== null) {
 			header('Access-Control-Allow-Origin: ' . $allowOrigin);
 			header('Vary: Origin');
-			header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
+			header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 			header('Access-Control-Allow-Headers: Authorization, X-API-Key, Content-Type');
 			header('Access-Control-Max-Age: 600');
 		}
