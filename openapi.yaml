@@ -419,6 +419,179 @@ paths:
         '201':
           description: Prenotazione registrata
 
+  /v1/staff/loans:
+    post:
+      tags: [Loans]
+      summary: Registra un prestito diretto al banco (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Prestito registrato
+
+  /v1/staff/loans/{id}/confirm:
+    post:
+      tags: [Loans]
+      summary: Conferma il ritiro di una prenotazione (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Prestito confermato
+
+  /v1/staff/loans/{id}/return:
+    post:
+      tags: [Loans]
+      summary: Registra la restituzione di un prestito con promozione FIFO (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Libro restituito
+
+  /v1/staff/loans/{id}/renew:
+    post:
+      tags: [Loans]
+      summary: Rinnova un prestito attivo (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Prestito rinnovato
+
+  /v1/staff/holds:
+    get:
+      tags: [Loans]
+      summary: Elenco lista d'attesa attiva (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco hold
+
+  /v1/staff/reviews:
+    get:
+      tags: [Catalog]
+      summary: Coda recensioni da moderare con conteggi (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Recensioni e conteggi
+
+  /v1/staff/reviews/{id}:
+    patch:
+      tags: [Catalog]
+      summary: Approva o rifiuta una recensione (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Stato recensione aggiornato
+    delete:
+      tags: [Catalog]
+      summary: Elimina una recensione (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Recensione eliminata
+
+  /v1/staff/book-requests:
+    get:
+      tags: [BookRequests]
+      summary: Elenco richieste di acquisto per gestione staff (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco richieste
+
+  /v1/staff/book-requests/{id}:
+    patch:
+      tags: [BookRequests]
+      summary: Aggiorna lo stato di una richiesta di acquisto (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Stato richiesta aggiornato
+
+  /v1/staff/students/expert:
+    get:
+      tags: [Auth]
+      summary: Elenco studenti con stato badge Recensore esperto (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco studenti
+
+  /v1/staff/users/{uid}/badges:
+    post:
+      tags: [Auth]
+      summary: Assegna un badge a uno studente (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201':
+          description: Badge assegnato
+
+  /v1/staff/users/{uid}/badges/{code}:
+    delete:
+      tags: [Auth]
+      summary: Revoca un badge da uno studente (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: integer } }
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Badge revocato
+
+  /v1/staff/stats:
+    get:
+      tags: [Catalog]
+      summary: Statistiche avanzate della biblioteca (Bibliotecario/Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Riepilogo e classifiche
+
+  /v1/admin/settings:
+    get:
+      tags: [Auth]
+      summary: Elenco impostazioni di sistema rb_settings (Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco impostazioni
+    patch:
+      tags: [Auth]
+      summary: Aggiorna un'impostazione di sistema non readonly (Admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Impostazione aggiornata
+
   /v1/books:
     get:
       tags: [Catalog]

@@ -1,4 +1,4 @@
-# Analisi funzionale e roadmap — e-Library (v1.1.2)
+# Analisi funzionale e roadmap — e-Library (v1.1.3)
 
 Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove funzionalità proposte, miglioramenti tecnici/UX e piano di rilascio consigliato.
 
@@ -6,7 +6,7 @@ Documento di analisi dello stato attuale della piattaforma **e-Library**, nuove 
 
 ## 1. Analisi delle funzionalità attuali
 
-L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v1.1.2):
+L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, con una forte maturazione recente (v0.8 → v1.1.3):
 
 | Area | Funzionalità principali | Punti di forza | Stato lacune / cosa resta da fare |
 | :--- | :--- | :--- | :--- |
@@ -16,7 +16,7 @@ L'architettura copre bene l'intero ciclo di vita di una biblioteca scolastica, c
 | **Bibliotecario di classe** (`class_librarian/`) | Dashboard KPI, catalogo privacy-safe paginato, prenotazione e **lista d'attesa** per compagni, annullamento prenotazioni, **suggerimenti acquisto**, elenco compagni, **report sintetico stampabile/CSV** (`class_librarian/report.php`) | Ottimo modello organizzativo scolastico con isolamento di classe (`enforceClassScope`) | **Risolte**: suggerimenti d'acquisto (`v0.9.8.2`), report sintetico stampabile/esportabile (`v0.9.12`). *Opzionale*: rinnovi prestiti lato classe |
 | **Studente** (`student/`) | Dashboard personale, catalogo paginato con stelle medie approvate, **preferiti e liste personali**, **percorsi consigliati dai docenti** (`v0.9.9.3`), **prenotazione self-service opzionale**, **suggerimento titoli**, storico prestiti, **recensioni 1–5 stelle**, **badge e Recensore esperto** | UI coerente (tema `teal`), rispetto della privacy altrui, modali uniformi | **Tutte le lacune originarie risolte** (`v0.9.8.2`–`v0.9.9.3`) |
 | **Area Docente** (`teacher/`) | Dashboard KPI, catalogo privacy-safe in sola lettura, **richieste di acquisto**, **liste di lettura condivise multi-destinatario** (`rb_reading_list_targets`), **recensioni docente** senza vincolo di prestito, **vista prestiti e ritardi classe** (`teacher/class_loans.php`) | UI coerente (tema `cyan`), isolamento di sola lettura su prestiti e ritardi, stampa ottimizzata | **Tutte le funzionalità completate** (`v0.9.9`–`v0.9.11`) |
-| **API REST v1** (`api/`) | **Auth stateless mobile/Android** (`/v1/auth/*`, `/v1/me`), **endpoint self-service e RBAC** (`/v1/tags`, `/v1/books/{bid}/reviews`, `/v1/me/*`, `/v1/classes/{cid}/report`, `/v1/classes/{cid}/reservations`), Gruppi A–D `X-API-Key`, `/health`, **`openapi.yaml`** | Stateless, token hashati SHA-256, RBAC per utente e classe, audit log e rate limiting | **Step 1–2 completati** (`v1.1.1`–`v1.1.2`). **Step 3**: operatività Bibliotecario/Admin (prestiti di banco, moderazione, richieste acquisto, impostazioni) e webhook |
+| **API REST v1** (`api/`) | **Auth stateless mobile/Android** (`/v1/auth/*`, `/v1/me`), **endpoint Studente/Classe/Docente** (`api/_mobile_routes.php`), **endpoint operativi Bibliotecario/Admin** (`api/_staff_routes.php`), Gruppi A–D `X-API-Key`, `/health`, **`openapi.yaml`** | Stateless, token opachi hashati SHA-256, RBAC per ruolo e classe, audit log e rate limiting | **Step 1–3 completati** (`v1.1.1`–`v1.1.3`). *Opzionale futuro*: **webhook** per eventi esterni e push notification FCM |
 
 ---
 

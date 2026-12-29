@@ -293,6 +293,25 @@ foreach ([
 ] as $mp) {
 	assertTrue(strpos($openapi, $mp) !== false, "openapi.yaml documents {$mp}");
 }
+assertTrue(is_file($root . '/api/_staff_routes.php'), 'api/_staff_routes.php exists');
+foreach ([
+	'/v1/staff/loans:',
+	'/v1/staff/loans/{id}/confirm:',
+	'/v1/staff/loans/{id}/return:',
+	'/v1/staff/loans/{id}/renew:',
+	'/v1/staff/holds:',
+	'/v1/staff/reviews:',
+	'/v1/staff/reviews/{id}:',
+	'/v1/staff/book-requests:',
+	'/v1/staff/book-requests/{id}:',
+	'/v1/staff/students/expert:',
+	'/v1/staff/users/{uid}/badges:',
+	'/v1/staff/users/{uid}/badges/{code}:',
+	'/v1/staff/stats:',
+	'/v1/admin/settings:',
+] as $sp) {
+	assertTrue(strpos($openapi, $sp) !== false, "openapi.yaml documents {$sp}");
+}
 
 // -------------------------------------------------------------------------
 // Summary

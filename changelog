@@ -1,3 +1,6 @@
+1.1.3
+aggiunto handler modulare api/_staff_routes.php (collegato in api/index.php) con gli endpoint REST stateless protetti da RBAC per Bibliotecario e Admin (Bearer elat_*): operazioni di banco sui prestiti (/v1/staff/loans, confirm, return, renew, holds), moderazione recensioni (/v1/staff/reviews), gestione richieste acquisto (/v1/staff/book-requests), badge e Recensore esperto (/v1/staff/students/expert, /v1/staff/users/{uid}/badges), statistiche avanzate (/v1/staff/stats) e impostazioni admin (/v1/admin/settings); aggiornati openapi.yaml, ROADMAP.md e tests/run_tests.php
+
 1.1.2
 aggiunto handler modulare api/_mobile_routes.php (collegato in api/index.php) con gli endpoint REST stateless per Studente, Bibliotecario di classe e Docente protetti da RBAC sul token Bearer utente (elat_*): /v1/tags, /v1/books/{bid}/reviews (GET/POST), /v1/me/loans, /v1/me/reservations, /v1/me/holds, /v1/me/badges, /v1/me/reviews, /v1/me/favorites/toggle, /v1/me/lists (CRUD + items + libri esterni + target docente), /v1/me/shared-lists, /v1/classes, /v1/classes/{cid}/report (riusa LoanManager::getClassLoansReport(), senza email altrui per bibliotecario di classe) e /v1/classes/{cid}/reservations; aggiornati openapi.yaml, ROADMAP.md e tests/run_tests.php
 

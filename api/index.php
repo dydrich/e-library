@@ -341,6 +341,10 @@ if (isset($mobileAuthRoutes[$route])) {
 require_once __DIR__ . '/_mobile_routes.php';
 handle_mobile_user_routes($route, $method, $db, $apiManager, $loanManager, $tagManager, $mobileAuthManager, $queryString, $ip, $origin, $apiStartTime);
 
+// ---- Staff (Librarian & Admin) REST routes (v1.1.3) ----
+require_once __DIR__ . '/_staff_routes.php';
+handle_staff_api_routes($route, $method, $db, $apiManager, $loanManager, $mobileAuthManager, $queryString, $ip, $origin, $apiStartTime);
+
 // Resolve route policy (required scope, allowed HTTP method, public fallback)
 $requiredScope = null;
 $allowPublic = false;
