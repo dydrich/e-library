@@ -1,14 +1,15 @@
 openapi: 3.0.3
 info:
   title: e-Library REST API
-  version: "1.0.0"
+  version: "1.1.0"
   description: |
     API REST v1 della piattaforma scolastica **e-Library**.
-    Le chiavi API sono gestite in Area Amministrazione (`admin/api_clients.php`) e
-    salvate come hash SHA-256 con scope granulari, allowlist CORS/IP e rate limiting.
+    Supporta sia **chiavi API server-to-server** (`admin/api_clients.php`, `X-API-Key` / `Bearer`)
+    sia **autenticazione utente stateless** per client mobile/Android (`POST /v1/auth/login` → token opachi hashati `elat_*` / `elrt_*`, con supporto 2FA).
 
     Gruppi di endpoint:
     - **Health**: pubblico (`/v1/health`)
+    - **Auth (mobile/utente)**: login, verifica 2FA, invio Email OTP, refresh token, logout e profilo `/v1/me`
     - **Gruppo A (Catalogo)**: sola lettura, privacy-safe (`catalog:read`; pubblico se `API_PUBLIC_CATALOG=true`)
     - **Gruppo B (Prestiti)**: lettura prestiti (`loans:read`, mai pubblico)
     - **Gruppo C (Prenotazioni)**: creazione/annullamento (`reservations:write`, mai pubblico)
@@ -20,6 +21,8 @@ servers:
 tags:
   - name: Health
     description: Stato del servizio e connessione DB
+  - name: Auth
+    description: Autenticazione utente stateless (Android/mobile), 2FA, refresh token e profilo
   - name: Catalog
     description: Consultazione catalogo libri, categorie, sedi e statistiche (privacy-safe)
   - name: Loans
@@ -58,6 +61,120 @@ paths:
                       timestamp: { type: string, format: date-time }
         '503':
           description: Database non raggiungibile o API disabilitate
+
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login utente stateless (con eventuale sfida 2FA)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+                device_name: { type: string, example: Pixel 8 }
+      responses:
+        '200':
+          description: Autenticato (restituisce access_token, refresh_token e user) oppure 2fa_required (restituisce challenge_token)
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/auth/2fa/verify:
+    post:
+      tags: [Auth]
+      summary: Verifica codice 2FA (TOTP, Email OTP o recovery code)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_token, code]
+              properties:
+                challenge_token: { type: string }
+                code: { type: string }
+                mode: { type: string, enum: [totp, email, recovery], default: totp }
+      responses:
+        '200':
+          description: Verifica riuscita (restituisce access_token, refresh_token e user)
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/auth/2fa/email-otp:
+    post:
+      tags: [Auth]
+      summary: Invia un codice OTP via email per una sfida 2FA attiva
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_token]
+              properties:
+                challenge_token: { type: string }
+      responses:
+        '200':
+          description: Codice inviato via email
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Ruota il refresh token e restituisce una nuova coppia di token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: Nuovi access_token e refresh_token emessi
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoca il token corrente (o tutti i dispositivi con all_devices=true)
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                all_devices: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Logout effettuato
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/me:
+    get:
+      tags: [Auth]
+      summary: Profilo, ruoli, classe e impostazioni dell'utente autenticato
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Dati profilo utente autenticato
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   /v1/books:
     get:

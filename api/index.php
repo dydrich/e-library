@@ -36,7 +36,7 @@ if ($method === 'OPTIONS') {
 		if ($client === null && !API_PUBLIC_CATALOG) {
 			header('Access-Control-Allow-Origin: ' . rtrim(trim($origin), '/'));
 			header('Vary: Origin');
-			header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
+			header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 			header('Access-Control-Allow-Headers: Authorization, X-API-Key, Content-Type');
 			header('Access-Control-Max-Age: 600');
 		}
@@ -84,6 +84,257 @@ if ($route === '/v1/health') {
 		$apiStartTime,
 		false
 	);
+}
+
+// ---- Stateless User / Mobile Authentication (no PHP session, no CSRF) ----
+$mobileAuthRoutes = [
+	'/v1/auth/login' => 'POST',
+	'/v1/auth/2fa/verify' => 'POST',
+	'/v1/auth/2fa/email-otp' => 'POST',
+	'/v1/auth/refresh' => 'POST',
+	'/v1/auth/logout' => 'POST',
+	'/v1/me' => 'GET',
+];
+if (isset($mobileAuthRoutes[$route])) {
+	$expectedMethod = $mobileAuthRoutes[$route];
+	if ($method !== $expectedMethod) {
+		header('Allow: ' . $expectedMethod);
+		api_error_response(405, 'METHOD_NOT_ALLOWED', "Metodo HTTP non consentito. Metodo ammesso: {$expectedMethod}.", $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+	}
+
+	\elibrary\ApiManager::applyCorsHeaders(null, $origin, true);
+	$userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+
+	// Rate limit per IP for unauthenticated auth endpoints
+	$rl = $apiManager->checkRateLimit('ip:' . $ip, API_DEFAULT_RATE_LIMIT);
+	header('X-RateLimit-Limit: ' . $rl['limit']);
+	header('X-RateLimit-Remaining: ' . $rl['remaining']);
+	if (!$rl['allowed']) {
+		header('Retry-After: ' . $rl['retry_after']);
+		api_error_response(429, 'RATE_LIMIT_EXCEEDED', 'Limite di richieste al minuto superato. Riprova tra ' . $rl['retry_after'] . ' secondi.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+	}
+
+	try {
+		if ($route === '/v1/auth/login') {
+			$body = api_read_json_body();
+			$username = trim((string) ($body['username'] ?? $body['email'] ?? ''));
+			$password = (string) ($body['password'] ?? '');
+			$deviceName = (string) ($body['device_name'] ?? '');
+
+			$lrl = $loginSecurity->checkRateLimit($username, $ip);
+			if (!$lrl['allowed']) {
+				$retryAfter = (int) $lrl['retry_after'];
+				$retryMin = max(1, (int) ceil($retryAfter / 60));
+				$loginSecurity->recordAttempt($username, $ip, 'blocked', 'API login rate limit (' . $lrl['scope'] . ')', $userAgent);
+				header('Retry-After: ' . $retryAfter);
+				api_error_response(429, 'LOGIN_RATE_LIMITED', "Troppi tentativi di accesso falliti. Riprova tra {$retryMin} " . ($retryMin === 1 ? 'minuto' : 'minuti') . '.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$authRes = $mobileAuthManager->verifyCredentials($username, $password);
+			if (!$authRes['ok']) {
+				$loginSecurity->recordAttempt($username, $ip, 'failed', 'API: ' . $authRes['message'], $userAgent);
+				$statusCode = ($authRes['code'] === 'USER_NOT_ACTIVE') ? 403 : 401;
+				api_error_response($statusCode, $authRes['code'], $authRes['message'], $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$uid = (int) $authRes['uid'];
+			if ($tfaManager->isUserEnabled($uid)) {
+				$challenge = $mobileAuthManager->createTwoFactorChallenge($uid, $deviceName, $ip, $userAgent);
+				$mailEnabled = function_exists('env_value')
+					? in_array(strtolower(trim((string) env_value('MAIL_ENABLED', 'false'))), ['1', 'true', 'yes', 'on'], true)
+					: false;
+				$emailOtpAvailable = ($mailEnabled && filter_var($authRes['username'], FILTER_VALIDATE_EMAIL) !== false);
+
+				api_json_response(200, [
+					'ok' => true,
+					'data' => [
+						'status' => '2fa_required',
+						'challenge_token' => $challenge['challenge_token'],
+						'expires_in' => $challenge['expires_in'],
+						'email_otp_available' => $emailOtpAvailable,
+						'message' => 'Inserisci il codice di verifica a due fattori.',
+					],
+				], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+			}
+
+			$loginSecurity->recordAttempt($authRes['username'], $ip, 'success', 'API login effettuato', $userAgent);
+			$tokens = $mobileAuthManager->createTokenPair($uid, $deviceName, $ip, $userAgent);
+			$profile = $mobileAuthManager->buildUserProfile($uid, $loanManager, $tfaManager);
+
+			api_json_response(200, [
+				'ok' => true,
+				'data' => [
+					'status' => 'authenticated',
+					'token_type' => $tokens['token_type'],
+					'access_token' => $tokens['access_token'],
+					'expires_in' => $tokens['expires_in'],
+					'access_expires_at' => $tokens['access_expires_at'],
+					'refresh_token' => $tokens['refresh_token'],
+					'refresh_expires_in' => $tokens['refresh_expires_in'],
+					'refresh_expires_at' => $tokens['refresh_expires_at'],
+					'user' => $profile,
+				],
+			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/2fa/email-otp') {
+			$body = api_read_json_body();
+			$challengeToken = trim((string) ($body['challenge_token'] ?? ''));
+			$ch = $mobileAuthManager->getValidChallenge($challengeToken);
+			if (!$ch) {
+				api_error_response(401, 'CHALLENGE_EXPIRED', 'Verifica scaduta o non valida. Ripeti il login.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			if (!empty($ch['last_email_sent_at'])) {
+				$lastTs = strtotime((string) $ch['last_email_sent_at']);
+				if ($lastTs !== false && (time() - $lastTs) < \elibrary\MobileAuthManager::EMAIL_OTP_COOLDOWN_SECONDS) {
+					$wait = \elibrary\MobileAuthManager::EMAIL_OTP_COOLDOWN_SECONDS - (time() - $lastTs);
+					api_error_response(429, 'OTP_COOLDOWN', "Attendi ancora {$wait} secondi prima di richiedere un nuovo codice.", $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+				}
+			}
+
+			$res = $tfaManager->sendEmailOtp($ch['uid'], (string) $ch['username'], (string) $ch['fullname']);
+			if (empty($res['ok'])) {
+				api_error_response(400, 'OTP_SEND_FAILED', (string) ($res['message'] ?? 'Impossibile inviare il codice via email.'), $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$mobileAuthManager->markChallengeEmailSent($ch['id']);
+			api_json_response(200, [
+				'ok' => true,
+				'data' => [
+					'message' => (string) ($res['message'] ?? 'Codice inviato via email.'),
+				],
+			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/2fa/verify') {
+			$body = api_read_json_body();
+			$challengeToken = trim((string) ($body['challenge_token'] ?? ''));
+			$code = trim((string) ($body['code'] ?? ''));
+			$mode = strtolower(trim((string) ($body['mode'] ?? 'totp')));
+
+			$ch = $mobileAuthManager->getValidChallenge($challengeToken);
+			if (!$ch) {
+				api_error_response(401, 'CHALLENGE_EXPIRED', 'Verifica scaduta o non valida. Ripeti il login.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			if ($code === '') {
+				api_error_response(400, 'CODE_REQUIRED', 'Inserisci il codice di verifica.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$lrl = $loginSecurity->checkRateLimit((string) $ch['username'], $ip);
+			if (!$lrl['allowed']) {
+				$retryAfter = (int) $lrl['retry_after'];
+				$mobileAuthManager->consumeChallenge($ch['id']);
+				$loginSecurity->recordAttempt((string) $ch['username'], $ip, 'blocked', 'API 2FA rate limit', $userAgent);
+				header('Retry-After: ' . $retryAfter);
+				api_error_response(429, 'LOGIN_RATE_LIMITED', 'Troppi tentativi falliti. Riprova più tardi.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$uid = $ch['uid'];
+			$verified = false;
+			$methodLabel = 'TOTP';
+			if ($mode === 'recovery') {
+				$verified = $tfaManager->verifyAndConsumeRecoveryCode($uid, $code);
+				$methodLabel = 'Recovery code';
+			} elseif ($mode === 'email') {
+				$verified = $tfaManager->verifyEmailOtp($uid, $code);
+				$methodLabel = 'Email OTP';
+			} else {
+				if ($tfaManager->verifyLoginTotp($uid, $code)) {
+					$verified = true;
+					$methodLabel = 'TOTP';
+				} elseif ($tfaManager->verifyEmailOtp($uid, $code)) {
+					$verified = true;
+					$methodLabel = 'Email OTP';
+				}
+			}
+
+			if (!$verified) {
+				$attempts = $mobileAuthManager->incrementChallengeAttempts($ch['id']);
+				$loginSecurity->recordAttempt((string) $ch['username'], $ip, 'failed', "API codice 2FA errato ({$mode})", $userAgent);
+				if ($attempts >= \elibrary\MobileAuthManager::MAX_2FA_ATTEMPTS) {
+					api_error_response(429, 'TOO_MANY_2FA_ATTEMPTS', 'Troppi codici errati. Ripeti il login.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+				}
+				$remaining = \elibrary\MobileAuthManager::MAX_2FA_ATTEMPTS - $attempts;
+				api_error_response(400, 'INVALID_2FA_CODE', "Codice non valido. Tentativi rimasti: {$remaining}.", $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			$mobileAuthManager->consumeChallenge($ch['id']);
+			$loginSecurity->recordAttempt((string) $ch['username'], $ip, 'success', "API login effettuato (2FA: {$methodLabel})", $userAgent);
+			$tokens = $mobileAuthManager->createTokenPair($uid, (string) ($ch['device_name'] ?? ''), $ip, $userAgent);
+			$profile = $mobileAuthManager->buildUserProfile($uid, $loanManager, $tfaManager);
+
+			api_json_response(200, [
+				'ok' => true,
+				'data' => [
+					'status' => 'authenticated',
+					'method' => $methodLabel,
+					'token_type' => $tokens['token_type'],
+					'access_token' => $tokens['access_token'],
+					'expires_in' => $tokens['expires_in'],
+					'access_expires_at' => $tokens['access_expires_at'],
+					'refresh_token' => $tokens['refresh_token'],
+					'refresh_expires_in' => $tokens['refresh_expires_in'],
+					'refresh_expires_at' => $tokens['refresh_expires_at'],
+					'user' => $profile,
+				],
+			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/refresh') {
+			$body = api_read_json_body();
+			$refreshToken = trim((string) ($body['refresh_token'] ?? ''));
+			$refRes = $mobileAuthManager->refreshTokenPair($refreshToken, $ip, $userAgent);
+			if (!$refRes['ok']) {
+				api_error_response(401, $refRes['code'], $refRes['message'], $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			$tokens = $refRes['tokens'];
+			$profile = $mobileAuthManager->buildUserProfile((int) $refRes['uid'], $loanManager, $tfaManager);
+			api_json_response(200, [
+				'ok' => true,
+				'data' => [
+					'status' => 'authenticated',
+					'token_type' => $tokens['token_type'],
+					'access_token' => $tokens['access_token'],
+					'expires_in' => $tokens['expires_in'],
+					'access_expires_at' => $tokens['access_expires_at'],
+					'refresh_token' => $tokens['refresh_token'],
+					'refresh_expires_in' => $tokens['refresh_expires_in'],
+					'refresh_expires_at' => $tokens['refresh_expires_at'],
+					'user' => $profile,
+				],
+			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		// Endpoints requiring authenticated user Bearer token (elat_...)
+		$bearerToken = \elibrary\MobileAuthManager::extractBearerToken();
+		$tokenCtx = $mobileAuthManager->authenticateAccessToken($bearerToken);
+		if (!$tokenCtx) {
+			api_error_response(401, 'UNAUTHORIZED', 'Token di accesso mancante, non valido o scaduto.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/logout') {
+			$body = api_read_json_body();
+			$allDevices = !empty($body['all_devices']);
+			if ($allDevices) {
+				$revokedCount = $mobileAuthManager->revokeAllForUser($tokenCtx['uid']);
+				api_json_response(200, ['ok' => true, 'data' => ['message' => 'Logout effettuato da tutti i dispositivi.', 'revoked_count' => $revokedCount]], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+			}
+			$mobileAuthManager->revokeByTokenId($tokenCtx['token_id'], $tokenCtx['uid']);
+			api_json_response(200, ['ok' => true, 'data' => ['message' => 'Logout effettuato.']], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/me') {
+			$profile = $mobileAuthManager->buildUserProfile($tokenCtx['uid'], $loanManager, $tfaManager);
+			if (!$profile) {
+				api_error_response(404, 'USER_NOT_FOUND', 'Utente non trovato.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(200, ['ok' => true, 'data' => $profile], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+	} catch (\Throwable $e) {
+		$msg = APP_DEBUG ? $e->getMessage() : 'Errore interno durante l\'autenticazione.';
+		api_error_response(500, 'INTERNAL_ERROR', $msg, $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+	}
 }
 
 // Resolve route policy (required scope, allowed HTTP method, public fallback)

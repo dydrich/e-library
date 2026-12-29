@@ -15,6 +15,9 @@ require_once __DIR__ . '/../lib/LoanManager.php';
 require_once __DIR__ . '/../lib/TagManager.php';
 require_once __DIR__ . '/../lib/ApiManager.php';
 require_once __DIR__ . '/../lib/CatalogService.php';
+require_once __DIR__ . '/../lib/LoginSecurityManager.php';
+require_once __DIR__ . '/../lib/TwoFactorManager.php';
+require_once __DIR__ . '/../lib/MobileAuthManager.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -24,6 +27,9 @@ $apiManager = new \elibrary\ApiManager($db);
 $loanManager = new \elibrary\LoanManager($db);
 $tagManager = new \elibrary\TagManager($db);
 $catalogService = new \elibrary\CatalogService($db, $loanManager, $tagManager);
+$loginSecurity = new \elibrary\LoginSecurityManager($db);
+$tfaManager = new \elibrary\TwoFactorManager($db);
+$mobileAuthManager = new \elibrary\MobileAuthManager($db);
 
 $apiStartTime = microtime(true);
 $apiClientId = null;

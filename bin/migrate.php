@@ -26,6 +26,7 @@ require_once $root . '/lib/BadgeManager.php';
 require_once $root . '/lib/LoginSecurityManager.php';
 require_once $root . '/lib/ReadingListManager.php';
 require_once $root . '/lib/TwoFactorManager.php';
+require_once $root . '/lib/MobileAuthManager.php';
 
 $dbHost = env_value('DB_HOST', 'localhost');
 $dbPort = (int) env_value('DB_PORT', 3306);
@@ -52,6 +53,7 @@ $steps = [
 	'LoginSecurityManager (rb_login_attempts)' => fn() => (new \elibrary\LoginSecurityManager($db))->ensureSchema(true),
 	'ReadingListManager (rb_reading_lists*)' => fn() => (new \elibrary\ReadingListManager($db))->ensureSchema(true),
 	'TwoFactorManager (rb_user_2fa*, two_factor_mode)' => fn() => (new \elibrary\TwoFactorManager($db))->ensureSchema(true),
+	'MobileAuthManager (rb_api_tokens, rb_api_2fa_challenges)' => fn() => (new \elibrary\MobileAuthManager($db))->ensureSchema(true),
 	'Roles (rb_roles teacher rid=5)' => fn() => (bool) $db->executeUpdate("INSERT INTO rb_roles (rid, role) VALUES (5, 'teacher') ON DUPLICATE KEY UPDATE role = 'teacher'"),
 ];
 

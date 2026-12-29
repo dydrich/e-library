@@ -235,6 +235,12 @@ assertTrue(is_file($openapiPath), 'openapi.yaml exists');
 $openapi = (string) @file_get_contents($openapiPath);
 $expectedPaths = [
 	'/v1/health:',
+	'/v1/auth/login:',
+	'/v1/auth/2fa/verify:',
+	'/v1/auth/2fa/email-otp:',
+	'/v1/auth/refresh:',
+	'/v1/auth/logout:',
+	'/v1/me:',
 	'/v1/books:',
 	'/v1/books/{bid}:',
 	'/v1/books/by-inventory/{code}:',
@@ -251,6 +257,24 @@ $expectedPaths = [
 foreach ($expectedPaths as $ep) {
 	assertTrue(strpos($openapi, $ep) !== false, "openapi.yaml documents {$ep}");
 }
+
+// -------------------------------------------------------------------------
+// 6. Mobile stateless auth (v1.1.1)
+// -------------------------------------------------------------------------
+echo "\n6) Mobile stateless auth\n";
+assertTrue(is_file($root . '/sql/019_create_api_tokens.sql'), 'sql/019_create_api_tokens.sql exists');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_api_tokens`') !== false, 'Schema defines rb_api_tokens');
+assertTrue(strpos($baseSql, 'CREATE TABLE IF NOT EXISTS `rb_api_2fa_challenges`') !== false, 'Schema defines rb_api_2fa_challenges');
+require_once $root . '/lib/MobileAuthManager.php';
+$maRef = new ReflectionClass(\elibrary\MobileAuthManager::class);
+foreach (['ensureSchema', 'generateOpaqueToken', 'hashToken', 'isUserAccessToken', 'extractBearerToken', 'verifyCredentials', 'createTokenPair', 'authenticateAccessToken', 'refreshTokenPair', 'revokeByTokenId', 'revokeAllForUser', 'createTwoFactorChallenge', 'getValidChallenge', 'buildUserProfile'] as $m) {
+	assertTrue($maRef->hasMethod($m), "MobileAuthManager::{$m}() exists");
+}
+$sampleTok = \elibrary\MobileAuthManager::generateOpaqueToken(\elibrary\MobileAuthManager::ACCESS_PREFIX, 16);
+assertTrue(\elibrary\MobileAuthManager::isUserAccessToken($sampleTok), 'isUserAccessToken accepts elat_ prefix');
+assertTrue(!\elibrary\MobileAuthManager::isUserAccessToken('elrt_invalid'), 'isUserAccessToken rejects elrt_ prefix');
+assertSame(64, strlen(\elibrary\MobileAuthManager::hashToken($sampleTok)), 'hashToken returns 64-char SHA-256 hex');
+assertSame(['admin', 'teacher'], \elibrary\MobileAuthManager::mapRoleKeys([1, 5]), 'mapRoleKeys maps [1,5] to [admin,teacher]');
 
 // -------------------------------------------------------------------------
 // Summary
