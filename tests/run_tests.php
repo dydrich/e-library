@@ -275,6 +275,24 @@ assertTrue(\elibrary\MobileAuthManager::isUserAccessToken($sampleTok), 'isUserAc
 assertTrue(!\elibrary\MobileAuthManager::isUserAccessToken('elrt_invalid'), 'isUserAccessToken rejects elrt_ prefix');
 assertSame(64, strlen(\elibrary\MobileAuthManager::hashToken($sampleTok)), 'hashToken returns 64-char SHA-256 hex');
 assertSame(['admin', 'teacher'], \elibrary\MobileAuthManager::mapRoleKeys([1, 5]), 'mapRoleKeys maps [1,5] to [admin,teacher]');
+assertTrue(is_file($root . '/api/_mobile_routes.php'), 'api/_mobile_routes.php exists');
+foreach ([
+	'/v1/tags:',
+	'/v1/books/{bid}/reviews:',
+	'/v1/me/loans:',
+	'/v1/me/reservations:',
+	'/v1/me/holds:',
+	'/v1/me/badges:',
+	'/v1/me/reviews:',
+	'/v1/me/favorites/toggle:',
+	'/v1/me/lists:',
+	'/v1/me/shared-lists:',
+	'/v1/classes:',
+	'/v1/classes/{cid}/report:',
+	'/v1/classes/{cid}/reservations:',
+] as $mp) {
+	assertTrue(strpos($openapi, $mp) !== false, "openapi.yaml documents {$mp}");
+}
 
 // -------------------------------------------------------------------------
 // Summary

@@ -337,6 +337,10 @@ if (isset($mobileAuthRoutes[$route])) {
 	}
 }
 
+// ---- Mobile user & catalog-enrichment routes (v1.1.2) ----
+require_once __DIR__ . '/_mobile_routes.php';
+handle_mobile_user_routes($route, $method, $db, $apiManager, $loanManager, $tagManager, $mobileAuthManager, $queryString, $ip, $origin, $apiStartTime);
+
 // Resolve route policy (required scope, allowed HTTP method, public fallback)
 $requiredScope = null;
 $allowPublic = false;

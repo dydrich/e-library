@@ -176,6 +176,249 @@ paths:
           description: Dati profilo utente autenticato
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /v1/tags:
+    get:
+      tags: [Catalog]
+      summary: Elenco tag con conteggio libri
+      responses:
+        '200':
+          description: Elenco tag
+
+  /v1/books/{bid}/reviews:
+    get:
+      tags: [Catalog]
+      summary: Recensioni approvate e media valutazioni di un libro
+      parameters:
+        - { name: bid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Riepilogo valutazioni e recensioni approvate
+    post:
+      tags: [Auth]
+      summary: Invia o aggiorna una recensione (studente dopo prestito o docente)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: bid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201':
+          description: Recensione salvata
+
+  /v1/me/loans:
+    get:
+      tags: [Auth]
+      summary: Prestiti e prenotazioni dell'utente autenticato
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco prestiti personali
+
+  /v1/me/reservations:
+    post:
+      tags: [Auth]
+      summary: Prenotazione self-service del libro per l'utente autenticato
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Prenotazione creata
+
+  /v1/me/reservations/{id}:
+    delete:
+      tags: [Auth]
+      summary: Annulla una prenotazione personale
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Prenotazione annullata
+
+  /v1/me/holds:
+    post:
+      tags: [Auth]
+      summary: Iscrizione self-service alla lista d'attesa di un libro
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Inserito in coda
+
+  /v1/me/holds/{id}:
+    delete:
+      tags: [Auth]
+      summary: Uscita dalla lista d'attesa personale
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Cancellazione dalla coda effettuata
+
+  /v1/me/badges:
+    get:
+      tags: [Auth]
+      summary: Badge e stato Recensore esperto dell'utente
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco badge
+
+  /v1/me/reviews:
+    get:
+      tags: [Auth]
+      summary: Recensioni inviate dall'utente autenticato
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco recensioni personali
+
+  /v1/me/favorites/toggle:
+    post:
+      tags: [Auth]
+      summary: Aggiunge o rimuove un libro dai preferiti personali
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Stato preferito aggiornato
+
+  /v1/me/lists:
+    get:
+      tags: [Auth]
+      summary: Liste personali (o docente) e ID libri preferiti
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco liste
+    post:
+      tags: [Auth]
+      summary: Crea una nuova lista personale o docente condivisa
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Lista creata
+
+  /v1/me/lists/{list_id}:
+    patch:
+      tags: [Auth]
+      summary: Rinomina una lista o aggiorna la condivisione docente
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: list_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Lista aggiornata
+    delete:
+      tags: [Auth]
+      summary: Elimina una lista personale/docente
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: list_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Lista eliminata
+
+  /v1/me/lists/{list_id}/items:
+    get:
+      tags: [Auth]
+      summary: Elenco voci di una lista (con eventuali corrispondenze ISBN a catalogo)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: list_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Voci della lista
+    post:
+      tags: [Auth]
+      summary: Aggiunge un libro a catalogo o fuori catalogo alla lista
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: list_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201':
+          description: Voce aggiunta
+
+  /v1/me/lists/{list_id}/items/{item_id}:
+    delete:
+      tags: [Auth]
+      summary: Rimuove una voce dalla lista
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: list_id, in: path, required: true, schema: { type: integer } }
+        - { name: item_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Voce rimossa
+
+  /v1/me/shared-lists:
+    get:
+      tags: [Auth]
+      summary: Percorsi consigliati dai docenti visibili allo studente
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco percorsi condivisi
+
+  /v1/me/shared-lists/{list_id}/items:
+    get:
+      tags: [Auth]
+      summary: Libri contenuti in un percorso condiviso dal docente
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: list_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Voci del percorso
+
+  /v1/classes:
+    get:
+      tags: [Loans]
+      summary: Elenco classi accessibili all'utente autenticato (RBAC)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Elenco classi
+
+  /v1/classes/{cid}/report:
+    get:
+      tags: [Loans]
+      summary: Report prestiti, prenotazioni e ritardi di una classe (RBAC)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: cid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Report completo classe con KPI e giorni di ritardo
+
+  /v1/classes/{cid}/reservations:
+    post:
+      tags: [Reservations]
+      summary: Prenotazione di un libro per uno studente della classe (RBAC)
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: cid, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201':
+          description: Prenotazione registrata
+
   /v1/books:
     get:
       tags: [Catalog]

@@ -1,3 +1,6 @@
+1.1.2
+aggiunto handler modulare api/_mobile_routes.php (collegato in api/index.php) con gli endpoint REST stateless per Studente, Bibliotecario di classe e Docente protetti da RBAC sul token Bearer utente (elat_*): /v1/tags, /v1/books/{bid}/reviews (GET/POST), /v1/me/loans, /v1/me/reservations, /v1/me/holds, /v1/me/badges, /v1/me/reviews, /v1/me/favorites/toggle, /v1/me/lists (CRUD + items + libri esterni + target docente), /v1/me/shared-lists, /v1/classes, /v1/classes/{cid}/report (riusa LoanManager::getClassLoansReport(), senza email altrui per bibliotecario di classe) e /v1/classes/{cid}/reservations; aggiornati openapi.yaml, ROADMAP.md e tests/run_tests.php
+
 1.1.1
 avviato supporto API REST stateless per client Android/mobile (Step 1): aggiunte tabelle rb_api_tokens e rb_api_2fa_challenges (sql/019_create_api_tokens.sql, sql/000_base_schema.sql, bin/migrate.php) e classe pura PHP lib/MobileAuthManager.php (token opachi hashati SHA-256 elat_*/elrt_* con rotazione refresh token, challenge 2FA el2fa_* con scadenza 5 minuti e max 5 tentativi)
 aggiunti endpoint /v1/auth/login, /v1/auth/2fa/verify, /v1/auth/2fa/email-otp, /v1/auth/refresh, /v1/auth/logout e /v1/me in api/index.php (rate limiting via LoginSecurityManager e ApiManager, CORS esteso con PUT/PATCH); aggiornati openapi.yaml, ROADMAP.md e tests/run_tests.php
