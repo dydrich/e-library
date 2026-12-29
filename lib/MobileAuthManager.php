@@ -218,7 +218,7 @@ class MobileAuthManager {
 		");
 		$stmt->bind_param('isssssss', $uid, $accessHash, $refreshHash, $device, $ipClean, $uaClean, $accessExp, $refreshExp);
 		$stmt->execute();
-		$tokenId = (int) $this->db->getInsertId();
+		$tokenId = (int) $stmt->insert_id;
 		$stmt->close();
 
 		return [

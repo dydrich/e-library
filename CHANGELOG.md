@@ -4,6 +4,11 @@ Tutte le modifiche rilevanti a **e-Library** sono documentate in questo file.
 
 Il formato si basa su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [1.1.4-1]
+
+### Corretto
+- Sostituita chiamata al metodo inesistente `MySQLConnection::getInsertId()` con `$stmt->insert_id` in `MobileAuthManager::createTokenPair()` (`lib/MobileAuthManager.php`), che impediva il completamento di `POST /v1/auth/login` dal client Android
+
 ## [1.1.4]
 
 ### Aggiunto
