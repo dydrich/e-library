@@ -56,6 +56,28 @@
                                    required />
                         </div>
 
+                        <div class="auth_field">
+                            <label class="auth_label" for="new_pwd">Scegli la tua password</label>
+                            <input type="password"
+                                   name="new_pwd"
+                                   id="new_pwd"
+                                   minlength="8"
+                                   autocomplete="new-password"
+                                   placeholder="Almeno 8 caratteri"
+                                   required />
+                        </div>
+
+                        <div class="auth_field">
+                            <label class="auth_label" for="confirm_pwd">Conferma password</label>
+                            <input type="password"
+                                   name="confirm_pwd"
+                                   id="confirm_pwd"
+                                   minlength="8"
+                                   autocomplete="new-password"
+                                   placeholder="Ripeti la password"
+                                   required />
+                        </div>
+
                         <div class="auth_actions_stack">
                             <button type="submit" id="confirmreq_button">
                                 <i class="material-icons" aria-hidden="true">check_circle</i>
@@ -133,9 +155,21 @@
 
     var activate = function () {
         var codeInput = document.getElementById("code");
+        var pwdInput = document.getElementById("new_pwd");
+        var confirmInput = document.getElementById("confirm_pwd");
         var codeVal = codeInput ? codeInput.value.trim() : "";
+        var pwdVal = pwdInput ? pwdInput.value : "";
+        var confirmVal = confirmInput ? confirmInput.value : "";
         if (codeVal === "") {
             show_code_feedback("error", "Inserisci il codice ricevuto via email.");
+            return;
+        }
+        if (pwdVal.length < 8) {
+            show_code_feedback("error", "La password deve contenere almeno 8 caratteri.");
+            return;
+        }
+        if (pwdVal !== confirmVal) {
+            show_code_feedback("error", "Le due password non coincidono.");
             return;
         }
 
@@ -157,6 +191,8 @@
         formData.append("cid", 0);
         formData.append("action", "activate_student");
         formData.append("code", codeVal);
+        formData.append("new_pwd", pwdVal);
+        formData.append("confirm_pwd", confirmVal);
         xhr.responseType = "json";
         xhr.onerror = function () {
             resetBtn();
@@ -168,7 +204,7 @@
             if (xhr.readyState === DONE) {
                 if (xhr.status === OK && xhr.response) {
                     if (xhr.response.out == 4) {
-                        show_code_feedback("success", "Il tuo account è stato attivato! Reindirizzamento al login...");
+                        show_code_feedback("success", "Account attivato e password impostata! Reindirizzamento al login...");
                         setTimeout(function () {
                             document.location.href = "index.php";
                         }, 2500);

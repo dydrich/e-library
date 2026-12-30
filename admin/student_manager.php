@@ -99,6 +99,31 @@ switch ($action) {
 	case 'activate_student':
 		$rb = RBUtilities::getInstance($db);
 		$code = trim((string) ($_REQUEST['code'] ?? ''));
+		$newPwd = (string) ($_POST['new_pwd'] ?? '');
+		$confirmPwd = (string) ($_POST['confirm_pwd'] ?? '');
+
+		if ($code === '') {
+			http_response_code(400);
+			$response['status'] = "ko";
+			$response['message'] = "Inserisci il codice di attivazione ricevuto via email.";
+			echo json_encode($response);
+			exit;
+		}
+		if (strlen($newPwd) < 8) {
+			http_response_code(400);
+			$response['status'] = "ko";
+			$response['message'] = "La password deve contenere almeno 8 caratteri.";
+			echo json_encode($response);
+			exit;
+		}
+		if ($newPwd !== $confirmPwd) {
+			http_response_code(400);
+			$response['status'] = "ko";
+			$response['message'] = "Le due password non coincidono.";
+			echo json_encode($response);
+			exit;
+		}
+
 		try {
 			$targetUser = $rb->loadUserFromUid($student);
 			if (!$targetUser) {
@@ -108,7 +133,7 @@ switch ($action) {
 				exit;
 			}
 			$am = new AccountManager($targetUser, new MySQLDataLoader($db));
-			$out = $am->checkActivationCode($code);
+			$out = $am->checkActivationCode($code, $newPwd);
 			$response['out'] = $out;
 		} catch (MySQLException $ex) {
 			$response['status'] = "kosql";

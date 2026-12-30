@@ -91,6 +91,9 @@ $mobileAuthRoutes = [
 	'/v1/auth/login' => 'POST',
 	'/v1/auth/2fa/verify' => 'POST',
 	'/v1/auth/2fa/email-otp' => 'POST',
+	'/v1/auth/activate/students' => 'GET',
+	'/v1/auth/activate/request' => 'POST',
+	'/v1/auth/activate/confirm' => 'POST',
 	'/v1/auth/refresh' => 'POST',
 	'/v1/auth/logout' => 'POST',
 	'/v1/me' => 'GET',
@@ -302,6 +305,113 @@ if (isset($mobileAuthRoutes[$route])) {
 					'refresh_expires_in' => $tokens['refresh_expires_in'],
 					'refresh_expires_at' => $tokens['refresh_expires_at'],
 					'user' => $profile,
+				],
+			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/activate/students') {
+			$q = strtolower(trim((string) ($_GET['q'] ?? '')));
+			$students = [];
+			$res = $db->executeQuery("
+				SELECT u.uid, u.username, u.firstname, u.lastname, c.year AS class_year, c.section AS class_section
+				FROM rb_users u
+				INNER JOIN rb_user_roles ur ON u.uid = ur.uid
+				LEFT JOIN rb_classes c ON c.cid = u.class
+				WHERE ur.rid = 3 AND u.active = 0
+				ORDER BY u.lastname, u.firstname
+			");
+			if ($res) {
+				while ($row = $res->fetch_assoc()) {
+					$first = (string) ($row['firstname'] ?? '');
+					$last = (string) ($row['lastname'] ?? '');
+					$uname = (string) ($row['username'] ?? '');
+					$classCode = trim((string) ($row['class_year'] ?? '') . (string) ($row['class_section'] ?? ''));
+					if ($q !== '') {
+						$hay = strtolower($last . ' ' . $first . ' ' . $uname . ' ' . $classCode);
+						if (strpos($hay, $q) === false) {
+							continue;
+						}
+					}
+					$students[] = [
+						'uid' => (int) $row['uid'],
+						'firstname' => $first,
+						'lastname' => $last,
+						'fullname' => trim($first . ' ' . $last),
+						'username' => $uname,
+						'class_code' => $classCode !== '' ? $classCode : null,
+					];
+				}
+			}
+			api_json_response(200, ['ok' => true, 'data' => $students], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/activate/request') {
+			$body = api_read_json_body();
+			$studentUid = (int) ($body['uid'] ?? $body['student_uid'] ?? 0);
+			if ($studentUid <= 0) {
+				api_error_response(400, 'INVALID_STUDENT', 'Il campo uid è obbligatorio.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			require_once __DIR__ . '/../lib/RBUtilities.php';
+			require_once __DIR__ . '/../lib/AccountManager.php';
+			$rb = \RBUtilities::getInstance($db);
+			$targetUser = $rb->loadUserFromUid($studentUid);
+			if (!$targetUser) {
+				api_error_response(404, 'USER_NOT_FOUND', 'Studente non trovato.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			$roles = $mobileAuthManager->getUserRoles($studentUid);
+			if (!in_array(3, $roles, true)) {
+				api_error_response(400, 'INVALID_STUDENT', 'La procedura è riservata agli account studente.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			if ($targetUser->isActive()) {
+				api_error_response(409, 'ALREADY_ACTIVE', 'Questo account è già attivo.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			$am = new \AccountManager($targetUser, new \MySQLDataLoader($db));
+			$am->sendActivationCode();
+			api_json_response(200, [
+				'ok' => true,
+				'data' => [
+					'message' => 'Codice di attivazione inviato all\'indirizzo email istituzionale (valido 15 minuti).',
+				],
+			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
+		}
+
+		if ($route === '/v1/auth/activate/confirm') {
+			$body = api_read_json_body();
+			$studentUid = (int) ($body['uid'] ?? $body['student_uid'] ?? 0);
+			$code = trim((string) ($body['code'] ?? ''));
+			$newPwd = (string) ($body['new_pwd'] ?? $body['password'] ?? '');
+			$confirmPwd = (string) ($body['confirm_pwd'] ?? $newPwd);
+
+			if ($studentUid <= 0 || $code === '') {
+				api_error_response(400, 'INVALID_REQUEST', 'I campi uid e code sono obbligatori.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			if (strlen($newPwd) < 8) {
+				api_error_response(400, 'WEAK_PASSWORD', 'La password deve contenere almeno 8 caratteri.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			if ($newPwd !== $confirmPwd) {
+				api_error_response(400, 'PASSWORD_MISMATCH', 'Le due password non coincidono.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+
+			require_once __DIR__ . '/../lib/RBUtilities.php';
+			require_once __DIR__ . '/../lib/AccountManager.php';
+			$rb = \RBUtilities::getInstance($db);
+			$targetUser = $rb->loadUserFromUid($studentUid);
+			if (!$targetUser) {
+				api_error_response(404, 'USER_NOT_FOUND', 'Studente non trovato.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			$am = new \AccountManager($targetUser, new \MySQLDataLoader($db));
+			$out = $am->checkActivationCode($code, $newPwd);
+			if ($out === \AccountManager::$EXPIRED_CODE) {
+				api_error_response(400, 'CODE_EXPIRED', 'Il codice di attivazione è scaduto. Richiedine uno nuovo.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			if ($out !== \AccountManager::$VALID_CODE) {
+				api_error_response(400, 'INVALID_CODE', 'Codice di attivazione non valido.', $apiManager, null, $method, $route, $queryString, $ip, $apiStartTime);
+			}
+			api_json_response(200, [
+				'ok' => true,
+				'data' => [
+					'status' => 'activated',
+					'message' => 'Account attivato e password impostata.',
 				],
 			], $apiManager, null, $method, $route, $queryString, null, $ip, $apiStartTime);
 		}

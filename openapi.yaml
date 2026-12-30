@@ -128,6 +128,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /v1/auth/activate/students:
+    get:
+      tags: [Auth]
+      summary: Elenco studenti inattivi pronti per attivazione account
+      security: []
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Filtro su nome, cognome, email o classe }
+      responses:
+        '200':
+          description: Elenco studenti inattivi
+
+  /v1/auth/activate/request:
+    post:
+      tags: [Auth]
+      summary: Invia il codice OTP di attivazione all'email istituzionale dello studente
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uid]
+              properties:
+                uid: { type: integer, description: Alias accettato anche come student_uid }
+      responses:
+        '200':
+          description: Codice inviato (valido 15 minuti)
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Account già attivo
+
+  /v1/auth/activate/confirm:
+    post:
+      tags: [Auth]
+      summary: Verifica codice OTP, imposta la nuova password e attiva lo studente
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uid, code, new_pwd, confirm_pwd]
+              properties:
+                uid: { type: integer, description: Alias accettato anche come student_uid }
+                code: { type: string }
+                new_pwd: { type: string, minLength: 8 }
+                confirm_pwd: { type: string, minLength: 8 }
+      responses:
+        '200':
+          description: Account attivato e password impostata
+        '400': { $ref: '#/components/responses/BadRequest' }
+
   /v1/auth/refresh:
     post:
       tags: [Auth]

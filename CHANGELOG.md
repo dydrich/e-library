@@ -4,6 +4,14 @@ Tutte le modifiche rilevanti a **e-Library** sono documentate in questo file.
 
 Il formato si basa su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [1.1.5]
+
+### Aggiunto
+- Esposta la procedura di attivazione studente nelle API REST stateless per Android (`api/index.php`, `openapi.yaml`, `API_SPEC.md`): `GET /v1/auth/activate/students`, `POST /v1/auth/activate/request` e `POST /v1/auth/activate/confirm` (con impostazione obbligatoria della password min. 8 caratteri)
+
+### Corretto
+- Risolta la falla nel flusso di attivazione studente: ora nel Passo 3 (`insert_code.html.php`) lo studente sceglie e conferma la propria password (min. 8 caratteri); `admin/student_manager.php` valida lunghezza e corrispondenza e `AccountManager::checkActivationCode($code, $newPassword)` salva la password (`password_hash`) solo dopo aver verificato la validità dell'OTP, prima di attivare l'account (`active = 1`)
+
 ## [1.1.4-1]
 
 ### Corretto

@@ -313,6 +313,9 @@ foreach ([
 	assertTrue(strpos($openapi, $sp) !== false, "openapi.yaml documents {$sp}");
 }
 assertTrue(strpos($openapi, '/v1/me/book-requests:') !== false, 'openapi.yaml documents /v1/me/book-requests:');
+assertTrue(strpos($openapi, '/v1/auth/activate/students:') !== false, 'openapi.yaml documents /v1/auth/activate/students:');
+assertTrue(strpos($openapi, '/v1/auth/activate/request:') !== false, 'openapi.yaml documents /v1/auth/activate/request:');
+assertTrue(strpos($openapi, '/v1/auth/activate/confirm:') !== false, 'openapi.yaml documents /v1/auth/activate/confirm:');
 assertTrue(is_file($root . '/API_SPEC.md'), 'API_SPEC.md exists');
 
 // -------------------------------------------------------------------------

@@ -211,6 +211,24 @@ Legenda: `✅` consentito · `🔒` consentito con vincolo di proprietà/classe/
 - **Risposta `200`:** stessa struttura di `/v1/auth/login` autenticato, con campo aggiuntivo `"method": "TOTP" | "Email OTP" | "Recovery code"`.
 - **Errori:** `400 CODE_REQUIRED`, `400 INVALID_2FA_CODE`, `401 CHALLENGE_EXPIRED`, `429 TOO_MANY_2FA_ATTEMPTS` (dopo 5 errori la challenge viene consumata), `429 LOGIN_RATE_LIMITED`.
 
+#### `GET /v1/auth/activate/students` *(v1.1.5)*
+- **Auth:** nessuna (rate-limit IP).
+- **Query param opzionale:** `q` (filtro su nome, cognome, email o classe).
+- **Risposta `200`:** elenco studenti inattivi (`rid = 3 AND active = 0`):
+  `{ "ok": true, "data": [{ "uid": 12, "firstname": "Pinco", "lastname": "Pallo", "fullname": "Pinco Pallo", "username": "pinco@scuola.edu.it", "class_code": "3D" }] }`.
+
+#### `POST /v1/auth/activate/request` *(v1.1.5)*
+- **Auth:** nessuna (rate-limit IP).
+- **Body JSON:** `{ "uid": 12 }` (accetta anche alias `student_uid`).
+- **Risposta `200`:** `{ "ok": true, "data": { "message": "Codice di attivazione inviato all'indirizzo email istituzionale (valido 15 minuti)." } }`.
+- **Errori:** `400 INVALID_STUDENT`, `404 USER_NOT_FOUND`, `409 ALREADY_ACTIVE`.
+
+#### `POST /v1/auth/activate/confirm` *(v1.1.5)*
+- **Auth:** nessuna (rate-limit IP).
+- **Body JSON:** `{ "uid": 12, "code": "123456", "new_pwd": "********", "confirm_pwd": "********" }` (min. 8 caratteri; `uid` accetta alias `student_uid`, `new_pwd` accetta alias `password`).
+- **Risposta `200`:** `{ "ok": true, "data": { "status": "activated", "message": "Account attivato e password impostata." } }`.
+- **Errori:** `400 INVALID_REQUEST`, `400 WEAK_PASSWORD`, `400 PASSWORD_MISMATCH`, `400 CODE_EXPIRED`, `400 INVALID_CODE`, `404 USER_NOT_FOUND`.
+
 #### `POST /v1/auth/refresh`
 - **Body JSON:** `{ "refresh_token": "elrt_..." }` (obbligatorio)
 - **Risposta `200`:** nuova coppia `access_token` + `refresh_token` + `user` (vecchio token revocato).

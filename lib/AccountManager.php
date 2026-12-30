@@ -146,7 +146,7 @@ class AccountManager{
 		mail($to, $subject, $message, $headers);
 	}
 
-	public function checkActivationCode($code) {
+	public function checkActivationCode($code, string $newPassword = '') {
 		$uid = (int) $this->user_->getUid();
 		$codeStr = trim((string) $code);
 		$stmt = $this->datasource_->prepare("SELECT _id, CASE WHEN due_date < NOW() THEN 'scaduto' ELSE 'valido' END AS validity FROM rb_requests WHERE uid = ? AND token = ? ORDER BY _id DESC LIMIT 1");
@@ -164,6 +164,9 @@ class AccountManager{
 			$out = AccountManager::$EXPIRED_CODE;
 		}
 		else {
+			if ($newPassword !== '') {
+				$this->changePassword($newPassword);
+			}
 			$this->user_->restore();
 			$reqId = (int) $s['_id'];
 			$del = $this->datasource_->prepare("DELETE FROM rb_requests WHERE _id = ?");
